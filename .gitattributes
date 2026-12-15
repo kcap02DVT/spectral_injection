@@ -1,3 +1,4 @@
 *.pdf binary
 *.png binary
 *.svg text
+*.sh text eol=lf
