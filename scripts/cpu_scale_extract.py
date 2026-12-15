@@ -131,6 +131,8 @@ def thresholds(args, out_dir):
 
 
 def extract(args, out_dir):
+    import spectral_trust
+    assert spectral_trust.__version__ == "0.3.0", f"spectral-trust {spectral_trust.__version__}, the pipeline pins 0.3.0"
     m = Model(args.hf, args.threads)
     tau = np.load(out_dir / "tau.npz")["tau"]
     config = RunConfig(model=args.hf)
