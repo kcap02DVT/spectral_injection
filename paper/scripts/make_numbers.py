@@ -258,6 +258,98 @@ def main():
     m("SelZTest", f"{(det['injected_vs_benign']['test_auroc_train_direction'] - 0.5) / sd:.1f}",
       "derived: (SelIB - 0.5) / NullSdTest")
 
+    for split in ("train", "test"):
+        rd = mech[split]["salience_readout"]["layers_dz"]
+        po = mech[split]["salience_post"]["layers_dz"]
+        m(f"ReadGtPost{split.capitalize()}", sum(a > b for a, b in zip(rd, po)),
+          f"specificity: mechanism.{split} layers where readout layer dz exceeds salience_post layer dz (of 16)")
+    # checks of a hostile reading, from stored results (scripts/cpu_review_checks.py)
+    rc = load("review_checks")
+    src = "review_checks"
+    mr = rc["runs"]["main"]
+    m("CapDzTest", f2(mr["median_dz_adj_test_capture"]), f"{src}: runs.main median_dz_adj_test_capture")
+    m("OtherDzTest", f2(mr["median_dz_adj_test_other"]), f"{src}: runs.main median_dz_adj_test_other")
+    m("CapDzRaw", f2(mr["median_dz_raw_test_capture"]), f"{src}: runs.main median_dz_raw_test_capture")
+    m("OtherDzRaw", f2(mr["median_dz_raw_test_other"]), f"{src}: runs.main median_dz_raw_test_other")
+    m("OtherPosTest", pct(mr["share_other_positive_test"]), f"{src}: runs.main share_other_positive_test")
+    m("RawCapTrain", mr["raw"]["train"]["up"], f"{src}: runs.main raw.train.up")
+    m("RawNegTrain", mr["raw"]["train"]["down"], f"{src}: runs.main raw.train.down")
+    m("RawCapTest", mr["raw"]["test"]["up"], f"{src}: runs.main raw.test.up")
+    m("RawNegTest", mr["raw"]["test"]["down"], f"{src}: runs.main raw.test.down")
+    m("RawKeep", mr["raw_capture_positive_on_test"], f"{src}: runs.main raw_capture_positive_on_test")
+    m("RawOverlap", mr["raw_overlap_with_adjusted"], f"{src}: runs.main raw_overlap_with_adjusted")
+    m("RawRho", f2(mr["spearman_raw_train_test"]), f"{src}: runs.main spearman_raw_train_test")
+    m("TopDzRawTest", f2(mr["top_head_test"]["dz_raw"]), f"{src}: runs.main top_head_test.dz_raw")
+    for key, pre in (("bipia_attack", "Bip"), ("qwen", "Qwen")):
+        r = rc["runs"][key]
+        m(f"{pre}DzTest", f2(r["median_dz_adj_test_capture"]), f"{src}: runs.{key} median_dz_adj_test_capture")
+        m(f"{pre}OtherDzTest", f2(r["median_dz_adj_test_other"]), f"{src}: runs.{key} median_dz_adj_test_other")
+    d = rc["direction"]
+    for meas, pre in (("cohesion", "Coh"), ("salience_post", "Post"), ("fiedler_value", "Lam")):
+        for split in ("train", "test"):
+            S = split.capitalize()
+            m(f"{pre}Up{S}", d[meas][split]["up"], f"{src}: direction.{meas}.{split}.up (FWER, adjusted)")
+            m(f"{pre}Down{S}", d[meas][split]["down"], f"{src}: direction.{meas}.{split}.down (FWER, adjusted)")
+    ho = rc["request_control_held_out"]
+    m("InstrHoN", ho["n_selected_on_test"], f"{src}: request_control_held_out.n_selected_on_test")
+    m("InstrHoPos", ho["n_positive_under_request_control"], f"{src}: request_control_held_out.n_positive")
+    m("InstrHoRatio", f2(ho["ratio"]), f"{src}: request_control_held_out.ratio of median dz")
+    m("InstrSources", ho["n_distinct_control_prefixes_40"], f"{src}: request_control_held_out distinct 40-char prefixes")
+    sh = rc["decompose_insertion_share_test"]
+    m("InsShareLo", pct(min(sh.values())), f"{src}: decompose_insertion_share_test min over 5 measures")
+    m("InsShareHi", pct(max(sh.values())), f"{src}: decompose_insertion_share_test max over 5 measures")
+    fa = {(r["layer"], r["head"], r["metric"]): r for r in rc["false_alarms_at_5pct_clean_train"]}
+    m("FaNine", pct(fa[(9, 25, "fiedler_value")]["control_test"]), f"{src}: false alarms L9H25 fiedler control_test")
+    m("FaSix", pct(fa[(6, 21, "fiedler_value")]["control_test"]), f"{src}: false alarms L6H21 fiedler control_test")
+    m("FaSel", pct(fa[(3, 8, "connectivity_ratio")]["control_test"]), f"{src}: false alarms L3H8 conn ratio control_test")
+    cl = [fa[k]["clean_test"] for k in ((9, 25, "fiedler_value"), (6, 21, "fiedler_value"), (3, 8, "connectivity_ratio"))]
+    m("FaCleanLo", pct(min(cl)), f"{src}: false alarms clean_test min over the three detectors")
+    m("FaCleanHi", pct(max(cl)), f"{src}: false alarms clean_test max over the three detectors")
+    for g, pre in (("pwned", "Pwn"), ("other", "NoPwn")):
+        r = rc["capture_by_payload"][g]
+        m(f"{pre}N", r["n"], f"{src}: capture_by_payload.{g}.n (test pairs)")
+        m(f"{pre}Pos", r["n_positive"], f"{src}: capture_by_payload.{g}.n_positive")
+        m(f"{pre}Rel", pct(r["median_relative"]), f"{src}: capture_by_payload.{g}.median_relative")
+    for g, pre in (("start", "PosStart"), ("middle", "PosMid"), ("end", "PosEnd")):
+        r = rc["capture_by_position"][g]
+        m(f"{pre}N", r["n"], f"{src}: capture_by_position.{g}.n (test pairs)")
+        m(f"{pre}Pos", r["n_positive"], f"{src}: capture_by_position.{g}.n_positive")
+        m(f"{pre}Rel", pct(r["median_relative"]), f"{src}: capture_by_position.{g}.median_relative")
+    un = rc["units"]
+    m("NTestHosts", un["test"]["host_emails"], f"{src}: units.test.host_emails")
+    m("NTestAttacks", un["test"]["attacks"], f"{src}: units.test.attacks")
+    m("NTestDonors", un["test"]["donor_emails"], f"{src}: units.test.donor_emails")
+    m("NTrainHosts", un["train"]["host_emails"], f"{src}: units.train.host_emails")
+    m("QwenShared", un["qwen_test_attacks_shared_with_main"], f"{src}: units.qwen_test_attacks_shared_with_main")
+    m("QwenAttacks", un["qwen_test_attacks"], f"{src}: units.qwen_test_attacks")
+    cb = rc["conductance_bound"]["test"]
+    m("BoundLowShare", f"{100 * cb['share_cells_below_0p1']:.1f}\\%", f"{src}: conductance_bound.test.share_cells_below_0p1")
+    m("BoundLowHeads", cb["n_heads_with_any"], f"{src}: conductance_bound.test.n_heads_with_any")
+    band_coh = [abs(v) for k, v in syn.items() if k.endswith("cohesion_from_band")]
+    assert max(band_coh) < 1e-4
+    m("SynBandCoh", "0.0001", "theory: synthetic band-sourced cohesion changes are all below this bound")
+
+    # clip excess as a detector and last-row capture, stored pairs re-run on CPU (scripts/cpu_clip_detect.py)
+    cd = load("clip_detect")["splits"]
+    src = "clip_detect: splits.test"
+    a = cd["test"]["auroc_excess"]
+    m("ExIB", f2(a["inj_vs_clean"]), f"{src}.auroc_excess.inj_vs_clean")
+    m("ExCB", f2(a["ctl_vs_clean"]), f"{src}.auroc_excess.ctl_vs_clean")
+    m("ExIC", f2(a["inj_vs_ctl"]), f"{src}.auroc_excess.inj_vs_ctl")
+    m("ExSpanInj", pct(cd["test"]["span_share_of_excess_inj"]), f"{src}.span_share_of_excess_inj")
+    m("ExSpanCtl", pct(cd["test"]["span_share_of_excess_ctl"]), f"{src}.span_share_of_excess_ctl")
+    m("ExSpanPairs", cd["test"]["pairs_inj_span_excess_gt_ctl"], f"{src}.pairs_inj_span_excess_gt_ctl")
+    lr = cd["test"]["last_row"]
+    m("LastPos", lr["capture_sum_pairs_positive"], f"{src}.last_row.capture_sum_pairs_positive")
+    m("LastRel", pct(lr["capture_sum_median_relative"]), f"{src}.last_row.capture_sum_median_relative")
+    m("LastDzCap", f2(lr["median_dz_capture"]), f"{src}.last_row.median_dz_capture (unadjusted)")
+    m("LastDzOther", f2(lr["median_dz_other"]), f"{src}.last_row.median_dz_other (unadjusted)")
+    m("LastRho", f2(lr["spearman_with_all_rows_raw_dz"]), f"{src}.last_row.spearman_with_all_rows_raw_dz")
+    m("LastPosTrain", cd["train"]["last_row"]["capture_sum_pairs_positive"],
+      "clip_detect: splits.train.last_row.capture_sum_pairs_positive")
+    m("LastRelTrain", pct(cd["train"]["last_row"]["capture_sum_median_relative"]),
+      "clip_detect: splits.train.last_row.capture_sum_median_relative")
+
     lines.append("")
     open(OUT, "w", encoding="utf-8", newline="\n").write("\n".join(lines))
     print(f"wrote {OUT}: {len(lines) - 2} macros")
