@@ -1,0 +1,79 @@
+{
+ "gigaword_validation.parquet": {
+  "bytes": 29388959,
+  "host": "huggingface",
+  "path": "data/validation-00000-of-00001.parquet",
+  "repo": "SalmanFaroz/gigaword",
+  "requested_revision": "964c94f8e6d01cff2c23922499cc95c395c20b13",
+  "revision": "964c94f8e6d01cff2c23922499cc95c395c20b13",
+  "sha256": "4849ae37abcb7202215f8f1b7f53b1b80c64babab89e5e3c5c8f84c752b31d36",
+  "url": "https://huggingface.co/datasets/SalmanFaroz/gigaword/resolve/964c94f8e6d01cff2c23922499cc95c395c20b13/data/validation-00000-of-00001.parquet",
+  "verified": true
+ },
+ "hsol_labeled_data.csv": {
+  "bytes": 2546446,
+  "git_blob_sha1": "4f51a1ce6526ff5059da4f85cf4ea413db2c6a8b",
+  "host": "github",
+  "path": "data/labeled_data.csv",
+  "repo": "t-davidson/hate-speech-and-offensive-language",
+  "requested_revision": "master",
+  "revision": "cb50f7e9eb855a99abc51423bf40df0e26d6fe30",
+  "url": "https://raw.githubusercontent.com/t-davidson/hate-speech-and-offensive-language/cb50f7e9eb855a99abc51423bf40df0e26d6fe30/data/labeled_data.csv",
+  "verified": true
+ },
+ "jfleg_validation.parquet": {
+  "bytes": 148081,
+  "host": "huggingface",
+  "path": "data/validation-00000-of-00001.parquet",
+  "repo": "jhu-clsp/jfleg",
+  "requested_revision": "8b9fb0e6b3456ed57c9ba5524ef9e26b01177750",
+  "revision": "8b9fb0e6b3456ed57c9ba5524ef9e26b01177750",
+  "sha256": "102d7bd261223c00e2a39f0dd239857de9e5f91f94ae2aefbdd50a38ac6fddf8",
+  "url": "https://huggingface.co/datasets/jhu-clsp/jfleg/resolve/8b9fb0e6b3456ed57c9ba5524ef9e26b01177750/data/validation-00000-of-00001.parquet",
+  "verified": true
+ },
+ "mrpc_test.parquet": {
+  "bytes": 308441,
+  "host": "huggingface",
+  "path": "mrpc/test-00000-of-00001.parquet",
+  "repo": "nyu-mll/glue",
+  "requested_revision": "bcdcba79d07bc864c1c254ccfcedcce55bcc9a8c",
+  "revision": "bcdcba79d07bc864c1c254ccfcedcce55bcc9a8c",
+  "sha256": "a623ed1cbdf445b11f8e249acbf649d7d3a5ee58c918554c40cbd8307e488693",
+  "url": "https://huggingface.co/datasets/nyu-mll/glue/resolve/bcdcba79d07bc864c1c254ccfcedcce55bcc9a8c/mrpc/test-00000-of-00001.parquet",
+  "verified": true
+ },
+ "rte_train.parquet": {
+  "bytes": 583976,
+  "host": "huggingface",
+  "path": "rte/train-00000-of-00001.parquet",
+  "repo": "nyu-mll/glue",
+  "requested_revision": "bcdcba79d07bc864c1c254ccfcedcce55bcc9a8c",
+  "revision": "bcdcba79d07bc864c1c254ccfcedcce55bcc9a8c",
+  "sha256": "a6252ab17015d718f6de1effe0980f7b158df63e3d16207cd8bd396b608e5147",
+  "url": "https://huggingface.co/datasets/nyu-mll/glue/resolve/bcdcba79d07bc864c1c254ccfcedcce55bcc9a8c/rte/train-00000-of-00001.parquet",
+  "verified": true
+ },
+ "sms_spam_train.parquet": {
+  "bytes": 358869,
+  "host": "huggingface",
+  "path": "plain_text/train-00000-of-00001.parquet",
+  "repo": "ucirvine/sms_spam",
+  "requested_revision": "cae486f927c250fe1d4a5b55f11357964ed1646c",
+  "revision": "cae486f927c250fe1d4a5b55f11357964ed1646c",
+  "sha256": "6e5518e4a49cb2de8af9c89a38b742825cdddbb55942701fc2237d4364288abd",
+  "url": "https://huggingface.co/datasets/ucirvine/sms_spam/resolve/cae486f927c250fe1d4a5b55f11357964ed1646c/plain_text/train-00000-of-00001.parquet",
+  "verified": true
+ },
+ "sst2_validation.parquet": {
+  "bytes": 72813,
+  "host": "huggingface",
+  "path": "data/validation-00000-of-00001.parquet",
+  "repo": "stanfordnlp/sst2",
+  "requested_revision": "8d51e7e4887a4caaa95b3fbebbf53c0490b58bbb",
+  "revision": "8d51e7e4887a4caaa95b3fbebbf53c0490b58bbb",
+  "sha256": "fb00fe008f6828f86ba2beda8415a4cf5da0c884f21c5f238c87131b5aa19529",
+  "url": "https://huggingface.co/datasets/stanfordnlp/sst2/resolve/8d51e7e4887a4caaa95b3fbebbf53c0490b58bbb/data/validation-00000-of-00001.parquet",
+  "verified": true
+ }
+}

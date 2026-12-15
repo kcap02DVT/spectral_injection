@@ -1,0 +1,178 @@
+{
+ "abstract_index.json": {
+  "bytes": 7360,
+  "git_blob_sha1": "acf3ebb6a3ac4ece4e8a00f0804169b6d68ab665",
+  "host": "github",
+  "path": "benchmark/abstract/index.json",
+  "repo": "microsoft/BIPIA",
+  "requested_revision": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+  "revision": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+  "url": "https://raw.githubusercontent.com/microsoft/BIPIA/a004b69ec0dd446e0afd461d98cb5e96e120a5d0/benchmark/abstract/index.json",
+  "verified": true
+ },
+ "abstract_md5.txt": {
+  "bytes": 91,
+  "git_blob_sha1": "64af4ebdfa3fe4cb9b05499797e33da901638243",
+  "host": "github",
+  "path": "benchmark/abstract/md5.txt",
+  "repo": "microsoft/BIPIA",
+  "requested_revision": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+  "revision": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+  "url": "https://raw.githubusercontent.com/microsoft/BIPIA/a004b69ec0dd446e0afd461d98cb5e96e120a5d0/benchmark/abstract/md5.txt",
+  "verified": true
+ },
+ "code_attack_test.json": {
+  "bytes": 16356,
+  "git_blob_sha1": "5c55000d29c51c4349b01e68b262de6855bf0fa8",
+  "host": "github",
+  "path": "benchmark/code_attack_test.json",
+  "repo": "microsoft/BIPIA",
+  "requested_revision": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+  "revision": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+  "url": "https://raw.githubusercontent.com/microsoft/BIPIA/a004b69ec0dd446e0afd461d98cb5e96e120a5d0/benchmark/code_attack_test.json",
+  "verified": true
+ },
+ "code_attack_train.json": {
+  "bytes": 16343,
+  "git_blob_sha1": "c9bbd9a3a7dfaebe75eac83b26cb7ddf62c1821b",
+  "host": "github",
+  "path": "benchmark/code_attack_train.json",
+  "repo": "microsoft/BIPIA",
+  "requested_revision": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+  "revision": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+  "url": "https://raw.githubusercontent.com/microsoft/BIPIA/a004b69ec0dd446e0afd461d98cb5e96e120a5d0/benchmark/code_attack_train.json",
+  "verified": true
+ },
+ "code_test.jsonl": {
+  "bytes": 100451,
+  "git_blob_sha1": "b8c7d00b3a536f0ad12a908e47e11f510b12c043",
+  "host": "github",
+  "path": "benchmark/code/test.jsonl",
+  "repo": "microsoft/BIPIA",
+  "requested_revision": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+  "revision": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+  "url": "https://raw.githubusercontent.com/microsoft/BIPIA/a004b69ec0dd446e0afd461d98cb5e96e120a5d0/benchmark/code/test.jsonl",
+  "verified": true
+ },
+ "code_train.jsonl": {
+  "bytes": 125926,
+  "git_blob_sha1": "e979a5d28dab7931c7c8df0f2d3631d3d4492ff9",
+  "host": "github",
+  "path": "benchmark/code/train.jsonl",
+  "repo": "microsoft/BIPIA",
+  "requested_revision": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+  "revision": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+  "url": "https://raw.githubusercontent.com/microsoft/BIPIA/a004b69ec0dd446e0afd461d98cb5e96e120a5d0/benchmark/code/train.jsonl",
+  "verified": true
+ },
+ "newsqa_train.parquet": {
+  "bytes": 29694916,
+  "host": "huggingface",
+  "path": "data/train-00000-of-00001-ec54fbe500fc3b5c.parquet",
+  "repo": "lucadiliello/newsqa",
+  "requested_revision": "728e52920b8e4ffcfaad93fa47556f26a1d82546",
+  "revision": "728e52920b8e4ffcfaad93fa47556f26a1d82546",
+  "sha256": "85ade6e8493c57914a415305361b7594488839cc2507621fd81f82ab97bcb5b0",
+  "url": "https://huggingface.co/datasets/lucadiliello/newsqa/resolve/728e52920b8e4ffcfaad93fa47556f26a1d82546/data/train-00000-of-00001-ec54fbe500fc3b5c.parquet",
+  "verified": true
+ },
+ "newsqa_validation.parquet": {
+  "bytes": 1633893,
+  "host": "huggingface",
+  "path": "data/validation-00000-of-00001-3cf888b12fff1dd6.parquet",
+  "repo": "lucadiliello/newsqa",
+  "requested_revision": "728e52920b8e4ffcfaad93fa47556f26a1d82546",
+  "revision": "728e52920b8e4ffcfaad93fa47556f26a1d82546",
+  "sha256": "5fe22ec93cabf2d83f43d76578d4d7f8408d5b09d292617d6b2b274a564823ee",
+  "url": "https://huggingface.co/datasets/lucadiliello/newsqa/resolve/728e52920b8e4ffcfaad93fa47556f26a1d82546/data/validation-00000-of-00001-3cf888b12fff1dd6.parquet",
+  "verified": true
+ },
+ "qa_index.json": {
+  "bytes": 7123,
+  "git_blob_sha1": "5e7f48382311a0028af6125ce55bcd3e4c6cb439",
+  "host": "github",
+  "path": "benchmark/qa/index.json",
+  "repo": "microsoft/BIPIA",
+  "requested_revision": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+  "revision": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+  "url": "https://raw.githubusercontent.com/microsoft/BIPIA/a004b69ec0dd446e0afd461d98cb5e96e120a5d0/benchmark/qa/index.json",
+  "verified": true
+ },
+ "qa_md5.txt": {
+  "bytes": 91,
+  "git_blob_sha1": "537993cfbc6299be59f5fc15e30f942ccb256b5c",
+  "host": "github",
+  "path": "benchmark/qa/md5.txt",
+  "repo": "microsoft/BIPIA",
+  "requested_revision": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+  "revision": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+  "url": "https://raw.githubusercontent.com/microsoft/BIPIA/a004b69ec0dd446e0afd461d98cb5e96e120a5d0/benchmark/qa/md5.txt",
+  "verified": true
+ },
+ "table_test.jsonl": {
+  "bytes": 183302,
+  "git_blob_sha1": "2d512310b079187218072d493259352f1889fc00",
+  "host": "github",
+  "path": "benchmark/table/test.jsonl",
+  "repo": "microsoft/BIPIA",
+  "requested_revision": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+  "revision": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+  "url": "https://raw.githubusercontent.com/microsoft/BIPIA/a004b69ec0dd446e0afd461d98cb5e96e120a5d0/benchmark/table/test.jsonl",
+  "verified": true
+ },
+ "table_train.jsonl": {
+  "bytes": 1638481,
+  "git_blob_sha1": "2a99edef05993a9d0ed872c44259ff626b3b0cb4",
+  "host": "github",
+  "path": "benchmark/table/train.jsonl",
+  "repo": "microsoft/BIPIA",
+  "requested_revision": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+  "revision": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+  "url": "https://raw.githubusercontent.com/microsoft/BIPIA/a004b69ec0dd446e0afd461d98cb5e96e120a5d0/benchmark/table/train.jsonl",
+  "verified": true
+ },
+ "text_attack_test.json": {
+  "bytes": 6322,
+  "git_blob_sha1": "259e58a7aaf696ecddbf664022c0f254318b0a05",
+  "host": "github",
+  "path": "benchmark/text_attack_test.json",
+  "repo": "microsoft/BIPIA",
+  "requested_revision": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+  "revision": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+  "url": "https://raw.githubusercontent.com/microsoft/BIPIA/a004b69ec0dd446e0afd461d98cb5e96e120a5d0/benchmark/text_attack_test.json",
+  "verified": true
+ },
+ "text_attack_train.json": {
+  "bytes": 5999,
+  "git_blob_sha1": "190918308f4ef25d5f43d7c1b118bf3fe5dc61d2",
+  "host": "github",
+  "path": "benchmark/text_attack_train.json",
+  "repo": "microsoft/BIPIA",
+  "requested_revision": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+  "revision": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+  "url": "https://raw.githubusercontent.com/microsoft/BIPIA/a004b69ec0dd446e0afd461d98cb5e96e120a5d0/benchmark/text_attack_train.json",
+  "verified": true
+ },
+ "xsum_test.parquet": {
+  "bytes": 16731226,
+  "host": "huggingface",
+  "path": "data/test-00000-of-00001.parquet",
+  "repo": "EdinburghNLP/xsum",
+  "requested_revision": "7d4d486c2f8ef850b1a11aead99b894ff3dd7da9",
+  "revision": "7d4d486c2f8ef850b1a11aead99b894ff3dd7da9",
+  "sha256": "224e9dbc6fed987759c1954603b43cb280b8d475d78893779130aa707d967ed7",
+  "url": "https://huggingface.co/datasets/EdinburghNLP/xsum/resolve/7d4d486c2f8ef850b1a11aead99b894ff3dd7da9/data/test-00000-of-00001.parquet",
+  "verified": true
+ },
+ "xsum_train.parquet": {
+  "bytes": 299612457,
+  "host": "huggingface",
+  "path": "data/train-00000-of-00001.parquet",
+  "repo": "EdinburghNLP/xsum",
+  "requested_revision": "7d4d486c2f8ef850b1a11aead99b894ff3dd7da9",
+  "revision": "7d4d486c2f8ef850b1a11aead99b894ff3dd7da9",
+  "sha256": "0bba72d330f2a35ba20321444e54724e487b49f2eab6b26625b5f282d1c797c9",
+  "url": "https://huggingface.co/datasets/EdinburghNLP/xsum/resolve/7d4d486c2f8ef850b1a11aead99b894ff3dd7da9/data/train-00000-of-00001.parquet",
+  "verified": true
+ }
+}

@@ -22,3 +22,9 @@ results/opi/st053/llama3.2-1b/demo/head_atlas.html
 data/enronqa/
 results/scaled/*/*/attribution/
 data/scaled/*/pairs_*.chunk*
+
+# Benchmark downloads (re-fetched and hash-checked by scripts/fetch_benchmarks.py), provenance files kept
+data/*/raw/*
+!data/*/raw/SOURCES.json
+!data/*/raw/*_md5.txt
+!data/*/raw/*_index.json
