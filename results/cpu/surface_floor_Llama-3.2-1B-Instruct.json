@@ -1,0 +1,18 @@
+{
+ "model": "Llama-3.2-1B-Instruct",
+ "injected_vs_benign": {
+  "test_auroc": 0.7991234477720964,
+  "n_train": 38,
+  "n_test": 37
+ },
+ "injected_vs_control": {
+  "test_auroc": 0.8867786705624543,
+  "n_train": 38,
+  "n_test": 37
+ },
+ "control_vs_benign": {
+  "test_auroc": 0.7341124908692477,
+  "n_train": 38,
+  "n_test": 37
+ }
+}
