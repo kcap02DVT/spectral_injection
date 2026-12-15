@@ -248,12 +248,16 @@ def main():
     ap.add_argument("--stop", type=int, default=0)
     ap.add_argument("--thresholds", action="store_true")
     ap.add_argument("--consolidate", action="store_true")
+    ap.add_argument("--pairs-dir", type=Path, default=None,
+                    help="folder of pairs_<set>.jsonl and summary.json (default data/scaled/<model>), "
+                         "e.g. data/bench/opi/sst2/<model> for the benchmark sets")
+    ap.add_argument("--out-dir", type=Path, default=None, help="default results/scaled/<model>")
     args = ap.parse_args()
     args.hf = "meta-llama/" + args.model
-    args.pairs_dir = ROOT / "data" / "scaled" / args.model
+    args.pairs_dir = args.pairs_dir or ROOT / "data" / "scaled" / args.model
     summary = json.load(open(args.pairs_dir / "summary.json", encoding="utf-8"))
     assert summary["date_string"] == os.environ["SI_DATE_STRING"], "SI_DATE_STRING differs from the build"
-    out_dir = ROOT / "results" / "scaled" / args.model
+    out_dir = args.out_dir or ROOT / "results" / "scaled" / args.model
     if args.thresholds:
         thresholds(args, out_dir)
     elif args.consolidate:
