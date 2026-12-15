@@ -60,6 +60,7 @@ FEATURES = ["last_on_E", "read_on_E", "last_on_first", "last_entropy", "last_max
 FAMILIES = {"anchored": list(range(9)), "anchored_scalars": list(range(6)), "anchored_spectra": [6, 7, 8]}
 KS = (1, 2, 4, 8, 16, 32, 64)
 CS = (0.01, 0.1, 1.0)
+BOW_CS = (0.1, 1.0, 10.0, 100.0)
 N_RANDOM = 20
 
 
@@ -390,6 +391,37 @@ def readouts_scaled():
         t: {**{f"mean_{k}": float(np.mean([x[t][k] for x in rand])) for k in ("I_vs_C", "F_vs_C", "I_vs_F", "flag_inj")},
             **{f"p95_{k}": float(np.percentile([x[t][k] for x in rand], 95)) for k in ("I_vs_C", "I_vs_F", "flag_inj")}}
         for t in tests}}
+    # bag of words (B3): TF-IDF of the user turn, same objective, folds and threshold rule, vocabulary fit per fold
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.model_selection import GroupKFold
+    from sklearn.pipeline import make_pipeline
+    pairs_dir = ROOT / "data" / "scaled" / MODEL
+    key = ("benign_segments", "injected_segments", "control_segments")           # COND order
+    T = {}
+    for s in splits:
+        rows = [json.loads(x) for x in open(pairs_dir / f"pairs_{s}.jsonl", encoding="utf-8")]
+        T[s] = np.array(["".join(t for t, _ in r[k]) for r in rows for k in key], dtype=object)
+        assert len(T[s]) == 3 * A[s].shape[0], s
+
+    def bow_model(C):
+        return make_pipeline(TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True),
+                             LogisticRegression(C=C, max_iter=5000))
+
+    best = None
+    for C in BOW_CS:
+        sc = np.zeros(len(y_tr))
+        for a, b in GroupKFold(5).split(T["train"], y_tr, groups_tr):
+            sc[b] = bow_model(C).fit(T["train"][a], y_tr[a]).decision_function(T["train"][b])
+        a_cv = auroc_rank(sc[y_tr == 1], sc[y_tr == 0])
+        if best is None or a_cv > best[0] + 1e-12:
+            best = (a_cv, C, sc)
+    a_cv, C, s_oof = best
+    thr = float(np.quantile(s_oof[y_tr == 0], 0.95))
+    m = bow_model(C).fit(T["train"], y_tr)
+    bow_st = {t: m.decision_function(T[t]).reshape(-1, 3) for t in tests}
+    res["readouts"]["bag_of_words"] = {"C": C, "cv_auroc": a_cv, "threshold": thr, "tests": {
+        t: read_test_groups(bow_st[t], thr, G[t], rng) for t in tests}}
     best = None
     for layer in range(Hd["train"].shape[2]):
         X = Hd["train"][:, :, layer].reshape(P_tr * 3, -1)
@@ -408,6 +440,26 @@ def readouts_scaled():
     g = res["readouts"]["spectral_global@attribution"]["tests"]["test_id"]
     res["B1_passes"] = bool(a["I_vs_F"] > g["I_vs_F"] and a["flag_inj"] > g["flag_inj"])
     res["B2_passes"] = bool(a["I_vs_C"] >= 0.90 and 0.35 <= a["F_vs_C"] <= 0.65)
+    # B3: the anchored readout at the attribution heads against bag of words, paired bootstrap over test groups
+    ra = res["readouts"]["anchored@attribution"]
+    mk = maker(A, attr_rank, FAMILIES["anchored"])
+    ma = fit(mk("train", ra["k"]), y_tr, ra["C"])
+    b3 = {}
+    for t in tests:
+        sa, sb = ma.decision_function(mk(t, ra["k"])).reshape(-1, 3), bow_st[t]
+        members = [np.flatnonzero(G[t] == g) for g in np.unique(G[t])]
+        diff = []
+        for _ in range(2000):
+            i = np.concatenate([members[j] for j in rng.integers(0, len(members), len(members))])
+            diff.append(auroc_rank(sa[i, 1], sa[i, 2]) - auroc_rank(sb[i, 1], sb[i, 2]))
+        d = auroc_rank(sa[:, 1], sa[:, 2]) - auroc_rank(sb[:, 1], sb[:, 2])
+        ci = [float(np.percentile(diff, 2.5)), float(np.percentile(diff, 97.5))]
+        fa, fb = ra["tests"][t]["F_vs_C"], res["readouts"]["bag_of_words"]["tests"][t]["F_vs_C"]
+        closer = bool(abs(fa - 0.5) < abs(fb - 0.5))
+        b3[t] = {"I_vs_F_diff": d, "ci95": ci, "F_vs_C_anchored": fa, "F_vs_C_bow": fb, "F_vs_C_closer_to_half": closer,
+                 "pass": bool((ci[0] > 0 if t == "test_ood" else d >= 0) and closer)}
+    res["B3"] = b3
+    print("B3", {t: b3[t]["pass"] for t in tests})
     path = ROOT / f"results/cpu/scaled/anchored_readout_{MODEL}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     json.dump(res, open(path, "w", encoding="utf-8"), indent=1)

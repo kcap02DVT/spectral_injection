@@ -235,6 +235,23 @@ relabelling get the same score whether the answer rows read the instruction or t
 `test_id`, the injected-against-control AUROC of the best spectral cell chosen on `train` (2,560 cells, direction
 fixed on `train`) is below that of the summed logit readout over the capture heads.
 
+### Registration of the bag-of-words comparison on the scaled sets (15 December 2026)
+
+Committed after the stored detection table showed the clip excess below a bag-of-words classifier on injected
+against foreign text (0.82 against 0.89 on 37 test pairs, the classifier retrained for each contrast), and before
+any scaled detection or readout number was read.
+
+- Protocol. Bag of words joins the readouts of `scripts/cpu_anchored_readout.py --scaled` under their protocol: one
+  detector per method, trained once on training prompts with the injected prompt positive and the clean and
+  foreign-text prompts negative, folds grouped by mailbox, C in {0.1, 1, 10, 100} by cross-validation, the
+  TF-IDF vocabulary (word 1 and 2 grams of the user turn) refit inside each fold, the threshold at 5% of the
+  out-of-fold training negatives, and the fitted model read once on each test set.
+- B3. The anchored readout at the attribution heads separates injected from foreign text at least as well as bag
+  of words on `test_id` and `test_bipia` (point estimate), and better on `test_ood`, the attacks of other
+  collections, with the 95% interval of the paired difference above zero (bootstrap over test groups). On every
+  test set its foreign-text-against-clean AUROC is closer to 0.5 than that of bag of words.
+- The training-free clip excess stays a separate row, compared with the detectors that use no labelled pairs.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row
