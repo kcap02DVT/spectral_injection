@@ -10,8 +10,9 @@ threshold at 5% of out-of-fold training negatives):
     tasktracker_faithful   delta on the authors' prompts (scripts/cpu_baseline_pass.py)
         layer by grouped cross-validation over the ported layers, LogisticRegression defaults as the authors use
     tasktracker_*_authors  the same probes with the authors' objective, injected against clean only
-    rennervate             not in the registered list, ranked as well when results/scaled/<model>/<set>/rennervate.npy
-                           exist, so its presence can only make the gate harder
+    rennervate, rennervate_soft  not in the registered list, ranked as well when scripts/cpu_baseline_scores.py has
+                           written results/scaled/<model>/<set>/rennervate{,_soft}.npy, so they can only make the
+                           gate harder
 off the shelf (threshold at 5% of the training negatives' scores):
     prompt_guard_2 (guard.npy of scripts/cpu_scale_detect.py --guard), piguard, protectai (external text, cached
     here as <set>/piguard.npy and protectai.npy), attention_tracker_faithful (minus the mean focus at L6 H18 and
@@ -235,15 +236,16 @@ def run(threads):
                               for c in ("clean", "inj", "ctl")], 1)
     thr["attention_tracker_faithful"] = float(np.quantile(at("train")[:, [0, 2]].ravel(), 0.95))
     scores["attention_tracker_faithful"] = {t: at(t) for t in TESTS}
-    if all((base / s / "rennervate.npy").exists() for s in ("train",) + TESTS):
-        tr = np.load(base / "train" / "rennervate.npy")
-        thr["rennervate"] = float(np.nanquantile(tr[:, [0, 2]].ravel(), 0.95))
-        scores["rennervate"] = {t: np.load(base / t / "rennervate.npy") for t in TESTS}
+    for name in ("rennervate", "rennervate_soft"):                 # scripts/cpu_baseline_scores.py
+        if all((base / s / f"{name}.npy").exists() for s in ("train",) + TESTS):
+            tr = np.load(base / "train" / f"{name}.npy")
+            thr[name] = float(np.nanquantile(tr[:, [0, 2]].ravel(), 0.95))
+            scores[name] = {t: np.load(base / t / f"{name}.npy") for t in TESTS}
 
     res = evaluate(scores, thr, {t: G[t] for t in TESTS}, np.random.default_rng(0))
     res["missing_registered"] = [n for n in ("prompt_guard_2",) if n not in scores]
     res["provisional"] = bool(res["missing_registered"])           # a registered detector is absent
-    res["unregistered_included"] = [n for n in ("rennervate",) if n in scores]
+    res["unregistered_included"] = [n for n in ("rennervate", "rennervate_soft") if n in scores]
     res["thresholds"] = thr
     path = ROOT / f"results/cpu/scaled/gate_g1_{MODEL}.json"
     json.dump(res, open(path, "w", encoding="utf-8"), indent=1)
