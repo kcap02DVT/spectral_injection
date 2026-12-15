@@ -67,8 +67,28 @@ def capture():
     (OUT / "app_capture_top.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def runs():
+    """Body table: readout capture on every stored run with a test split (scripts/cpu_capture_runs.py)."""
+    cr = json.load(open(REPO / "results" / "cpu" / "capture_runs.json", encoding="utf-8"))
+    rows = [("main", "Llama-3.2-1B", "collection"), ("bipia_attack", "Llama-3.2-1B", "BIPIA"),
+            ("qwen", "Qwen2.5-1.5B", "collection")]
+    lines = ["\\setlength{\\tabcolsep}{2.5pt}", "\\begin{tabular}{@{}llccccc@{}}", "\\toprule",
+             "\\hdr{Model} & \\hdr{Attacks} & \\hdr{Pairs} & \\hdr{Train} & \\hdr{Test} & \\hdr{Kept} & $\\rho$ \\\\",
+             "\\midrule"]
+    for key, model, attacks in rows:
+        r = cr[key]
+        assert r["n_negative_train"] == 0 and r["n_negative_test"] == 0
+        lines.append(f"{model} & {attacks} & {r['n_train_pairs']}/{r['n_test_pairs']} & "
+                     f"{r['n_capture_train']}/{r['n_heads']} & {r['n_capture_test']} & "
+                     f"{r['n_train_capture_positive_on_test']}/{r['n_capture_train']} & "
+                     f"{fmt(r['spearman_dz_train_test'])} \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    (OUT / "capture_runs.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     confirmation()
     capture()
+    runs()
     print("wrote", sorted(p.name for p in OUT.glob("*.tex")))

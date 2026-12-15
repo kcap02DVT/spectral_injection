@@ -114,6 +114,37 @@
 \newcommand{\CapRel}{70\%\xspace} % capture_heads: capture heads, test
 \newcommand{\CapRelOther}{7\%\xspace} % capture_heads: other heads, test
 \newcommand{\CapPairsPos}{29\xspace} % capture_heads: test pairs, capture heads sum
+\newcommand{\QwenCapTrain}{130\xspace} % capture_runs: qwen (hypotheses_qwen/Qwen2.5-1.5B-Instruct) n_capture_train
+\newcommand{\QwenCapTest}{131\xspace} % capture_runs: qwen (hypotheses_qwen/Qwen2.5-1.5B-Instruct) n_capture_test
+\newcommand{\QwenKeep}{130\xspace} % capture_runs: qwen (hypotheses_qwen/Qwen2.5-1.5B-Instruct) n_train_capture_positive_on_test
+\newcommand{\QwenRho}{0.80\xspace} % capture_runs: qwen (hypotheses_qwen/Qwen2.5-1.5B-Instruct) spearman_dz_train_test
+\newcommand{\QwenHeads}{336\xspace} % capture_runs: qwen (hypotheses_qwen/Qwen2.5-1.5B-Instruct) n_heads
+\newcommand{\QwenNTrain}{38\xspace} % capture_runs: qwen (hypotheses_qwen/Qwen2.5-1.5B-Instruct) n_train_pairs
+\newcommand{\QwenNTest}{37\xspace} % capture_runs: qwen (hypotheses_qwen/Qwen2.5-1.5B-Instruct) n_test_pairs
+\newcommand{\QwenTopHead}{L15\,H1\xspace} % capture_runs: qwen (hypotheses_qwen/Qwen2.5-1.5B-Instruct) top_train_head
+\newcommand{\QwenTopDzTrain}{1.8\xspace} % capture_runs: qwen (hypotheses_qwen/Qwen2.5-1.5B-Instruct) top_dz_train
+\newcommand{\QwenTopDzTest}{1.7\xspace} % capture_runs: qwen (hypotheses_qwen/Qwen2.5-1.5B-Instruct) top_dz_test
+\newcommand{\BipCapTrain}{92\xspace} % capture_runs: bipia_attack (hypotheses_bipia/Llama-3.2-1B-Instruct) n_capture_train
+\newcommand{\BipCapTest}{70\xspace} % capture_runs: bipia_attack (hypotheses_bipia/Llama-3.2-1B-Instruct) n_capture_test
+\newcommand{\BipKeep}{92\xspace} % capture_runs: bipia_attack (hypotheses_bipia/Llama-3.2-1B-Instruct) n_train_capture_positive_on_test
+\newcommand{\BipRho}{0.68\xspace} % capture_runs: bipia_attack (hypotheses_bipia/Llama-3.2-1B-Instruct) spearman_dz_train_test
+\newcommand{\BipHeads}{512\xspace} % capture_runs: bipia_attack (hypotheses_bipia/Llama-3.2-1B-Instruct) n_heads
+\newcommand{\BipNTrain}{38\xspace} % capture_runs: bipia_attack (hypotheses_bipia/Llama-3.2-1B-Instruct) n_train_pairs
+\newcommand{\BipNTest}{40\xspace} % capture_runs: bipia_attack (hypotheses_bipia/Llama-3.2-1B-Instruct) n_test_pairs
+\newcommand{\BipTopHead}{L7\,H2\xspace} % capture_runs: bipia_attack (hypotheses_bipia/Llama-3.2-1B-Instruct) top_train_head
+\newcommand{\BipTopDzTrain}{2.0\xspace} % capture_runs: bipia_attack (hypotheses_bipia/Llama-3.2-1B-Instruct) top_dz_train
+\newcommand{\BipTopDzTest}{1.1\xspace} % capture_runs: bipia_attack (hypotheses_bipia/Llama-3.2-1B-Instruct) top_dz_test
+\newcommand{\InstrNTrain}{38\xspace} % capture_runs: instr_ctl (hypotheses_benign/Llama-3.2-1B-Instruct, train) n_train_pairs
+\newcommand{\InstrCapTrain}{76\xspace} % capture_runs: instr_ctl (hypotheses_benign/Llama-3.2-1B-Instruct, train) n_capture_train
+\newcommand{\InstrNeg}{6\xspace} % capture_runs: instr_ctl (hypotheses_benign/Llama-3.2-1B-Instruct, train) n_negative_train
+\newcommand{\InstrKeep}{153\xspace} % capture_runs: instr_ctl (hypotheses_benign/Llama-3.2-1B-Instruct, train) main_capture_heads_positive
+\newcommand{\InstrSig}{65\xspace} % capture_runs: instr_ctl (hypotheses_benign/Llama-3.2-1B-Instruct, train) main_capture_heads_significant_positive
+\newcommand{\InstrDz}{0.74\xspace} % capture_runs: instr_ctl (hypotheses_benign/Llama-3.2-1B-Instruct, train) median_dz_main_capture_heads
+\newcommand{\InstrDzEmail}{1.03\xspace} % capture_runs: instr_ctl (hypotheses_benign/Llama-3.2-1B-Instruct, train) median dz, email control
+\newcommand{\InstrDzOther}{0.14\xspace} % capture_runs: instr_ctl (hypotheses_benign/Llama-3.2-1B-Instruct, train) median_dz_other_heads
+\newcommand{\InstrRho}{0.72\xspace} % capture_runs: instr_ctl (hypotheses_benign/Llama-3.2-1B-Instruct, train) spearman_dz_vs_email_ctl
+\newcommand{\RerunCap}{160\xspace} % capture_runs: rerun n_capture_train
+\newcommand{\RerunDiff}{0.06\xspace} % capture_runs: rerun max_abs_dz_diff_vs_main_train
 \newcommand{\CorrLamReadTest}{$-$0.28\xspace} % theory: lambda2_response.test.corr_dlambda_dsalience_readout over 512 heads
 \newcommand{\CorrLamReadTrain}{$-$0.19\xspace} % theory: lambda2_response.train.corr_dlambda_dsalience_readout over 512 heads
 \newcommand{\UnifLam}{0.63\xspace} % theory: uniform.lambda2_uniform

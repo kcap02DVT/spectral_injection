@@ -1,3 +1,13 @@
+\section{How high a searched head scores by chance}\label{app:selection}
+
+A detector built from attention is often the best of many cells, here \NCand head and metric pairs. The selection inflates its score on the data that chose it, by an amount that has a closed form.
+
+\begin{lemma}[Selection, elementary]\label{lem:selection}
+With $n_1$ positive and $n_0$ negative items and no signal, a cell's AUROC has mean $\tfrac12$ and variance $\varsigma^2 = (n_1 + n_0 + 1)/(12 n_1 n_0)$ \citep{hanley1982meaning}. If each of $m$ cells is read in its better direction, the best score exceeds $a$ with probability at most $2m\,\bar\Phi((a - \tfrac12)/\varsigma)$ under any dependence between cells, with $\bar\Phi$ the normal upper tail. For independent cells, the best score is close to $\tfrac12 + \varsigma\, G_{2m}$, with $G_{2m}$ the maximum of $2m$ standard normals.
+\end{lemma}
+
+The closed form is within \SelCfErr of a simulation of the folded maximum for every $m$ from 16 to 3{,}840 at 40 items per class. With \NTrain training pairs and \NCand cells, the best null cell scores \NullMean on average, with a 95th percentile of \NullPn (Figure~\ref{fig:heads}b). A cell chosen on training pairs must be read on pairs that did not choose it, where its null is a single AUROC with standard deviation \NullSdTest.
+
 \section{Proofs}\label{app:proofs}
 
 Throughout, $A$ is row stochastic and causal ($A_{ij} = 0$ for $j > i$), $W_{ij} = (A_{ij} + A_{ji})/2$ for $i\neq j$ and $W_{ii} = 0$, $a_i = A_{ii}$ and $c_i = \sum_j A_{ji}$.

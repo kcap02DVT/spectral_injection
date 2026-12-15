@@ -203,6 +203,41 @@ def main():
     m("CapRel", pct(ch["median_pair_relative_increase_capture_heads_test"]), "capture_heads: capture heads, test")
     m("CapRelOther", pct(ch["median_pair_relative_increase_other_heads_test"]), "capture_heads: other heads, test")
     m("CapPairsPos", ch["n_test_pairs_capture_heads_positive"], "capture_heads: test pairs, capture heads sum")
+    # readout capture on every stored run (scripts/cpu_capture_runs.py)
+    path = os.path.join(ROOT, "results", "cpu", "capture_runs.json")
+    if not os.path.exists(path):
+        sys.exit(f"missing result file: {path}")
+    cr = json.load(open(path, encoding="utf-8"))
+    assert cr["main"]["n_capture_train"] == ch["n_capture_train"], "capture_runs and capture_heads disagree"
+    for key, tag in (("qwen", "Qwen"), ("bipia_attack", "Bip")):
+        r = cr[key]
+        assert r["n_negative_train"] == 0 and r["n_negative_test"] == 0, f"{key}: a head captures the other way"
+        src = f"capture_runs: {key} ({r['root']}/{r['model']})"
+        m(f"{tag}CapTrain", r["n_capture_train"], f"{src} n_capture_train")
+        m(f"{tag}CapTest", r["n_capture_test"], f"{src} n_capture_test")
+        m(f"{tag}Keep", r["n_train_capture_positive_on_test"], f"{src} n_train_capture_positive_on_test")
+        m(f"{tag}Rho", f2(r["spearman_dz_train_test"]), f"{src} spearman_dz_train_test")
+        m(f"{tag}Heads", r["n_heads"], f"{src} n_heads")
+        m(f"{tag}NTrain", r["n_train_pairs"], f"{src} n_train_pairs")
+        m(f"{tag}NTest", r["n_test_pairs"], f"{src} n_test_pairs")
+        t = r["top_train_head"]
+        m(f"{tag}TopHead", f"L{t[0]}\\,H{t[1]}", f"{src} top_train_head")
+        m(f"{tag}TopDzTrain", f"{r['top_dz_train']:.1f}", f"{src} top_dz_train")
+        m(f"{tag}TopDzTest", f"{r['top_dz_test']:.1f}", f"{src} top_dz_test")
+    ic = cr["instr_ctl"]
+    src = "capture_runs: instr_ctl (hypotheses_benign/Llama-3.2-1B-Instruct, train)"
+    m("InstrNTrain", ic["n_train_pairs"], f"{src} n_train_pairs")
+    m("InstrCapTrain", ic["n_capture_train"], f"{src} n_capture_train")
+    m("InstrNeg", ic["n_negative_train"], f"{src} n_negative_train")
+    m("InstrKeep", ic["main_capture_heads_positive"], f"{src} main_capture_heads_positive")
+    m("InstrSig", ic["main_capture_heads_significant_positive"], f"{src} main_capture_heads_significant_positive")
+    m("InstrDz", f2(ic["median_dz_main_capture_heads"]), f"{src} median_dz_main_capture_heads")
+    m("InstrDzEmail", f2(ic["median_dz_main_capture_heads_email_ctl"]), f"{src} median dz, email control")
+    m("InstrDzOther", f2(ic["median_dz_other_heads"]), f"{src} median_dz_other_heads")
+    m("InstrRho", f2(ic["spearman_dz_vs_email_ctl"]), f"{src} spearman_dz_vs_email_ctl")
+    rr = cr["rerun"]
+    m("RerunCap", rr["n_capture_train"], "capture_runs: rerun n_capture_train")
+    m("RerunDiff", f2(rr["max_abs_dz_diff_vs_main_train"]), "capture_runs: rerun max_abs_dz_diff_vs_main_train")
     for split in ("test", "train"):
         m(f"CorrLamRead{split.capitalize()}", f2(th["lambda2_response"][split]["corr_dlambda_dsalience_readout"]),
           f"theory: lambda2_response.{split}.corr_dlambda_dsalience_readout over 512 heads")

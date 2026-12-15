@@ -10,7 +10,7 @@ A^h_{ij} \leftarrow \min(A^h_{ij}, \tau_h) \ \ (j \in E), \qquad A^h_{i0} \lefta
 where $e^h_i = \sum_{j\in E} (A^h_{ij} - \tau_h)_+$ is the clip excess of the row. The clip excess of a prompt is $\sum_{h \in C}\sum_{i\in R} e^h_i$.
 \end{definition}
 
-In words: at the capture heads, cap each answer position's attention to every external token at the level clean content receives, and give the excess to the first token. The edit acts on the attention weights after the softmax, in one line per capture layer (Appendix~\ref{app:protocol}). It needs the capture heads, chosen once from a few dozen constructed pairs, and the thresholds, set from clean prompts alone. The clip excess is also a detection score, the one Table~\ref{tab:detect} reports.
+The edit acts on the attention weights after the softmax, in one line per capture layer (Appendix~\ref{app:protocol}). It needs the capture heads, chosen once from a few dozen constructed pairs, and the thresholds, set from clean prompts alone. The clip excess is also a detection score, the one Table~\ref{tab:detect} reports.
 
 \begin{lemma}[What the clip changes, elementary]\label{lem:clip}
 (i) Every edited row stays a probability distribution on the same causal support. (ii) A row whose attention to every external token is at most $\tau_h$ is unchanged, and on a clean prompt drawn like the calibration prompts, the expected share of edited (row, external token) entries is at most $1-q$. (iii) With value vectors $v_j$, the head's output at an answer row moves by $\sum_{j\in E}(A^h_{ij} - \tau_h)_+ (v_0 - v_j)$, of norm at most $e^h_i \max_{j\in E}\|v_0 - v_j\|$.
