@@ -186,7 +186,7 @@ def fig1():
     note(ax, 0.03, 0.96, "answer rows", ORANGE_DARK, ha="left", va="top")
     note(ax, 0.03, 0.06, "all later rows", MID, ha="left", va="bottom")
     ax.set_xlabel("layer")
-    ax.set_ylabel(r"paired effect $d_z$")
+    ax.set_ylabel(r"unadjusted $d_z$")
     grid_y(ax)
     fp.heading(fig, 1.74, H - 0.16, "b", "rows the instruction draws")
 

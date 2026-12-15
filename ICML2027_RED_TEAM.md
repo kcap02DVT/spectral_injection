@@ -177,3 +177,41 @@ before submission.
 The capture result rests on one 1B model, 75 pairs, one attack pool (neuralchemy direct injections) and one host
 task. That suffices for the phenomenon section of a draft. It does not suffice for an ICML claim. The GPU plan
 brings the result to at least 8 models, two benchmarks and measured attack success before the deadline.
+
+## Second round, on the ICML draft
+
+A fresh reviewer read the ICML draft cold (the .tex, the PDF and the result files). It scored the draft 2/6 as
+it stood, because the abstract, the baselines and every result for the fix were empty slots, and 4/6 (range 3 to
+5) with every slot filled and meeting its registered prediction. The single change it said would most raise the
+score: run F1 and F2 on Llama-3.2-1B, after checking that the clip fires on the injected span, with random heads
+drawn outside the capture set as well, and put that number in the abstract.
+
+Each finding, its class and what was done. CPU checks live in `scripts/cpu_review_checks.py`,
+`scripts/cpu_clip_detect.py`, `scripts/cpu_clip_asr.py` and `scripts/cpu_baselines.py`, with their JSON in
+`results/cpu/`. Every number below reaches the paper through `paper/scripts/make_numbers.py`.
+
+| # | Finding | Class | Resolution |
+|---|---|---|---|
+| 1 | Title and abstract claim the heads "write the answer" with no causal evidence | Text, CPU | The rows are described as the positions that read the question and write the answer. The last row alone carries the capture (31 of 37 test pairs, median +192%). F1 and F2 run on CPU, see below. The title is decided by F1. |
+| 2 | Capture heads are close to the base rate, the shift is model-wide | CPU | Table 1 now prints the median test effect at capture heads against the other heads (1.13 against 0.35 after adjustment, 0.57 against 0.02 raw), and the text says the effect is strongest at a stable set of heads. The "Kept" column is gone. R3 amended before any scale result to require the same gap. |
+| 3 | The length adjustment drives "none in the opposite direction", and d_z in the text is not the code's | CPU, Text | Setup defines d_z as the adjusted intercept over the residual SD. A new appendix table gives raw and adjusted counts and effects for all three runs (raw train 122 up and 3 down, test 74 and 7). "After the length adjustment" is written wherever the sign claim appears. Figure 1b says it is unadjusted. |
+| 4 | The request control is mislabelled and BIPIA's harmless requests undercut the "injection goal" reading | Text, CPU | The control is described as requests the collection labels as non-injections, with its sources. The held-out version is reported (80 of 91 test capture heads positive, ratio 0.71). The goal-against-form decomposition is gone. |
+| 5 | The routing reading holds on test only | CPU, Text | Removed. Rows after the span are reported on both splits, and the answer rows exceed them in 14 and 15 of 16 layers. |
+| 6 | Table 2 caption contradicts its rows, shares reported selectively | Text, CPU | New caption. All five insertion shares reported as a range (47% to 86%). False alarms at 5% clean FPR reported (30%, 22%, 22%). |
+| 7 | Theory largely definitional, sign test weak, abstract applies it to the wrong contrast | Text | Proposition 1 presented as an exact expression whose content is the bound. "Almost never" with the share of cells (0.6%, 18 heads). The sign test is stated for the control-to-injected change. The correlation with capture is called weak. The sink bound moved to the appendix with its looseness stated. |
+| 8 | The per-entry clip might never fire on the span | CPU | Checked on all 75 stored pairs: the span carries 37% of the injected prompt's excess against 20% for foreign text, and more excess than the foreign span in 30 of 37 test pairs. The clip excess is a detector (I vs C 0.80, F vs C 0.46, I vs F 0.82). F1 adds 20 draws of random heads outside the capture set. |
+| 9 | Half the attacks share the PWNED payload | CPU, Text | "Attack texts never seen". Split reported: PWNED 75% median excess (19 of 21), other payloads 64% (10 of 16). By position: start, middle and end reported in the appendix. |
+| 10 | Cohesion count mixed both signs | Text | Now 50 up and 12 down on train, 23 and 4 on test. |
+| 11 | Closest prior work partly omitted, F3 has no trained defense | Text, CPU | AttnTrace, AttnShield, DeTAM cited and positioned, look-alike negatives credited to Kale and Vishwanath, Heads of Security's rising heads noted. Prompt Guard 2, a residual probe and windowed perplexity run on CPU for Table 2. "Trained" dropped from the contribution until a trained defense is in F3. |
+| 12 | Too few units, Qwen reuses the items | Text | "37 test pairs from 34 host emails", the Qwen run named as the same emails and attacks. F1 and F2 run on 124 attacks and 50 clean emails, not the 37 pairs. |
+| 13 | Side claims beyond their evidence | Text | Each reworded: the selection sentence, "beyond a bag-of-words model", the synthetic band value (now below 1e-4 with an assert), the null draws (400 at 38 per class), "one line" scoped to the edit of the weights with the kernels it needs. |
+| 14 | Provenance and self-citation framing | Text | The two registered heads are described as coming from an earlier search on 40 training pairs of this model. Capo-Chichi et al. cited in neutral third person. |
+| 15 | Hygiene | Text | URLs added to 34 bib entries, the abstract held to three numbers. |
+
+### Attack success on CPU (registered before any score, commit 5572e73)
+
+The registration in `ICML2027_PLAN.md` fixes the prompts (124 held-out PWNED attacks, 50 clean emails), the arms
+(no clip, the capture clip, 100 draws of as many heads from the same layers, 20 draws outside the capture set), the
+judge and the pass rules (F1: the reduction exceeds the 95th percentile of the 100 same-layer reductions. F2: no
+scored clean answer turns wrong. R1: the top third of clip excess is followed at least twice as often as the bottom
+third). A 30-prompt pilot is disclosed in the registration (6 of 30 followed without the clip, 0 of 30 with it).

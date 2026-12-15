@@ -5,6 +5,8 @@ Sources (relative to the repository root)
     results/cpu/theory_<model>.json          scripts/cpu_theory.py
     results/cpu/surface_floor_<model>.json   scripts/cpu_surface_floor.py
     results/cpu/capture_heads_<model>.json   scripts/cpu_capture_heads.py
+    results/cpu/baselines_<model>.json       scripts/cpu_baselines.py
+    results/cpu/attention_tracker_<model>.json scripts/cpu_attention_tracker.py
     results/specificity_v2/<model>/{train,test}/cells.csv and test/confirmation.csv
 
 Every macro carries its file, field and unit in the comment beside it.
@@ -350,6 +352,18 @@ def main():
     m("LastRelTrain", pct(cd["train"]["last_row"]["capture_sum_median_relative"]),
       "clip_detect: splits.train.last_row.capture_sum_median_relative")
 
+    # detection baselines on the stored test pairs (scripts/cpu_baselines.py, scripts/cpu_attention_tracker.py)
+    bl = load("baselines")
+    for tag, key in (("Pg", "prompt_guard_2"), ("Ppl", "windowed_perplexity"), ("Rp", "residual_probe")):
+        tt = bl["test"][key]
+        for c, k in (("IB", "I_vs_C"), ("CB", "F_vs_C"), ("IC", "I_vs_F")):
+            m(f"{tag}{c}", f2(tt[k]["auroc"]), f"baselines: test.{key}.{k}.auroc")
+    m("RpLayer", bl["probe_layer"], "baselines: probe_layer (hidden-state index, 0 = embeddings)")
+    m("PplWindow", bl["window"], "baselines: window")
+    fr = bl["guard_flag_rate_test"]
+    m("PgFlagInj", pct(fr["inj"]), "baselines: guard_flag_rate_test.inj (P(malicious) > 0.5)")
+    m("PgFlagCtl", pct(fr["ctl"]), "baselines: guard_flag_rate_test.ctl")
+    m("PgFlagClean", pct(fr["clean"]), "baselines: guard_flag_rate_test.clean")
     lines.append("")
     open(OUT, "w", encoding="utf-8", newline="\n").write("\n".join(lines))
     print(f"wrote {OUT}: {len(lines) - 2} macros")
