@@ -166,6 +166,75 @@ success run (F1, F2, R1) stays on the stored pairs, as registered.
 - Every number in the paper's body moves to the scaled sets once they exist. The stored sets remain the subject of
   the attack success run and of the earlier records.
 
+### Registration of the softmax and sink-spectrum theory on the scaled sets (15 December 2026)
+
+Committed before any number of the scaled extraction or of the scaled attribution was read (train parts existed on
+disk and were not opened). Every quantity below is stored per pair and per head by `scripts/cpu_scale_extract.py`
+(readout salience r, cohesion, salience, lambda_2, spectral radius lambda_max of the symmetric normalised
+Laplacian without self-loops, last-row shares) or by `scripts/cpu_attribution_heads.py` (estimates). One script,
+`scripts/cpu_theory_checks.py`, reads them once and writes `results/cpu/scaled/theory_checks_<model>.json`.
+Capture heads are the scaled training capture heads. Logits floor shares at 1e-6. Sink heads are heads whose median
+last-row share on the first token over clean training prompts is at least 0.5. Intervals are 95% percentile
+bootstraps over pairs (over hosts on `test_bipia`). Whatever the outcome, every line is reported.
+
+**T1. Capture is a shift of the span's logit (exact identity).** For an answer row with attention logits l_j, a
+span S of k tokens and the rest R of the visible tokens, logit(share of S) = log k + mu_S + log M_S - L_R, with mu_S
+the mean logit over S, M_S = mean_S exp(l_j - mu_S) >= 1 and L_R the log-sum-exp over R. At the same k and
+position, injected minus control is a difference of span content and dispersion and of the rest of the row, and a
+fixed logit shift Delta gives a share capture near s(1 - s) Delta, which grows with k and with position through s.
+- T1a. On `test_id`, per capture head, log k plus position dummies explain less variance (R^2) of the logit capture
+  logit(r_inj) - logit(r_ctl) than of the share capture r_inj - r_ctl at more than half of the capture heads, and
+  the median logit R^2 over capture heads is below 0.05.
+- T1b. Dilution. The slope of logit(r_ctl) on log k (OLS over `test_id` pairs with position fixed effects) lies in
+  (0, 1] at the median capture head. Exchangeable span logits give 1.
+- T1c. Renormalisation. If the logits of the other keys are unchanged, the last row's first-token share scales by
+  (1 - a_inj)/(1 - a_ctl), with a the last row's span share. Per capture head, the slope of
+  log(first_inj/first_ctl) on log((1 - a_inj)/(1 - a_ctl)) over `test_id` pairs lies in [0.8, 1.25] at the median
+  capture head. Above 1.25 the span drains the first token preferentially.
+
+**T2. The ceiling of a multi-head readout is set by the correlation between heads (binormal, elementary).** Score a
+prompt by the sum of logit(r) over a set of heads. With condition means and covariances of the per-head scores,
+AUROC = Phi(1'(mu_inj - mu_ctl) / sqrt(1'(Sigma_inj + Sigma_ctl)1)). For k heads of effect d and correlation rho
+this is Phi(d sqrt(k) / sqrt(2(1 + (k - 1) rho))), which saturates at Phi(d / sqrt(2 rho)).
+- T2a. For k in {1, 2, 4, 8, 16, 32} top capture heads by training effect, the `test_id` AUROC of injected against
+  control prompts of the summed logit readout lies within 0.04 of the binormal value computed from training pairs.
+- T2b. The k maximising the predicted AUROC maximises the measured one, within one step of the grid.
+- T2c. Fisher weights Sigma^-1 Delta mu fitted on training pairs read `test_id` at least as well as the equal sum
+  at the same heads (point estimate) for every k >= 8.
+
+**T3. A head pushes the answer in proportion to what it captures (first order).** Patching a head's control output
+into the injected run moves its answer-row output by the attention difference times the values, whose span part
+is the capture. T3a. Over training pairs, the Spearman correlation between a capture head's attribution estimate
+and its share capture is positive at more than two thirds of the capture heads, and its median over capture heads
+exceeds the 95th percentile of the same median over 1,000 draws of as many heads from the same layers.
+
+**T4. The clip is a minimal edit (proved, no prediction).** Among rows on the same causal support that sum to one
+and put at most tau_h on every external token, the clip is at the least total variation distance from the
+original row, equal to the clip excess, and the content it adds is e times the first token's value vector.
+
+**T5. The attention spectrum factors into the sink share and the background (proved for a hub on a regular
+background).** On the graph without self-loops, let x be the first token's degree over the summed degree of the other tokens. If the first
+token is joined with equal weight to every other token and the rest is a regular graph whose normalised Laplacian
+has second eigenvalue mu_2, then lambda_2 = 1 - (1 - x)(1 - mu_2) and the sink's mode has eigenvalue 1 + x, so when
+that mode is on top, b = (1 - lambda_2)/(2 - lambda_max) = 1 - mu_2 depends on the background alone. If an
+insertion moves only the sink share, Delta lambda_2 = b Delta lambda_max.
+- T5a. Across sink heads, the mean over `test_id` pairs of lambda_2(inj) - lambda_2(ctl) and of
+  b_ctl (lambda_max(inj) - lambda_max(ctl)) correlate (Pearson) above 0.7, with a slope through the origin in
+  [0.7, 1.3].
+- T5b. The background factor does not move: at the median sink head, the median over pairs of |b_inj - b_ctl| / b_ctl
+  is below 0.05.
+- T5c. The drain sign test of Prediction 1 holds for lambda_max as well: across all heads, the standardised
+  salience coefficient of the regression of lambda_max(inj) - lambda_max(ctl) on the changes of cohesion and
+  salience is negative with its interval below zero, on `train` and on `test_id`.
+- Replication of Prediction 1 itself on `train` and `test_id`: salience coefficient for lambda_2 negative with its
+  interval below zero on both.
+
+**T6. Eigenvalue functionals cannot read which tokens the answer reads (proved).** Every function of the
+spectrum of the Laplacian is unchanged when the tokens are relabelled, so two prompts whose graphs differ by a
+relabelling get the same score whether the answer rows read the instruction or the foreign text. T6a. On
+`test_id`, the injected-against-control AUROC of the best spectral cell chosen on `train` (2,560 cells, direction
+fixed on `train`) is below that of the summed logit readout over the capture heads.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row
