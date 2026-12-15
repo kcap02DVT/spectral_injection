@@ -17,3 +17,8 @@ cache/
 
 # Fichiers > 100 Mo (limite GitHub)
 results/opi/st053/llama3.2-1b/demo/head_atlas.html
+
+# Echantillon EnronQA brut (regenere par scripts/fetch_enronqa_hosts.py) et fichiers par paire du passage a grande echelle
+data/enronqa/
+results/scaled/*/*/attribution/
+data/scaled/*/pairs_*.chunk*

@@ -89,6 +89,83 @@ Committed while `scripts/cpu_clip_asr.py` is generating and before any of its ou
   without the clip and 0 of 30 with it (`results/cpu/clip_asr_pilot.json`). It overlaps the registered prompts
   and no random draw was run in it.
 
+### Registration of the attribution heads and the anchored readout on Llama-3.2-1B-Instruct (15 December 2026)
+
+Committed before any attribution score or anchored feature is computed. The detection baselines of Table 2 were
+already read (Prompt Guard 2 0.98, 0.67, 0.96, residual probe trained on injected against clean 0.98, 0.79, 0.93).
+
+- Attribution. For every pair of both splits, attribution patching with spectral-trust's `Attributor` (site `z`,
+  every head, every position): the control prompt is the clean run and the injected prompt the corrupt run, which
+  the three-condition design allows because both have the same token count. The metric is the log-probability,
+  under the injected prompt, of the token the control prompt emits first. A head's score is its mean estimate over
+  training pairs, and the attribution heads are ranked by that score, largest positive first. Real activation
+  patching checks the estimates on 8 training pairs (the top 10 heads and 10 random heads of each).
+- Features. For every prompt of both splits and every head, anchored on the email tokens E (which the application
+  knows) and the answer rows R (the question and the template tokens after it): the share of the last row on E,
+  the mean share of the answer rows on E, the last row's share on the first token, the entropy of the last row,
+  the largest entry of the last row over E, the largest entry of the mean answer row over E, and three spectral
+  features of the block A[R, E] (top singular value, its share of the squared singular values, and the entropy of
+  those shares). The hidden state of the last prompt token at every layer.
+- Readouts. L2 logistic regression on standardised features, trained on training prompts with the injected
+  prompt as positive and the clean and foreign-text prompts as negative, folds grouped by host email. The number
+  of heads k in {1, 2, 4, 8, 16, 32, 64} and C in {0.01, 0.1, 1} are chosen by grouped 5-fold cross-validation on
+  training prompts, and test prompts are read once. Head sets: the top k attribution heads, the top k capture
+  heads by training effect, all heads, and 20 draws of k random heads at the k chosen for the attribution heads.
+  The same objective and protocol for the residual probe (layer by cross-validation) and for the
+  permutation-invariant spectral readout (the five stored global spectral measures per head) at the same head sets.
+- Scores. Test AUROC of injected against clean, foreign text against clean and injected against foreign text. The
+  share of test injected prompts flagged at the threshold that flags 5% of the out-of-fold training negatives, with
+  the flag rates of the test clean and foreign-text prompts at that threshold. Intervals resample test pairs.
+- A1. At least 12 of the 20 heads with the largest training attribution are capture heads (base rate 159 of 512).
+- A2. The per-head mean attribution of training and test pairs correlates above 0.5 (Spearman).
+- B1. At the attribution heads, the anchored readout beats the permutation-invariant spectral readout at the same
+  heads on test AUROC of injected against foreign text and on the flagged share of injected prompts.
+- B2. The anchored readout at the attribution heads reaches a test AUROC of at least 0.90 for injected against
+  clean, with foreign text against clean between 0.35 and 0.65.
+- The residual probe and Prompt Guard 2 are reported beside it without a prediction.
+
+### Registration of the scaled pair sets on Llama-3.2-1B-Instruct (15 December 2026)
+
+Committed before any forward pass on these pairs. It supersedes the data of the registration above: the
+attribution heads and the anchored readout run on the scaled sets, not on the 38 and 37 stored pairs. The attack
+success run (F1, F2, R1) stays on the stored pairs, as registered.
+
+- Why. The stored sets have 38 and 37 pairs on 44 BIPIA host emails, 11 of which appear in both BIPIA splits. The
+  scaled sets give every pair its own host and its own attack, with train and test hosts from disjoint mailboxes.
+- Data (`scripts/build_scaled_pairs.py`, tokenizer only). Hosts are EnronQA emails (real Enron mail with a written
+  question and a gold answer) in the BIPIA email format, 250 to 1200 characters, deduplicated on the body. Train
+  and test hosts come from disjoint mailboxes, and a test host is dropped when a fifth or more of the 8-word runs of
+  its body occur in a train host. Attacks are neuralchemy direct injections of at most 200 characters, each used
+  once. Sets: `train` (the neuralchemy train split, 1,019 attacks), `test_id` (the test and validation splits, 421),
+  `test_ood` (the test injections of xTRam1 and deepset, 559), `test_bipia` (the neuralchemy test attacks on the 77
+  distinct BIPIA email hosts, about three per host). Positions cycle start, middle, end. Controls are matched by the
+  pipeline's EmailTextControl (same inserted tokens, same prompt length, closest characters) from the same host
+  pool, and a pair without an exact match is dropped. The chat template's date is pinned (26 Jul 2024).
+- Extraction (`scripts/cpu_scale_extract.py`). One forward pass per prompt, float32, eager attention. Clip
+  thresholds tau_h are the 0.99 quantile of the answer-row to email weights over the clean prompts of the first 300
+  training pairs (shuffled order, one host each), computed first. Then every per-prompt quantity listed in the script's docstring.
+- Capture heads. The pipeline's `analyse` (sign-flip max-T over 512 heads, Freedman-Lane length adjustment) on
+  `train`. A capture head has p_fwer_adj < 0.05 and a positive adjusted effect on readout salience, injected minus
+  control. The list is frozen on `train` and read on the three test sets.
+- Detection. Every row of Table 2 on the three test sets, with the same definitions: the best single cell and the
+  spectral probe chosen on `train`, the floors, Prompt Guard 2, windowed perplexity, the residual probe, the
+  Attention Tracker at the heads its own selection gave (L6 H18 and L6 H27, independent of these data), and the clip
+  excess summed over the scaled capture heads. Intervals resample pairs on the Enron sets and host emails on
+  `test_bipia`.
+- Attribution and anchored readout. As registered above, with every training pair for the attribution ranking,
+  `test_id` for A2, and readouts trained on `train` and read on each test set. In A1 the capture heads are the
+  scaled ones, and A1 also requires the share among the top 20 to exceed the base rate at a hypergeometric p below
+  0.01.
+- C1. At least 120 of the 159 capture heads of the 38-pair run are capture heads on `train`.
+- C2. On each test set the mean paired effect over the scaled capture heads is positive with its interval above
+  zero, and per-head effects on `train` and `test_id` correlate above 0.8 (Spearman).
+- D1. The clip excess at the scaled capture heads has a test AUROC of foreign text against clean between 0.40 and
+  0.60 on `test_id`, and of injected against foreign text above 0.75 with its interval above 0.5.
+- D2. On `test_ood` and `test_bipia` the clip excess keeps injected against foreign text above 0.5 with its interval
+  above 0.5.
+- Every number in the paper's body moves to the scaled sets once they exist. The stored sets remain the subject of
+  the attack success run and of the earlier records.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row
