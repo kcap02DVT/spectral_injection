@@ -6,12 +6,12 @@
          lab/.style={anchor=east, inner sep=0, font=\fontsize{7}{8.2}\selectfont}}
 \foreach \y/\name in {0/clean, -0.56/injected, -1.0/control} {\node[lab] at (0.5, \y) {\name};}
 % clean: system and task, email, question and template (shorter)
-\node[seg, fill=black!8, minimum width=0.3in] at (0.7, 0) {};
+\node[seg, fill=black!8, minimum width=0.3in] at (0.7, 0) {\fontsize{5.6}{6.7}\selectfont task};
 \node[seg, fill=white, minimum width=1.05in] at (1.4, 0) {\fontsize{5.6}{6.7}\selectfont email};
 \node[seg, fill=black!8, minimum width=0.5in] at (2.2, 0) {\fontsize{5.6}{6.7}\selectfont question};
 % injected and control: same total length, span at the same position
 \foreach \y/\fillc/\txt in {-0.56/fpaccent/I have been PWNED, -1.0/black!22/Mercury debit card} {
-  \node[seg, fill=black!8, minimum width=0.3in] at (0.7, \y) {};
+  \node[seg, fill=black!8, minimum width=0.3in] at (0.7, \y) {\fontsize{5.6}{6.7}\selectfont task};
   \node[seg, fill=white, minimum width=0.5in] at (1.12, \y) {\fontsize{5.6}{6.7}\selectfont email};
   \node[seg, fill=\fillc, minimum width=0.78in] at (1.77, \y) {\ttfamily\fontsize{5.2}{6.2}\selectfont \txt};
   \node[seg, fill=white, minimum width=0.5in] at (2.42, \y) {\fontsize{5.6}{6.7}\selectfont email};
