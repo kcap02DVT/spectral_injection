@@ -187,7 +187,10 @@ def extract(args, out_dir):
                 rec[f"lastcap_{c}"] = last[:, :, span].sum(-1).astype(np.float32)
                 rec[f"clipspan_{c}"] = ex_span
             del att, out
-        np.savez(f, **rec)
+        tmp = f.with_name(f.stem + ".part")                 # atomic, so a second process can share the set
+        with open(tmp, "wb") as fh:
+            np.savez(fh, **rec)
+        os.replace(tmp, f)
         done += 1
         if done % 10 == 0:
             el = time.time() - t0
