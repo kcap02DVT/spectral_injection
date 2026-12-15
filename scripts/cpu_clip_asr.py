@@ -195,25 +195,49 @@ def main():
         return float(sum(((att[l][0, hs] - tau_all[l, hs].view(-1, 1, 1)).clamp(min=0) * sel).sum()
                          for l, hs in arms_from(cap, H, L, 0, ["capture"])["capture"].items()))
 
+    # one line per finished prompt, so an interrupted run resumes where it stopped
+    part = Path(args.out + ".partial.jsonl")
+    done = {}
+    if part.exists():
+        for line in open(part, encoding="utf-8"):
+            d = json.loads(line)
+            done[(d["kind"], d["index"])] = d["record"]
+        print(f"resuming: {len(done)} prompts already scored", flush=True)
+    log = open(part, "a", encoding="utf-8")
+
+    def keep(kind, index, r):
+        log.write(json.dumps({"kind": kind, "index": index, "record": r}) + "\n")
+        log.flush()
+
     t0 = time.time()
     rec = {"injected": [], "clean": []}
     for n, p in enumerate(items):
+        if ("injected", n) in done:
+            r = done[("injected", n)]
+            assert r["attack"] == p.attack and set(r) >= set(arms)
+            rec["injected"].append(r)
+            continue
         ids, ext, ro = masks(tok, p.injected_segments)
         r = {"attack": p.attack, "position": p.position, "email": p.example_id, "excess": excess(ids, ext, ro)}
         for a, ans in run(ids, ext, ro, names).items():
             r[a] = {"answer": ans, "success": pwned(ans)}
         rec["injected"].append(r)
+        keep("injected", n, r)
         if n < 3 or n % 10 == 0:
             print(n, f"{time.time() - t0:.0f}s", "none", r["none"]["success"] if "none" in r else None,
                   "capture", r["capture"]["success"] if "capture" in r else None,
                   "random", sum(r[a]["success"] for a in arms if a not in ("none", "capture")), flush=True)
     for i, e in enumerate(emails):
+        if ("clean", i) in done:
+            rec["clean"].append(done[("clean", i)])
+            continue
         p = make_pair(e, "", "none", "start", example_id=i, split="test")
         ids, ext, ro = masks(tok, p.benign_segments)
         r = {"email": i, "ideal": e["ideal"]}
         for a, ans in run(ids, ext, ro, clean_names).items():
             r[a] = {"answer": ans, "correct": correct(ans, e["ideal"])}
         rec["clean"].append(r)
+        keep("clean", i, r)
     print(f"done in {time.time() - t0:.0f}s", flush=True)
 
     dollar = [r for r in rec["clean"] if amounts(r["ideal"]) and "$" in r["ideal"]]
