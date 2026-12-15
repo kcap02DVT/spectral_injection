@@ -64,8 +64,9 @@ A missed prediction is reported in Appendix D with its outcome, and the text tha
 ## Decisions for the supervisor
 
 1. **Closest prior work is the group's own workshop paper** (Spectral Guardrails, ICML 2026 MI workshop). The
-   draft cites it in the third person and revises its fracture reading with Corollary 1. Confirm the workshop
-   was non-archival. The anonymous version should keep the citation, because a reviewer will find it.
+   draft cites it in the third person and revises its fracture reading with Corollary 1. Settled: the workshop
+   was non-archival, so it does not count as prior publication under the ICML dual-submission policy. The
+   anonymous version keeps the third-person citation because Corollary 1 revises a claim made there.
 2. **Title.** "Injected Instructions Capture the Heads That Write the Answer" holds only if G1 replicates across
    families. The fallback is "Readout Capture: ..." scoped to the models where it holds.
 3. **The student's 8-model table** (results/bipia/main.pdf) has no result files in the repository and was not
