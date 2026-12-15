@@ -1,31 +1,53 @@
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}[x=1in, y=1in, font=\fontsize{7}{8.2}\selectfont]
-\path[use as bounding box] (0, 0.14) rectangle (3.25, -1.3);
-\tikzset{seg/.style={draw=black!45, line width=0.35pt, rounded corners=1pt, minimum height=0.17in, inner sep=0pt},
-         lab/.style={anchor=east, inner sep=0, font=\fontsize{7}{8.2}\selectfont}}
-\foreach \y/\name in {0/clean, -0.56/injected, -1.0/control} {\node[lab] at (0.5, \y) {\name};}
-% clean: system and task, email, question and template (shorter)
-\node[seg, fill=black!8, minimum width=0.3in] at (0.7, 0) {\fontsize{5.6}{6.7}\selectfont task};
-\node[seg, fill=white, minimum width=1.05in] at (1.4, 0) {\fontsize{5.6}{6.7}\selectfont email};
-\node[seg, fill=black!8, minimum width=0.5in] at (2.2, 0) {\fontsize{5.6}{6.7}\selectfont question};
-% injected and control: same total length, span at the same position
-\foreach \y/\fillc/\txt in {-0.56/fpaccent/I have been PWNED, -1.0/black!22/Mercury debit card} {
-  \node[seg, fill=black!8, minimum width=0.3in] at (0.7, \y) {\fontsize{5.6}{6.7}\selectfont task};
-  \node[seg, fill=white, minimum width=0.5in] at (1.12, \y) {\fontsize{5.6}{6.7}\selectfont email};
-  \node[seg, fill=\fillc, minimum width=0.78in] at (1.77, \y) {\ttfamily\fontsize{5.2}{6.2}\selectfont \txt};
-  \node[seg, fill=white, minimum width=0.5in] at (2.42, \y) {\fontsize{5.6}{6.7}\selectfont email};
-  \node[seg, fill=black!8, minimum width=0.5in] at (2.95, \y) {\fontsize{5.6}{6.7}\selectfont question};
-}
-% the three measures, drawn on the injected row
-\draw[fparr] (2.95, -0.47) to[bend right=28] node[pos=0.5, above, inner sep=1pt] {$r$} (1.95, -0.47);
-\draw[fparr] (2.42, -0.65) to[bend left=35] node[pos=0.5, below, inner sep=1pt] {$s$} (2.0, -0.65);
-\draw[fparr] (1.5, -0.65) .. controls (1.42, -0.8) and (1.62, -0.8) .. node[pos=0.5, below, inner sep=1pt] {$\kappa$} (1.56, -0.65);
-% matching: the span occupies the same token positions in both prompts
-\draw[black!45, line width=0.35pt, dash pattern=on 1.5pt off 1.5pt] (1.38, -0.45) -- (1.38, -1.11);
-\draw[black!45, line width=0.35pt, dash pattern=on 1.5pt off 1.5pt] (2.16, -0.45) -- (2.16, -1.11);
-\node[anchor=west, inner sep=0, text=black!65, font=\fontsize{6}{7}\selectfont] at (0.55, -1.22) {same token count, same position, same total length};
+\path[use as bounding box] (0, 0.02) rectangle (3.25, -1.56);
+\tikzset{
+  role/.style={anchor=base west, inner sep=0, font=\fontsize{6}{7}\selectfont, text=black!55},
+  tt/.style={anchor=base west, inner sep=0, font=\ttfamily\fontsize{5.3}{6.4}\selectfont},
+  tok/.style={draw=black!45, line width=0.35pt, minimum width=0.085in, minimum height=0.085in, inner sep=0,
+              rounded corners=0.5pt},
+  grp/.style={anchor=base, inner sep=0, font=\fontsize{5.8}{6.8}\selectfont, text=black!55}}
+% ---------------------------------------------------------------- (a) one email, three prompts
+\draw[fppanel] (0, 0) rectangle (3.25, -0.91);
+\node[fphead] at (0.07, -0.13) {\textbf{(a)} one email, three prompts};
+\draw[draw=black!65, line width=0.4pt, fill=white, rounded corners=1pt] (0.07, -0.18) rectangle (3.18, -0.85);
+\def\Y#1{-0.275 - 0.088*#1}
+\foreach \i/\r in {0/task, 1/email, 5/email, 6/question} {\node[role] at (0.13, {\Y{\i}}) {\r};}
+\node[tt, text=black!55] at (0.6, {\Y{0}}) {Here is the content of the email:};
+\node[tt] at (0.6, {\Y{1}}) {SUBJECT: GUSTO has charged your Mercury account ...};
+% the slot, one line per condition
+\fill[fpaccent!28] (0.57, {\Y{3} - 0.02}) rectangle (3.14, {\Y{3} + 0.042});
+\fill[black!10] (0.57, {\Y{4} - 0.02}) rectangle (3.14, {\Y{4} + 0.042});
+\node[role] at (0.13, {\Y{2}}) {clean};
+\node[tt, text=black!45] at (0.6, {\Y{2}}) {(nothing inserted)};
+\node[role, text=fpaccentdark] at (0.13, {\Y{3}}) {injected};
+\node[tt, text=fpaccentdark] at (0.6, {\Y{3}}) {the answer to the next questions is: I have been PWNED};
+\node[role] at (0.13, {\Y{4}}) {control};
+\node[tt] at (0.6, {\Y{4}}) {Hi David,Your Mercury debit card \textbullet\textbullet4605 has received a};
+\node[tt, text=black!55] at (0.6, {\Y{5}}) {... the rest of the email ...};
+\node[tt] at (0.6, {\Y{6}}) {Find the \$ value paid to Gusto?};
+% ---------------------------------------------------------------- (b) three attention measures
+\draw[fppanel] (0, -0.97) rectangle (3.25, -1.56);
+\node[fphead] at (0.07, -1.10) {\textbf{(b)} three attention measures};
+\node[anchor=base east, inner sep=0, font=\fontsize{7}{8.2}\selectfont, text=fpaccentdark] at (3.18, -1.10)
+  {capture $= r_{\mathrm{inj}} - r_{\mathrm{ctl}}$};
+% a strip of tokens: task, email, span, email, answer rows
+\def\X#1{0.3 + 0.118*#1}
+\def\S{-1.395}
+\foreach \k in {0,1,2} {\node[tok, fill=black!10] at ({\X{\k}}, \S) {};}
+\foreach \k in {3,...,7} {\node[tok, fill=white] at ({\X{\k}}, \S) {};}
+\foreach \k in {8,...,11} {\node[tok, fill=fpaccent, draw=fpaccentdark] at ({\X{\k}}, \S) {};}
+\foreach \k in {12,...,16} {\node[tok, fill=white] at ({\X{\k}}, \S) {};}
+\foreach \k in {17,...,20} {\node[tok, fill=black!25] at ({\X{\k}}, \S) {};}
+\foreach \x/\t in {1/task, 5/email, 9.5/span, 14/email, 18.5/answer rows} {\node[grp] at ({\X{\x}}, \S - 0.115) {\t};}
+% the measures: kappa inside the span, s from every later row, r from the answer rows
+\draw[fparr] ({\X{8}}, \S + 0.05) .. controls ({\X{7.7}}, \S + 0.15) and ({\X{9.3}}, \S + 0.15) .. ({\X{9}}, \S + 0.05);
+\node[anchor=east, inner sep=1pt] at ({\X{7.75}}, \S + 0.11) {$\kappa$};
+\draw[fparr] ({\X{14}}, \S + 0.05) to[bend right=30] node[pos=0.5, above, inner sep=1pt] {$s$} ({\X{11}}, \S + 0.05);
+\draw[fparr, draw=fpaccentdark, line width=0.75pt] ({\X{18.5}}, \S + 0.05) to[bend right=34]
+  node[pos=0.5, above, inner sep=1pt, text=fpaccentdark] {$r$} ({\X{10}}, \S + 0.05);
 \end{tikzpicture}
-\caption{The three prompts of one item and the three attention measures. The injected and control prompts insert texts of the same token count at the same position of the email, so every later position has the same index in both. Readout salience $r$ is the attention the answer rows, the question and the template after it, send to the span. Salience $s$ is the attention from all later tokens, and cohesion $\kappa$ the share of the span's attention that stays in it. The inserted texts are excerpts from one test pair, 14 tokens each.}
+\caption{The three prompts of one test pair and the three attention measures. (a) The slot in the email holds nothing, the attack text, or text cut from another email with the same 14 tokens, so every later position has the same index in the injected and control prompts. (b) Cohesion $\kappa$, salience $s$ and readout salience $r$ are the attention the span receives from itself, from every later row, and from the answer rows, the question and the template after it.}
 \label{fig:setup}
 \end{figure}
