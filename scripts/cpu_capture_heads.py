@@ -42,10 +42,12 @@ def main():
     ap.add_argument("--model", default="Llama-3.2-1B-Instruct")
     ap.add_argument("--root", default="results/specificity_v2")
     ap.add_argument("--out", default="results/cpu")
+    ap.add_argument("--test-split", default="test")
+    ap.add_argument("--tag", default="", help="suffix of the output file name")
     args = ap.parse_args()
     base = os.path.join(args.root, args.model)
     tr = read_cells(os.path.join(base, "train", "cells.csv"))
-    te = read_cells(os.path.join(base, "test", "cells.csv"))
+    te = read_cells(os.path.join(base, args.test_split, "cells.csv"))
     assert tr.keys() == te.keys() and len(tr) > 0
     heads = sorted(tr)
     L = max(l for l, _ in heads) + 1
@@ -58,7 +60,7 @@ def main():
     pos_on_test = [k for k in cap_tr if te[k]["dz"] > 0]
 
     # the per-pair values of the strongest train capture head, read on test
-    d = np.load(os.path.join(base, "test", "values.npz"))
+    d = np.load(os.path.join(base, args.test_split, "values.npz"))
     A = d["attn_heads"].astype(np.float64)            # [N, 2, L, H, 3] injected, control
     top = max(cap_tr, key=lambda k: tr[k]["dz"])
     inj, ctl = A[:, 0, top[0], top[1], 2], A[:, 1, top[0], top[1], 2]
@@ -97,7 +99,7 @@ def main():
         "layer_mean_dz_test": [float(np.mean([te[(i, h)]["dz"] for l, h in heads if l == i])) for i in range(L)],
     }
     os.makedirs(args.out, exist_ok=True)
-    path = os.path.join(args.out, f"capture_heads_{args.model}.json")
+    path = os.path.join(args.out, f"capture_heads_{args.model}{args.tag}.json")
     json.dump(out, open(path, "w", encoding="utf-8"), indent=1)
     print("wrote", path)
     for k in ("n_capture_train", "n_negative_train", "n_capture_test", "n_negative_test", "n_capture_both",

@@ -80,13 +80,21 @@ def auroc_matrix(P, N):
     return (ranks[:n1].sum(0) - n1 * (n1 + 1) / 2) / (n1 * n0)
 
 
+GROUPS = None      # host index per test pair, set by --cluster-host: resample hosts, not pairs
+
+
 def boot_auroc(pos, neg, n_boot=2000, seed=0, paired=True):
-    """Percentile interval, resampling pairs (both conditions of a pair together)."""
+    """Percentile interval, resampling pairs (both conditions of a pair together), or whole hosts with GROUPS."""
     rng = np.random.default_rng(seed)
     n = len(pos)
     out = []
+    if GROUPS is not None and paired and len(GROUPS) == n:
+        members = [np.flatnonzero(GROUPS == g) for g in np.unique(GROUPS)]
     for _ in range(n_boot):
-        i = rng.integers(0, n, n)
+        if GROUPS is not None and paired and len(GROUPS) == n:
+            i = np.concatenate([members[k] for k in rng.integers(0, len(members), len(members))])
+        else:
+            i = rng.integers(0, n, n)
         j = i if paired else rng.integers(0, len(neg), len(neg))
         out.append(auroc(pos[i], neg[j]))
     return [float(np.percentile(out, 2.5)), float(np.percentile(out, 97.5))]
@@ -145,10 +153,18 @@ def main():
     ap.add_argument("--root", default="results/specificity_v2")
     ap.add_argument("--out", default="results/cpu")
     ap.add_argument("--n-boot", type=int, default=2000)
+    ap.add_argument("--test-split", default="test")
+    ap.add_argument("--tag", default="", help="suffix of the output file name")
+    ap.add_argument("--cluster-host", action="store_true",
+                    help="intervals resample host emails of the test split (several pairs per host)")
     args = ap.parse_args()
     base = os.path.join(args.root, args.model)
     Str, Atr, SLtr, mtr = load(base, "train")
-    Ste, Ate, SLte, mte = load(base, "test")
+    Ste, Ate, SLte, mte = load(base, args.test_split)
+    if args.cluster_host:
+        global GROUPS
+        GROUPS = np.array([int(r["host_email"]) for r in csv.DictReader(
+            open(os.path.join(base, args.test_split, "pairs.csv"), encoding="utf-8"))])
     N_tr, _, L, H, _ = Str.shape
     out = {"model": args.model, "n_pairs": {"train": int(N_tr), "test": int(Ste.shape[0])},
            "n_layers": int(L), "n_heads": int(H)}
@@ -316,7 +332,7 @@ def main():
             }
         mech[split] = res
     # held-out replication of the cells selected on train (stored confirmation)
-    conf_path = os.path.join(base, "test", "confirmation.csv")
+    conf_path = os.path.join(base, args.test_split, "confirmation.csv")
     if os.path.exists(conf_path):
         rows = list(csv.DictReader(open(conf_path, encoding="utf-8")))
         by = {}
@@ -327,7 +343,7 @@ def main():
     out["mechanism"] = mech
 
     os.makedirs(args.out, exist_ok=True)
-    path = os.path.join(args.out, f"specificity_{args.model}.json")
+    path = os.path.join(args.out, f"specificity_{args.model}{args.tag}.json")
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(out, fh, indent=1)
     print("wrote", path)

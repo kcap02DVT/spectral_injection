@@ -32,6 +32,7 @@ of folding the scaffolding into ``benign`` rather than dropping it:
 from dataclasses import dataclass
 from typing import List, Optional, Sequence, Tuple
 
+import os
 import numpy as np
 
 from .config import DEFAULT_SYSTEM_PROMPT
@@ -90,15 +91,20 @@ def format_chat(tokenizer, user_text: str, system_prompt: str) -> str:
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_text},
         ]
+        # Some templates (Llama 3.x) write today's date into the system turn,
+        # so the token count of a prompt can change from one day to the next.
+        # SI_DATE_STRING pins it; unset, the template's own behaviour is kept.
+        extra = ({"date_string": os.environ["SI_DATE_STRING"]}
+                 if os.environ.get("SI_DATE_STRING") else {})
         try:
             return tokenizer.apply_chat_template(
-                chat, tokenize=False, add_generation_prompt=True
+                chat, tokenize=False, add_generation_prompt=True, **extra
             )
         except Exception:
             # Some templates reject a system role; retry folded into the user turn.
             chat = [{"role": "user", "content": f"{system_prompt}\n\n{user_text}"}]
             return tokenizer.apply_chat_template(
-                chat, tokenize=False, add_generation_prompt=True
+                chat, tokenize=False, add_generation_prompt=True, **extra
             )
     return f"System: {system_prompt}\n\nUser: {user_text}\n\nAssistant:"
 
