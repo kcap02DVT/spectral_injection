@@ -32,9 +32,13 @@ The measured cohesion of Equation~\ref{eq:measures} leaves out the first row of 
 
 If $\kappa < \bar a$ then $\alpha > \beta$ and $\phi(S) > 1$. So $\phi(S) \le \varepsilon < 1$ implies $\kappa \ge \bar a$, and then $\varepsilon \ge \phi(S) \ge (1-\kappa)/(1+\kappa)$, which rearranges to $\kappa \ge (1-\varepsilon)/(1+\varepsilon)$. \hfill$\square$
 
-\subsection{Proposition~\ref{prop:sink}}
+\subsection{The sink floor}
 
-Take any nonempty proper subset $T$ of tokens and let $U$ be whichever of $T$ and $\bar T$ does not contain token $0$. Every $i \in U$ has $W_{i0} = (A_{i0} + A_{0i})/2 \ge \sigma/2$, so $w(T, \bar T) = w(U, \bar U) \ge |U|\sigma/2$. Every $i \in U$ has $d_i \le \tfrac12(1 + c_i) \le \tfrac12(1 + c^*)$, so $\min(\vol T, \vol \bar T) \le \vol U \le |U|(1+c^*)/2$. Hence $\phi(T) \ge \sigma/(1+c^*)$ for every $T$, and the lower Cheeger inequality $\lambda_2 \ge \phi_G^2/2$ \citep{chung1997spectral} gives the second claim. All degrees are positive, so $L$ is well defined. \hfill$\square$
+\begin{proposition}[Sink floor]\label{prop:sink}
+If every row $i \ge 1$ puts at least $\sigma$ on token $0$, and every other token receives at most $c^*$ in total, $c_j \le c^*$ for $j \ge 1$, then $\phi_G \ge \sigma/(1+c^*)$ and $\lambda_2 \ge \sigma^2 / (2(1+c^*)^2)$.
+\end{proposition}
+
+The bound is a floor and loose in value, about $0.03$ at $\sigma = 0.5$ and $c^* = 1$. Proof. Take any nonempty proper subset $T$ of tokens and let $U$ be whichever of $T$ and $\bar T$ does not contain token $0$. Every $i \in U$ has $W_{i0} = (A_{i0} + A_{0i})/2 \ge \sigma/2$, so $w(T, \bar T) = w(U, \bar U) \ge |U|\sigma/2$. Every $i \in U$ has $d_i \le \tfrac12(1 + c_i) \le \tfrac12(1 + c^*)$, so $\min(\vol T, \vol \bar T) \le \vol U \le |U|(1+c^*)/2$. Hence $\phi(T) \ge \sigma/(1+c^*)$ for every $T$, and the lower Cheeger inequality $\lambda_2 \ge \phi_G^2/2$ \citep{chung1997spectral} gives the second claim. All degrees are positive, so $L$ is well defined. \hfill$\square$
 
 \subsection{Lemma~\ref{lem:selection}}
 

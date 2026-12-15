@@ -10,11 +10,12 @@ is not suitable for these runs.
 
 | Claim | Number | Source |
 |---|---|---|
-| Capture heads on train, none negative | 159 of 512 | `results/cpu/capture_heads_*.json` |
-| Capture heads on test, none negative | 91 of 512 | same |
-| Train capture heads positive on test | 159 of 159 | same |
+| Capture heads on train, none negative after the length adjustment | 159 of 512 (raw 122 up, 3 down) | `results/cpu/capture_heads_*.json`, `review_checks_*.json` |
+| Capture heads on test, none negative after the length adjustment | 91 of 512 (raw 74 up, 7 down) | same |
+| Median test d_z, capture heads against the other heads | 1.13 against 0.35 (raw 0.57 against 0.02), 74% of other heads positive | `review_checks_*.json` |
 | Per-head effect, train against test | Spearman 0.88 | same |
-| Readout excess at capture heads, test | median +70% (other heads +7%) | same |
+| Readout excess at capture heads, test | median +70% (other heads +7%), last row alone +192% in 31 of 37 pairs | `capture_heads_*.json`, `clip_detect_*.json` |
+| Clip excess as a detector, test | I vs C 0.80, F vs C 0.46, I vs F 0.82, span holds 37% of the excess (20% for foreign text) | `clip_detect_*.json` |
 | Span conductance bound, median | 0.65 injected, 0.67 control | `results/cpu/theory_*.json` |
 | Sign test, salience coefficient | -0.27 [-0.36, -0.12] test, -0.21 [-0.30, -0.07] train | same |
 | lambda_2 shift reproduced by foreign text | 65% test, 72% train | `results/cpu/specificity_*.json` |
@@ -22,7 +23,7 @@ is not suitable for these runs.
 | Spectral probe injected vs foreign text | 0.99 (bag of words 0.89, length 0.50) | same and `surface_floor_*.json` |
 | Capture on Qwen2.5-1.5B (student's `hypotheses_qwen` run) | 130 of 336 heads, 0 negative, 130 of 130 kept on test, Spearman 0.80 | `results/cpu/capture_runs.json` |
 | Capture with BIPIA's own attacks (`hypotheses_bipia`) | 92 of 512 heads, 0 negative, 92 of 92 kept on test, Spearman 0.68 | same |
-| Main capture heads against a non-injection request (`hypotheses_benign`, train) | 153 of 159 positive, median dz 0.74 (1.03 against email text) | same |
+| Test capture heads against a non-injection request (`hypotheses_benign`, train, held out) | 80 of 91 positive, median ratio 0.71 to the email control | `review_checks_*.json` |
 
 Qwen2.5-1.5B came from the student's November run, so it left G1. The student's `hyp_h1h4*` folders hold the
 benign-instruction and human-imperative controls on Llama-1B, Qwen2.5-0.5B and Qwen3-0.6B, but only their
