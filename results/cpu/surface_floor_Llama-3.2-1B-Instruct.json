@@ -14,5 +14,10 @@
   "test_auroc": 0.7341124908692477,
   "n_train": 38,
   "n_test": 37
+ },
+ "length_only": {
+  "injected_vs_benign": 0.6435354273192111,
+  "injected_vs_control": 0.5,
+  "control_vs_benign": 0.6435354273192111
  }
 }

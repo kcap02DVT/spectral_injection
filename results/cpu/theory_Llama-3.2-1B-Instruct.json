@@ -182,6 +182,11 @@
   "sigma0.5_salience_from_sink": -0.01569318836910688,
   "sigma0.5_salience_from_band": -0.0007480458807795909
  },
+ "uniform": {
+  "lambda2_uniform": 0.6277790664900378,
+  "uniform_cohesion_from_rest": -0.002466279757217915,
+  "uniform_salience_from_rest": -0.015890667285362814
+ },
  "span_conductance": {
   "train": {
    "phi_lower_bound_injected_q10_50_90": [

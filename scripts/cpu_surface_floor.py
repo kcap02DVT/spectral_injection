@@ -26,8 +26,9 @@ def load_emails(path, max_chars):
 
 
 def auroc(pos, neg):
+    from scipy.stats import rankdata
     s = np.r_[pos, neg]
-    r = s.argsort().argsort() + 1.0
+    r = rankdata(s)                      # average ranks, so ties count one half
     n1, n0 = len(pos), len(neg)
     return float((r[:n1].sum() - n1 * (n1 + 1) / 2) / (n1 * n0))
 
@@ -79,6 +80,13 @@ def main():
         sc = clf.decision_function(vec.transform(Ta + Tb))
         out[name] = {"test_auroc": auroc(sc[:len(Ta)], sc[len(Ta):]),
                      "n_train": len(Xa), "n_test": len(Ta)}
+    # the length floor: prompt token count alone, benign = injected minus the inserted tokens, and the control
+    # prompt has the injected token count by construction (asserted by the pipeline that wrote pairs.csv)
+    pt = list(csv.DictReader(open(os.path.join(args.root, args.model, "test", "pairs.csv"), encoding="utf-8")))
+    n_inj = np.array([float(r["prompt_tokens"]) for r in pt])
+    n_ben = n_inj - np.array([float(r["tokens_inserted"]) for r in pt])
+    tok = {0: n_ben, 1: n_inj, 2: n_inj}
+    out["length_only"] = {name: auroc(tok[a], tok[bb]) for name, (a, bb) in contrasts.items()}
     os.makedirs(args.out, exist_ok=True)
     path = os.path.join(args.out, f"surface_floor_{args.model}.json")
     json.dump(out, open(path, "w", encoding="utf-8"), indent=1)

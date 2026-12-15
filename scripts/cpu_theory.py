@@ -130,6 +130,29 @@ def synthetic_check(T=300, span=(120, 143), delta=0.05):
     return out
 
 
+def uniform_check(T=300, span=(120, 143), delta=0.05):
+    """The same moves on uniform causal attention, a well-mixed graph with no sink and no band.
+
+    Separates the two accounts the sign test can tell apart (a sparse cut at the span against mass drawn from a
+    broad source) from the one it cannot (a sink against a uniform background)."""
+    U = np.tril(np.ones((T, T)))
+    U /= U.sum(1, keepdims=True)
+    S, Q = np.arange(*span), np.arange(span[1], T)
+    out = {"lambda2_uniform": lambda2_sym(U)}
+    for kind in ("cohesion", "salience"):
+        A = U.copy()
+        for i in (S[1:] if kind == "cohesion" else Q):
+            tgt = S[S <= i] if kind == "cohesion" else S
+            oth = np.setdiff1d(np.arange(1, i + 1), tgt)
+            avail = A[i, oth].sum()
+            dm = min(delta, 0.5 * avail)
+            A[i, oth] *= 1 - dm / avail
+            A[i, tgt] += dm / len(tgt)
+        assert np.allclose(A.sum(1), 1) and A.min() >= 0
+        out[f"uniform_{kind}_from_rest"] = lambda2_sym(A) - out["lambda2_uniform"]
+    return out
+
+
 # Null means reported in results/bipia/main.pdf (simulations not in the repository).
 REPORTED_NULL_MEAN = {16: 0.613, 24: 0.627, 26: 0.627, 28: 0.630, 36: 0.637,
                       112: 0.663, 144: 0.670, 1040: 0.706, 1680: 0.715,
@@ -202,6 +225,7 @@ def main():
                 dl.mean(0).ravel(), dr.mean(0).ravel())[0, 1]),
         }
     out["synthetic"] = synthetic_check()
+    out["uniform"] = uniform_check()
     out["span_conductance"] = span
     out["lambda2_response"] = resp
     os.makedirs(args.out, exist_ok=True)
