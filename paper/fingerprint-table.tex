@@ -1,0 +1,92 @@
+% fingerprint-table.tex: the author's table style, the counterpart of the figure fingerprint
+% (scripts/fingerprint.py for plots, references/fingerprint-tikz.tex for the overview figure).
+% Every table of every paper uses it, so that a table is recognisable the way the figures are.
+%
+% Requires, in the preamble and before hyperref:
+%   \PassOptionsToPackage{table}{xcolor}   (before \documentclass, or \usepackage[table]{xcolor})
+%   \usepackage{booktabs}
+%   \input{fingerprint-table.tex}
+%
+% The rules of the style (the checklist is in research-writing SKILL.md, section 32):
+%   1. Columns or rows are tinted by family, as in the anchored-readouts paper: our method light orange (the
+%      Okabe-Ito orange of the figures at low saturation, its name bold with "(ours)"), another method family
+%      grey (G, \baserow), controls light grey (K, \ctrlrow) with grey italic values. Family tints only where a
+%      table compares families.
+%   2. The best value of a column is bold, the second is underlined. The caption's last sentence is the legend.
+%   3. Groups of rows are introduced by an italic grey label on its own row, flush left. No vertical rules.
+%   4. Controls, ceilings and floors are set in grey ink, on a light grey tint when they form a row.
+%   5. An interval sits beside or under its value in small grey type.
+%   6. Column headers are bold. Units and sub-headers are regular.
+%   7. Body tables are set in \small, and never below \footnotesize. A table that does not fit loses columns to
+%      the appendix before it loses type size.
+%   8. Three booktabs rules (\toprule, \midrule, \bottomrule) and \cmidrule under grouped headers. Nothing else.
+%   9. The caption sits ABOVE the table (ICLR: "The table number and title always appear before the table"),
+%      opens on a bold claim title and closes on the legend of the marks.
+%  10. Rank only along the axis of the comparison: among methods within one model, budget or benchmark. A column
+%      of models measured with one method is never ranked. State the axis in the legend.
+%  11. Never set \arraystretch below 1 in a tinted table: the tint rectangles shrink and leave white seams that
+%      read as stray underlines. Win height from the text instead.
+%
+% Minimal example:
+%   \begin{table}[t]
+%   \centering\fptsize
+%   \begin{tabular}{@{}lccc@{}}
+%   \toprule
+%   \hdr{Policy} & \hdr{10\%} & \hdr{25\%} & \hdr{50\%} \\
+%   \midrule
+%   \grp{4}{published policies} \\
+%   H2O & 0.0144 & 0.0105 & 0.0052 \\
+%   Expected Attention & \second{0.0105} & \best{0.0064} & \best{0.0026} \\
+%   \grp{4}{proposed} \\
+%   \oursrow \ours{MQE} & \best{0.0105} & \best{0.0064} & \best{0.0026} \\
+%   \midrule
+%   \ctrlrow \ctrlv{ceiling, reads held-out queries} & \ctrlv{0.0101} & \ctrlv{0.0061} & \ctrlv{0.0024} \\
+%   \bottomrule
+%   \end{tabular}
+%   \caption{\textbf{MQE has the lowest regret among query-free policies.} Median regret on ... Bold: best.
+%   Underlined: second. Orange: ours. Grey: a ceiling that reads the queries.}
+%   \end{table}
+
+% --- colours (the figure palette at table saturation)
+\definecolor{fptours}{HTML}{FCECCE}    % our method: light Okabe-Ito orange
+\definecolor{fptbase}{HTML}{EEEEEE}    % another method family (baselines, spectra): grey, as in the anchored paper
+\definecolor{fptctrl}{HTML}{F6F6F6}    % controls, ceilings, floors: light grey
+\definecolor{fptfix}{HTML}{DCEBF5}     % a reference structure or an intervention: light Okabe-Ito blue (rare)
+\definecolor{fptmuted}{HTML}{696969}   % grey ink: controls, intervals, group labels
+\definecolor{fptink}{HTML}{1A1A1A}     % text ink, as in the figures
+
+% --- size
+\providecommand{\fptsize}{}
+\renewcommand{\fptsize}{\small}                    % body default; \footnotesize is the floor
+
+% --- our method
+\providecommand{\ours}{}
+\renewcommand{\ours}[1]{\textbf{#1}~(ours)}        % our method's name in the label column
+\providecommand{\oursrow}{}
+\renewcommand{\oursrow}{\rowcolor{fptours}}        % first token of our method's row
+\newcolumntype{O}{>{\columncolor{fptours}}c}       % our method as a column: use O in the column spec
+\newcolumntype{G}{>{\columncolor{fptbase}}c}       % another method family as a column
+\newcolumntype{K}{>{\columncolor{fptctrl}}c}       % a control column (values in \ctrlv)
+\providecommand{\baserow}{}
+\renewcommand{\baserow}{\rowcolor{fptbase}}        % first token of a row of another method family
+
+% --- ranking within a column
+\providecommand{\best}{}
+\renewcommand{\best}[1]{\textbf{#1}}
+\providecommand{\second}{}
+\renewcommand{\second}[1]{\underline{\smash{#1}}}   % smashed: the rule sits just under the digits, whatever the
+                                                    % cell's depth (a strut, an interval, a phantom)
+
+% --- structure
+\providecommand{\hdr}{}
+\renewcommand{\hdr}[1]{\textbf{#1}}                % column header
+\providecommand{\grp}{}
+\renewcommand{\grp}[2]{\multicolumn{#1}{@{}l}{\textit{\color{fptmuted}#2}}}   % group label row: \grp{ncols}{label}
+
+% --- controls and intervals
+\providecommand{\ctrlrow}{}
+\renewcommand{\ctrlrow}{\rowcolor{fptctrl}}        % first token of a control, ceiling or floor row
+\providecommand{\ctrlv}{}
+\renewcommand{\ctrlv}[1]{{\color{fptmuted}\itshape #1}}   % a control value or label: grey italic
+\providecommand{\ci}{}
+\renewcommand{\ci}[1]{{\scriptsize\color{fptmuted}#1}}   % an interval beside or under its value

@@ -1,0 +1,29 @@
+\section{Further results}\label{app:results}
+
+\paragraph{Replication of the confirmation list.} Table~\ref{tab:confirm} lists, per measure, the cells carried from training to test pairs and how many replicate. Every attention cell at the head level replicates. Layer averages replicate in \ConfLayer of \ConfLayerN cases.
+
+\begin{table}[h]
+\caption{\textbf{Head-level cells replicate on held-out attacks, layer averages mostly do not.} Cells selected on training pairs (family-wise $p<0.05$, largest effects) that replicate on test pairs (training sign, Holm-corrected $p < 0.05$), injected against control.}
+\label{tab:confirm}
+\centering\fptsize
+\input{tables/app_confirm.tex}
+\end{table}
+
+\paragraph{Capture heads by layer.} Table~\ref{tab:layers} gives the number of capture heads per layer on each split. They concentrate in layers 6 to 9 on both splits.
+
+\begin{table}[h]
+\caption{\textbf{Capture heads concentrate in the middle layers.} Heads per layer with a positive capture at a family-wise error rate of 5\%, Llama-3.2-1B-Instruct, 32 heads per layer.}
+\label{tab:layers}
+\centering\fptsize
+\setlength{\tabcolsep}{3.5pt}
+\input{tables/app_capture_layers.tex}
+\end{table}
+
+\paragraph{The strongest capture heads.} Table~\ref{tab:top} lists the twelve capture heads with the largest effect on training pairs and their effect on test pairs. The full list of \CapTrain heads is released with the code.
+
+\begin{table}[h]
+\caption{\textbf{The strongest capture heads keep their effect on held-out attacks.} Paired effect $d_z$ of the injected instruction over foreign text on readout salience, for the twelve heads with the largest training effect.}
+\label{tab:top}
+\centering\fptsize
+\input{tables/app_capture_top.tex}
+\end{table}
