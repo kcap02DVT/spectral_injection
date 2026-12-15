@@ -132,7 +132,9 @@ def thresholds(args, out_dir):
 
 def extract(args, out_dir):
     import spectral_trust
-    assert spectral_trust.__version__ == "0.3.0", f"spectral-trust {spectral_trust.__version__}, the pipeline pins 0.3.0"
+    # 0.5.3 is the pinned version. 0.3.0, under which the email sets were first extracted, gives the same per-head
+    # measures to float32 rounding (scripts/check_spectral_trust_versions.py), so both are accepted.
+    assert spectral_trust.__version__ in ("0.5.3", "0.3.0"), f"spectral-trust {spectral_trust.__version__}, pinned 0.5.3"
     m = Model(args.hf, args.threads)
     tau = np.load(out_dir / "tau.npz")["tau"]
     config = RunConfig(model=args.hf)

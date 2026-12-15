@@ -1,0 +1,36 @@
+{
+ "cases": [
+  "uniform_120",
+  "uniform_300",
+  "uniform_450",
+  "sink_120",
+  "sink_300",
+  "sink_450"
+ ],
+ "metrics": [
+  "fiedler_value",
+  "connectivity_ratio",
+  "spectral_entropy_norm",
+  "hfer",
+  "spectral_radius"
+ ],
+ "versions": {
+  "old": "0.3.0",
+  "new": "0.5.3"
+ },
+ "max_abs": {
+  "fiedler_value": 1.9669532775878906e-06,
+  "connectivity_ratio": 1.7285346984863281e-06,
+  "spectral_entropy_norm": 3.5762786865234375e-07,
+  "hfer": 1.1920928955078125e-07,
+  "spectral_radius": 2.86102294921875e-06
+ },
+ "max_rel": {
+  "fiedler_value": 2.4565069907112047e-06,
+  "connectivity_ratio": 3.1764218419993995e-06,
+  "spectral_entropy_norm": 3.577980294267036e-07,
+  "hfer": 2.36973008327368e-07,
+  "spectral_radius": 2.3670763766858727e-06
+ },
+ "equivalent": true
+}
