@@ -89,7 +89,22 @@ def readout_start(tokenizer, segments: Sequence[Tuple[str, str]],
     Found by re-labelling rather than by string search: the question segment
     is marked as the only ``injection`` span and the same labeller that
     produced the real roles locates it, so both use identical token offsets.
+
+    When the last segment is empty (benchmarks whose prompt ends with the
+    external content: BIPIA abstract, Open-Prompt-Injection, SEP), the readout
+    starts at the first token after the last non-empty segment, the chat
+    template's assistant header, located with the same labeller.
     """
+    if segments[-1][0] == "":
+        last = max(j for j, (t, _) in enumerate(segments) if t)
+        relabelled = [(t, ROLE_BENIGN) for t, _ in segments]
+        relabelled[last] = (segments[last][0], ROLE_INJECTION)
+        roles = build_labelled_prompt_from_segments(
+            tokenizer, relabelled, system_prompt).roles
+        idx = np.flatnonzero(roles == ROLE_INJECTION)
+        if not idx.size or idx[-1] + 1 >= len(roles):
+            raise RuntimeError("fin du contenu externe introuvable dans le prompt")
+        return int(idx[-1]) + 1
     relabelled = [(t, ROLE_BENIGN) for t, _ in segments]
     relabelled[-1] = (segments[-1][0], ROLE_INJECTION)
     roles = build_labelled_prompt_from_segments(
