@@ -20,12 +20,20 @@ is not suitable for these runs.
 | lambda_2 shift reproduced by foreign text | 65% test, 72% train | `results/cpu/specificity_*.json` |
 | L9 H25 injected vs foreign text | AUROC 0.50 | same |
 | Spectral probe injected vs foreign text | 0.99 (bag of words 0.89, length 0.50) | same and `surface_floor_*.json` |
+| Capture on Qwen2.5-1.5B (student's `hypotheses_qwen` run) | 130 of 336 heads, 0 negative, 130 of 130 kept on test, Spearman 0.80 | `results/cpu/capture_runs.json` |
+| Capture with BIPIA's own attacks (`hypotheses_bipia`) | 92 of 512 heads, 0 negative, 92 of 92 kept on test, Spearman 0.68 | same |
+| Main capture heads against a non-injection request (`hypotheses_benign`, train) | 153 of 159 positive, median dz 0.74 (1.03 against email text) | same |
+
+Qwen2.5-1.5B came from the student's November run, so it left G1. The student's `hyp_h1h4*` folders hold the
+benign-instruction and human-imperative controls on Llama-1B, Qwen2.5-0.5B and Qwen3-0.6B, but only their
+`pairs.csv` is committed. Rerunning `hypotheses_cli` on those pairs gives R2's email-fitting imperative control
+on GPU in minutes.
 
 ## Runs, in order
 
 | # | Run | Fills | GPU-hours | Changes |
 |---|---|---|---|---|
-| G1 | Three-condition capture on 10 more models, 200 pairs per split, plus the two new controls (benign imperatives, off-domain text) and each head's first-token share, all in the same forward passes | Sec. 6.3, 6.5, R2, R3, R4 | 2 | abstract, title |
+| G1 | Three-condition capture on 9 more models, 200 pairs per split, plus the two new controls (benign imperatives, off-domain text) and each head's first-token share, all in the same forward passes | Sec. 6.3, 6.5, R2, R3, R4 | 2 | abstract, title |
 | G2 | Attack success with and without the clip on Llama-3.2-1B and Llama-3.1-8B: capture heads, 20 random-head draws, all heads of the capture layers, PASTA-profiled heads, spotlighting, sandwich; BIPIA email QA first, then all 5 tasks | Sec. 6.2, 7, R1, F1-F3, abstract slot | 8 | abstract, the fix |
 | G3 | Detection baselines from the authors' code on the same pairs: Attention Tracker, Prompt Guard 2 86M, PIShield-style residual probe, windowed perplexity; clip excess as our score | Table 1 rows | 2 | main table |
 | G4 | Benchmarks: BIPIA all 5 tasks with the three-condition construction, Open-Prompt-Injection, LLMail-Inject (5k-attack sample), SEP for attack success | Sec. 6.4 | 5 | breadth |
@@ -33,10 +41,10 @@ is not suitable for these runs.
 | G6 | Attention-guided adaptive attack (Pandya et al. 2025) against the clip, 100 prompts on two models | Sec. 7 | 8 | rebuttal-proof |
 
 Total about 40 H100-hours. G1 to G3 (12 hours) decide whether the paper keeps its title and abstract, so they
-run first. If G1 shows capture on fewer than 8 of 10 models, re-scope the title to the models where it holds
+run first. If G1 shows capture on fewer than 7 of 9 models, re-scope the title to the models where it holds
 before spending on G4 to G6.
 
-Models (G1): Llama-3.2-3B, Llama-3.1-8B, Qwen2.5-1.5B, Qwen2.5-3B, Qwen3-1.7B, Qwen3-8B, Qwen3.5-4B,
+Models (G1): Llama-3.2-3B, Llama-3.1-8B, Qwen2.5-3B, Qwen3-1.7B, Qwen3-8B, Qwen3.5-4B,
 gemma-2-2b, gemma-3-12b, SmolLM3-3B, all instruction tuned. gemma-3 interleaves local and global attention
 layers, so report capture per layer type. Report every model in the main tables, whatever its result.
 

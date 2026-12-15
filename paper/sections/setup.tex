@@ -6,7 +6,7 @@
 
 \paragraph{Splits.} Training pairs use training emails and training attacks, and test pairs use test emails and test attacks, so no attack text and no host email is shared between the split that selects heads and the split that tests them. There are \NTrain training pairs and \NTest test pairs. Every selection in the paper (heads, metrics, directions, the capture list) is made on training pairs and read on test pairs.
 
-\paragraph{Model.} The analysis runs on Llama-3.2-1B-Instruct \citep{grattafiori2024llama}, released in September 2024, with 16 layers of 32 query heads, eager attention and the full prompt including the first token. \gpu{Section~\ref{sec:scale} adds ten further models from four families, up to 12B parameters.}
+\paragraph{Model.} The analysis runs on Llama-3.2-1B-Instruct \citep{grattafiori2024llama}, released in September 2024, with 16 layers of 32 query heads, eager attention and the full prompt including the first token. The capture map is replicated on Qwen2.5-1.5B-Instruct \citep{yang2024qwen25}, released in September 2024, with 28 layers of 12 query heads, and on Llama-3.2-1B-Instruct with the attack texts of BIPIA, whose training and test splits share no text (Table~\ref{tab:runs}). \gpu{Section~\ref{sec:scale} adds nine further models from four families, up to 12B parameters.}
 
 \paragraph{Attention measures.} For a head with attention matrix $A$ (row stochastic and causal), let $S$ be the inserted span, $Q$ the tokens after it, and $R \subseteq Q$ the answer rows, the question and the chat-template tokens after it, up to the position that writes the first answer token. Three measures read $A$ directly:
 \begin{equation}
