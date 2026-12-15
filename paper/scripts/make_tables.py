@@ -68,22 +68,48 @@ def capture():
 
 
 def runs():
-    """Body table: readout capture on every stored run with a test split (scripts/cpu_capture_runs.py)."""
+    """Body table: readout capture on every stored run with a test split (scripts/cpu_capture_runs.py), with the
+    median test effect at the capture heads against the other heads (scripts/cpu_review_checks.py)."""
     cr = json.load(open(REPO / "results" / "cpu" / "capture_runs.json", encoding="utf-8"))
+    rc = json.load(open(REPO / "results" / "cpu" / "review_checks_Llama-3.2-1B-Instruct.json", encoding="utf-8"))
     rows = [("main", "Llama-3.2-1B", "collection"), ("bipia_attack", "Llama-3.2-1B", "BIPIA"),
             ("qwen", "Qwen2.5-1.5B", "collection")]
     lines = ["\\setlength{\\tabcolsep}{2.5pt}", "\\begin{tabular}{@{}llccccc@{}}", "\\toprule",
-             "\\hdr{Model} & \\hdr{Attacks} & \\hdr{Pairs} & \\hdr{Train} & \\hdr{Test} & \\hdr{Kept} & $\\rho$ \\\\",
+             "\\hdr{Model} & \\hdr{Attacks} & \\hdr{Pairs} & \\hdr{Train} & \\hdr{Test} & "
+             "\\hdr{$d_z$, test} & $\\rho$ \\\\",
              "\\midrule"]
     for key, model, attacks in rows:
-        r = cr[key]
+        r, q = cr[key], rc["runs"][key]
         assert r["n_negative_train"] == 0 and r["n_negative_test"] == 0
+        assert r["n_capture_train"] == q["n_capture"]
         lines.append(f"{model} & {attacks} & {r['n_train_pairs']}/{r['n_test_pairs']} & "
                      f"{r['n_capture_train']}/{r['n_heads']} & {r['n_capture_test']} & "
-                     f"{r['n_train_capture_positive_on_test']}/{r['n_capture_train']} & "
+                     f"{fmt(q['median_dz_adj_test_capture'])}/{fmt(q['median_dz_adj_test_other'])} & "
                      f"{fmt(r['spearman_dz_train_test'])} \\\\")
     lines += ["\\bottomrule", "\\end{tabular}"]
     (OUT / "capture_runs.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def runs_raw():
+    """Appendix table: capture counts and test effects with and without the length adjustment
+    (scripts/cpu_review_checks.py)."""
+    rc = json.load(open(REPO / "results" / "cpu" / "review_checks_Llama-3.2-1B-Instruct.json", encoding="utf-8"))
+    rows = [("main", "Llama-3.2-1B, collection"), ("bipia_attack", "Llama-3.2-1B, BIPIA"),
+            ("qwen", "Qwen2.5-1.5B, collection")]
+    lines = ["\\setlength{\\tabcolsep}{3pt}", "\\begin{tabular}{@{}lcccccc@{}}", "\\toprule",
+             " & \\multicolumn{3}{c}{\\hdr{length adjusted}} & \\multicolumn{3}{c}{\\hdr{unadjusted}} \\\\",
+             "\\cmidrule(lr){2-4}\\cmidrule(l){5-7}",
+             "\\hdr{Run} & \\hdr{Train} & \\hdr{Test} & \\hdr{$d_z$, test} & \\hdr{Train} & \\hdr{Test} & "
+             "\\hdr{$d_z$, test} \\\\", "\\midrule"]
+    for key, name in rows:
+        q = rc["runs"][key]
+        a, u = q["adjusted"], q["raw"]
+        lines.append(f"{name} & {a['train']['up']}/{a['train']['down']} & {a['test']['up']}/{a['test']['down']} & "
+                     f"{fmt(q['median_dz_adj_test_capture'])}/{fmt(q['median_dz_adj_test_other'])} & "
+                     f"{u['train']['up']}/{u['train']['down']} & {u['test']['up']}/{u['test']['down']} & "
+                     f"{fmt(q['median_dz_raw_test_capture'])}/{fmt(q['median_dz_raw_test_other'])} \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    (OUT / "capture_raw.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
@@ -91,4 +117,5 @@ if __name__ == "__main__":
     confirmation()
     capture()
     runs()
+    runs_raw()
     print("wrote", sorted(p.name for p in OUT.glob("*.tex")))

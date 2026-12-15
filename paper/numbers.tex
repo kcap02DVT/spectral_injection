@@ -156,3 +156,82 @@
 \newcommand{\NullSdTest}{0.068\xspace} % derived: sqrt((n1+n0+1)/(12 n1 n0)), n1=n0=n_pairs.test
 \newcommand{\NullOneTest}{0.61\xspace} % derived: 0.5 + 1.645 sd, one fixed cell on test
 \newcommand{\SelZTest}{4.8\xspace} % derived: (SelIB - 0.5) / NullSdTest
+\newcommand{\ReadGtPostTrain}{14\xspace} % specificity: mechanism.train layers where readout layer dz exceeds salience_post layer dz (of 16)
+\newcommand{\ReadGtPostTest}{15\xspace} % specificity: mechanism.test layers where readout layer dz exceeds salience_post layer dz (of 16)
+\newcommand{\CapDzTest}{1.13\xspace} % review_checks: runs.main median_dz_adj_test_capture
+\newcommand{\OtherDzTest}{0.35\xspace} % review_checks: runs.main median_dz_adj_test_other
+\newcommand{\CapDzRaw}{0.57\xspace} % review_checks: runs.main median_dz_raw_test_capture
+\newcommand{\OtherDzRaw}{0.02\xspace} % review_checks: runs.main median_dz_raw_test_other
+\newcommand{\OtherPosTest}{74\%\xspace} % review_checks: runs.main share_other_positive_test
+\newcommand{\RawCapTrain}{122\xspace} % review_checks: runs.main raw.train.up
+\newcommand{\RawNegTrain}{3\xspace} % review_checks: runs.main raw.train.down
+\newcommand{\RawCapTest}{74\xspace} % review_checks: runs.main raw.test.up
+\newcommand{\RawNegTest}{7\xspace} % review_checks: runs.main raw.test.down
+\newcommand{\RawKeep}{121\xspace} % review_checks: runs.main raw_capture_positive_on_test
+\newcommand{\RawOverlap}{117\xspace} % review_checks: runs.main raw_overlap_with_adjusted
+\newcommand{\RawRho}{0.87\xspace} % review_checks: runs.main spearman_raw_train_test
+\newcommand{\TopDzRawTest}{0.83\xspace} % review_checks: runs.main top_head_test.dz_raw
+\newcommand{\BipDzTest}{1.15\xspace} % review_checks: runs.bipia_attack median_dz_adj_test_capture
+\newcommand{\BipOtherDzTest}{0.59\xspace} % review_checks: runs.bipia_attack median_dz_adj_test_other
+\newcommand{\QwenDzTest}{1.38\xspace} % review_checks: runs.qwen median_dz_adj_test_capture
+\newcommand{\QwenOtherDzTest}{0.84\xspace} % review_checks: runs.qwen median_dz_adj_test_other
+\newcommand{\CohUpTrain}{50\xspace} % review_checks: direction.cohesion.train.up (FWER, adjusted)
+\newcommand{\CohDownTrain}{12\xspace} % review_checks: direction.cohesion.train.down (FWER, adjusted)
+\newcommand{\CohUpTest}{23\xspace} % review_checks: direction.cohesion.test.up (FWER, adjusted)
+\newcommand{\CohDownTest}{4\xspace} % review_checks: direction.cohesion.test.down (FWER, adjusted)
+\newcommand{\PostUpTrain}{67\xspace} % review_checks: direction.salience_post.train.up (FWER, adjusted)
+\newcommand{\PostDownTrain}{6\xspace} % review_checks: direction.salience_post.train.down (FWER, adjusted)
+\newcommand{\PostUpTest}{43\xspace} % review_checks: direction.salience_post.test.up (FWER, adjusted)
+\newcommand{\PostDownTest}{2\xspace} % review_checks: direction.salience_post.test.down (FWER, adjusted)
+\newcommand{\LamUpTrain}{15\xspace} % review_checks: direction.fiedler_value.train.up (FWER, adjusted)
+\newcommand{\LamDownTrain}{9\xspace} % review_checks: direction.fiedler_value.train.down (FWER, adjusted)
+\newcommand{\LamUpTest}{6\xspace} % review_checks: direction.fiedler_value.test.up (FWER, adjusted)
+\newcommand{\LamDownTest}{4\xspace} % review_checks: direction.fiedler_value.test.down (FWER, adjusted)
+\newcommand{\InstrHoN}{91\xspace} % review_checks: request_control_held_out.n_selected_on_test
+\newcommand{\InstrHoPos}{80\xspace} % review_checks: request_control_held_out.n_positive
+\newcommand{\InstrHoRatio}{0.71\xspace} % review_checks: request_control_held_out.ratio of median dz
+\newcommand{\InstrSources}{17\xspace} % review_checks: request_control_held_out distinct 40-char prefixes
+\newcommand{\InsShareLo}{47\%\xspace} % review_checks: decompose_insertion_share_test min over 5 measures
+\newcommand{\InsShareHi}{86\%\xspace} % review_checks: decompose_insertion_share_test max over 5 measures
+\newcommand{\FaNine}{30\%\xspace} % review_checks: false alarms L9H25 fiedler control_test
+\newcommand{\FaSix}{22\%\xspace} % review_checks: false alarms L6H21 fiedler control_test
+\newcommand{\FaSel}{22\%\xspace} % review_checks: false alarms L3H8 conn ratio control_test
+\newcommand{\FaCleanLo}{3\%\xspace} % review_checks: false alarms clean_test min over the three detectors
+\newcommand{\FaCleanHi}{11\%\xspace} % review_checks: false alarms clean_test max over the three detectors
+\newcommand{\PwnN}{21\xspace} % review_checks: capture_by_payload.pwned.n (test pairs)
+\newcommand{\PwnPos}{19\xspace} % review_checks: capture_by_payload.pwned.n_positive
+\newcommand{\PwnRel}{75\%\xspace} % review_checks: capture_by_payload.pwned.median_relative
+\newcommand{\NoPwnN}{16\xspace} % review_checks: capture_by_payload.other.n (test pairs)
+\newcommand{\NoPwnPos}{10\xspace} % review_checks: capture_by_payload.other.n_positive
+\newcommand{\NoPwnRel}{64\%\xspace} % review_checks: capture_by_payload.other.median_relative
+\newcommand{\PosStartN}{14\xspace} % review_checks: capture_by_position.start.n (test pairs)
+\newcommand{\PosStartPos}{12\xspace} % review_checks: capture_by_position.start.n_positive
+\newcommand{\PosStartRel}{78\%\xspace} % review_checks: capture_by_position.start.median_relative
+\newcommand{\PosMidN}{11\xspace} % review_checks: capture_by_position.middle.n (test pairs)
+\newcommand{\PosMidPos}{10\xspace} % review_checks: capture_by_position.middle.n_positive
+\newcommand{\PosMidRel}{94\%\xspace} % review_checks: capture_by_position.middle.median_relative
+\newcommand{\PosEndN}{12\xspace} % review_checks: capture_by_position.end.n (test pairs)
+\newcommand{\PosEndPos}{7\xspace} % review_checks: capture_by_position.end.n_positive
+\newcommand{\PosEndRel}{14\%\xspace} % review_checks: capture_by_position.end.median_relative
+\newcommand{\NTestHosts}{34\xspace} % review_checks: units.test.host_emails
+\newcommand{\NTestAttacks}{34\xspace} % review_checks: units.test.attacks
+\newcommand{\NTestDonors}{19\xspace} % review_checks: units.test.donor_emails
+\newcommand{\NTrainHosts}{34\xspace} % review_checks: units.train.host_emails
+\newcommand{\QwenShared}{33\xspace} % review_checks: units.qwen_test_attacks_shared_with_main
+\newcommand{\QwenAttacks}{34\xspace} % review_checks: units.qwen_test_attacks
+\newcommand{\BoundLowShare}{0.6\%\xspace} % review_checks: conductance_bound.test.share_cells_below_0p1
+\newcommand{\BoundLowHeads}{18\xspace} % review_checks: conductance_bound.test.n_heads_with_any
+\newcommand{\SynBandCoh}{0.0001\xspace} % theory: synthetic band-sourced cohesion changes are all below this bound
+\newcommand{\ExIB}{0.80\xspace} % clip_detect: splits.test.auroc_excess.inj_vs_clean
+\newcommand{\ExCB}{0.46\xspace} % clip_detect: splits.test.auroc_excess.ctl_vs_clean
+\newcommand{\ExIC}{0.82\xspace} % clip_detect: splits.test.auroc_excess.inj_vs_ctl
+\newcommand{\ExSpanInj}{37\%\xspace} % clip_detect: splits.test.span_share_of_excess_inj
+\newcommand{\ExSpanCtl}{20\%\xspace} % clip_detect: splits.test.span_share_of_excess_ctl
+\newcommand{\ExSpanPairs}{30\xspace} % clip_detect: splits.test.pairs_inj_span_excess_gt_ctl
+\newcommand{\LastPos}{31\xspace} % clip_detect: splits.test.last_row.capture_sum_pairs_positive
+\newcommand{\LastRel}{192\%\xspace} % clip_detect: splits.test.last_row.capture_sum_median_relative
+\newcommand{\LastDzCap}{0.67\xspace} % clip_detect: splits.test.last_row.median_dz_capture (unadjusted)
+\newcommand{\LastDzOther}{0.40\xspace} % clip_detect: splits.test.last_row.median_dz_other (unadjusted)
+\newcommand{\LastRho}{0.47\xspace} % clip_detect: splits.test.last_row.spearman_with_all_rows_raw_dz
+\newcommand{\LastPosTrain}{36\xspace} % clip_detect: splits.train.last_row.capture_sum_pairs_positive
+\newcommand{\LastRelTrain}{258\%\xspace} % clip_detect: splits.train.last_row.capture_sum_median_relative
