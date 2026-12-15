@@ -7,7 +7,7 @@ Each of these detectors compares an injected prompt with a clean one. The inject
 \begin{figure*}[t]
 \centering
 \includegraphics{fig1_capture.pdf}
-\caption{Readout capture in Llama-3.2-1B-Instruct. (a) Attention from the answer positions to the inserted span at head \CapTopHead, the strongest capture head on training pairs, for each of the \NTest test pairs: the span holds an injected instruction (vertical) or foreign text of the same token count in the same slot (horizontal). (b) Paired effect of the injected instruction over foreign text on the attention each layer sends to the span, from the answer positions (orange) and from all tokens after the span (open), on test pairs. (c) Paired effect per head on training pairs against test pairs. Capture heads, significant on training pairs after family-wise correction over \NHeadsAll heads, are orange.}
+\caption{Readout capture in Llama-3.2-1B-Instruct and Qwen2.5-1.5B-Instruct. (a) Attention from the answer positions to the inserted span at Llama head \CapTopHead, per test pair, injected instruction (vertical) against foreign text of the same token count in the same slot (horizontal). (b) Paired effect of the instruction over foreign text on each Llama layer's attention to the span, from the answer positions (orange) and from all later tokens (grey), test pairs. (c, d) Paired effect per head, training against test pairs, in Llama (c) and Qwen (d), capture heads in orange, $\rho$ the Spearman correlation.}
 \label{fig:capture}
 \end{figure*}
 

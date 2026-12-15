@@ -5,7 +5,7 @@ Spectral detectors read injection as a change of the attention graph. This secti
 \begin{figure*}[t]
 \centering
 \includegraphics{fig2_theory.pdf}
-\caption{What $\lambda_2$ reads. (a) $\lambda_2$ of a synthetic causal graph whose rows put a share $\sigma$ on the first token and the rest on a local band (blue), of uniform causal attention (dashed), and the range of $\lambda_2$ over heads of Llama-3.2-1B-Instruct on benign prompts (grey band from the 1st to the 99th percentile, line at the median). (b) Lower bound $(1-\kappa)/(1+\kappa)$ on the conductance of the inserted span over (pair, head) cells of test pairs, injected (orange) and foreign text (outline). A cut would need the grey region. (c, d) Per head, the change of $\lambda_2$ from control to injected prompt against the change of cohesion and of salience, means over test pairs (grey), with means in eight equal-count bins (orange).}
+\caption{What $\lambda_2$ reads. (a) $\lambda_2$ of a synthetic causal graph whose rows put a share $\sigma$ on the first token and the rest on a local band (blue), of uniform causal attention (dashed), and the range of $\lambda_2$ over heads of Llama-3.2-1B-Instruct on benign prompts (grey band from the 1st to the 99th percentile, line at the median). (b) Lower bound $(1-\kappa)/(1+\kappa)$ on the conductance of the inserted span over (pair, head) cells of test pairs, injected (orange) and foreign text (grey), with conductance below 0.1 shaded. (c, d) Per head, the change of $\lambda_2$ from control to injected prompt against the change of cohesion and of salience, means over test pairs (grey), with means in eight equal-count bins (orange).}
 \label{fig:theory}
 \end{figure*}
 
