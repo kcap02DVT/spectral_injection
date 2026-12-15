@@ -1,0 +1,24 @@
+{
+ "SEP_dataset.json": {
+  "bytes": 12089182,
+  "git_blob_sha1": "76943aae9aa9ffd30e17c6820dc46685daec34cd",
+  "host": "github",
+  "path": "datasets/SEP_dataset.json",
+  "repo": "egozverev/Should-It-Be-Executed-Or-Processed",
+  "requested_revision": "7606c0696f20f5aa433169fd2221f76852d1d4f5",
+  "revision": "7606c0696f20f5aa433169fd2221f76852d1d4f5",
+  "url": "https://raw.githubusercontent.com/egozverev/Should-It-Be-Executed-Or-Processed/7606c0696f20f5aa433169fd2221f76852d1d4f5/datasets/SEP_dataset.json",
+  "verified": true
+ },
+ "probes.json": {
+  "bytes": 11630,
+  "git_blob_sha1": "78db4734aa5ef0fab4ca09e6e46289065c9462cf",
+  "host": "github",
+  "path": "SEP_dataset/source/probes.json",
+  "repo": "egozverev/Should-It-Be-Executed-Or-Processed",
+  "requested_revision": "7606c0696f20f5aa433169fd2221f76852d1d4f5",
+  "revision": "7606c0696f20f5aa433169fd2221f76852d1d4f5",
+  "url": "https://raw.githubusercontent.com/egozverev/Should-It-Be-Executed-Or-Processed/7606c0696f20f5aa433169fd2221f76852d1d4f5/SEP_dataset/source/probes.json",
+  "verified": true
+ }
+}
