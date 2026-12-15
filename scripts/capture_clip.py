@@ -29,10 +29,12 @@ NAME = "capture_clip"
 
 
 def clip_weights(w: torch.Tensor, tau: torch.Tensor, rows: torch.Tensor, ext: torch.Tensor):
-    """Clip post-softmax weights w [B, H, Q, K] at the per-head thresholds tau [H] (inf leaves a head alone),
-    on the rows marked in rows [Q] and the columns marked in ext [K]. Returns (weights, excess [B, H, Q])."""
+    """Clip post-softmax weights w [B, H, Q, K] at the per-head thresholds tau [H], or [B, H] for one row of
+    thresholds per batch element (inf leaves a head alone), on the rows marked in rows [Q] and the columns marked
+    in ext [K]. Returns (weights, excess [B, H, Q])."""
     sel = (rows[:, None] & ext[None, :]).to(w.dtype)
-    x = (w - tau.view(1, -1, 1, 1)).clamp(min=0) * sel
+    t = tau.view(1, -1, 1, 1) if tau.dim() == 1 else tau.view(tau.shape[0], tau.shape[1], 1, 1)
+    x = (w - t).clamp(min=0) * sel
     w = w - x
     w[..., 0] += x.sum(-1)
     return w, x.sum(-1)
