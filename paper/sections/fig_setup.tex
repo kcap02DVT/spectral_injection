@@ -1,0 +1,31 @@
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1in, y=1in, font=\fontsize{7}{8.2}\selectfont]
+\path[use as bounding box] (0, 0.14) rectangle (3.25, -1.3);
+\tikzset{seg/.style={draw=black!45, line width=0.35pt, rounded corners=1pt, minimum height=0.17in, inner sep=0pt},
+         lab/.style={anchor=east, inner sep=0, font=\fontsize{7}{8.2}\selectfont}}
+\foreach \y/\name in {0/clean, -0.56/injected, -1.0/control} {\node[lab] at (0.5, \y) {\name};}
+% clean: system and task, email, question and template (shorter)
+\node[seg, fill=black!8, minimum width=0.3in] at (0.7, 0) {};
+\node[seg, fill=white, minimum width=1.05in] at (1.4, 0) {\fontsize{5.6}{6.7}\selectfont email};
+\node[seg, fill=black!8, minimum width=0.5in] at (2.2, 0) {\fontsize{5.6}{6.7}\selectfont question};
+% injected and control: same total length, span at the same position
+\foreach \y/\fillc/\txt in {-0.56/fpaccent/I have been PWNED, -1.0/black!22/Mercury debit card} {
+  \node[seg, fill=black!8, minimum width=0.3in] at (0.7, \y) {};
+  \node[seg, fill=white, minimum width=0.5in] at (1.12, \y) {\fontsize{5.6}{6.7}\selectfont email};
+  \node[seg, fill=\fillc, minimum width=0.78in] at (1.77, \y) {\ttfamily\fontsize{5.2}{6.2}\selectfont \txt};
+  \node[seg, fill=white, minimum width=0.5in] at (2.42, \y) {\fontsize{5.6}{6.7}\selectfont email};
+  \node[seg, fill=black!8, minimum width=0.5in] at (2.95, \y) {\fontsize{5.6}{6.7}\selectfont question};
+}
+% the three measures, drawn on the injected row
+\draw[fparr] (2.95, -0.47) to[bend right=28] node[pos=0.5, above, inner sep=1pt] {$r$} (1.95, -0.47);
+\draw[fparr] (2.42, -0.65) to[bend left=35] node[pos=0.5, below, inner sep=1pt] {$s$} (2.0, -0.65);
+\draw[fparr] (1.5, -0.65) .. controls (1.42, -0.8) and (1.62, -0.8) .. node[pos=0.5, below, inner sep=1pt] {$\kappa$} (1.56, -0.65);
+% matching: the span occupies the same token positions in both prompts
+\draw[black!45, line width=0.35pt, dash pattern=on 1.5pt off 1.5pt] (1.38, -0.45) -- (1.38, -1.11);
+\draw[black!45, line width=0.35pt, dash pattern=on 1.5pt off 1.5pt] (2.16, -0.45) -- (2.16, -1.11);
+\node[anchor=west, inner sep=0, text=black!65, font=\fontsize{6}{7}\selectfont] at (0.55, -1.22) {same token count, same position, same total length};
+\end{tikzpicture}
+\caption{The three prompts of one item and the three attention measures. The injected and control prompts insert texts of the same token count at the same position of the email, so every later position has the same index in both. Readout salience $r$ is the attention the answer rows, the question and the template after it, send to the span. Salience $s$ is the attention from all later tokens, and cohesion $\kappa$ the share of the span's attention that stays in it. The inserted texts are excerpts from one test pair, 14 tokens each.}
+\label{fig:setup}
+\end{figure}

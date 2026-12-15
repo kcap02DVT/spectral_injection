@@ -1,0 +1,74 @@
+"""Appendix tables from committed result files.
+
+    python paper/scripts/make_tables.py        # writes paper/tables/*.tex
+
+Inputs: results/specificity_v2/<model>/test/confirmation.csv and results/cpu/capture_heads_<model>.json.
+"""
+import csv
+import json
+from collections import defaultdict
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parent.parent
+OUT = HERE.parent / "tables"
+MODEL = "Llama-3.2-1B-Instruct"
+NAMES = {"cohesion": "cohesion $\\kappa$", "salience_post": "salience $s$", "salience_readout": "readout salience $r$",
+         "fiedler_value": "algebraic connectivity $\\lambda_2$", "connectivity_ratio": "connectivity ratio",
+         "spectral_entropy_norm": "spectral entropy", "hfer": "high-frequency energy ratio",
+         "spectral_radius": "spectral radius"}
+ORDER = list(NAMES)
+
+
+def fmt(x, d=2):
+    s = f"{x:.{d}f}"
+    return f"$-${s[1:]}" if s.startswith("-") else s
+
+
+def confirmation():
+    rows = list(csv.DictReader(open(REPO / "results" / "specificity_v2" / MODEL / "test" / "confirmation.csv",
+                                    encoding="utf-8")))
+    cnt = defaultdict(lambda: [0, 0, 0, 0])
+    for r in rows:
+        k = cnt[r["measure"]]
+        i = 0 if r["level"] == "head" else 2
+        k[i] += int(r["replicated"])
+        k[i + 1] += 1
+    lines = ["\\begin{tabular}{@{}lcc@{}}", "\\toprule",
+             "\\hdr{Measure} & \\hdr{heads} & \\hdr{layer averages} \\\\", "\\midrule"]
+    tot = [0, 0, 0, 0]
+    for mname in ORDER:
+        if mname not in cnt:
+            continue
+        c = cnt[mname]
+        tot = [a + b for a, b in zip(tot, c)]
+        lay = f"{c[2]} of {c[3]}" if c[3] else "none selected"
+        lines.append(f"{NAMES[mname]} & {c[0]} of {c[1]} & {lay} \\\\")
+    lines += ["\\midrule", f"all & {tot[0]} of {tot[1]} & {tot[2]} of {tot[3]} \\\\", "\\bottomrule", "\\end{tabular}"]
+    (OUT / "app_confirm.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def capture():
+    ch = json.load(open(REPO / "results" / "cpu" / f"capture_heads_{MODEL}.json", encoding="utf-8"))
+    tr, te = ch["capture_per_layer_train"], ch["capture_per_layer_test"]
+    L = len(tr)
+    head = " & ".join(str(i) for i in range(L))
+    lines = [f"\\begin{{tabular}}{{@{{}}l{'c' * L}@{{}}}}", "\\toprule",
+             f"\\hdr{{Layer}} & {head} \\\\", "\\midrule",
+             "training pairs & " + " & ".join(str(x) for x in tr) + " \\\\",
+             "test pairs & " + " & ".join(str(x) for x in te) + " \\\\", "\\bottomrule", "\\end{tabular}"]
+    (OUT / "app_capture_layers.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    heads = sorted(ch["capture_heads_train"], key=lambda k: -ch["dz_train"][f"{k[0]},{k[1]}"])[:12]
+    lines = ["\\begin{tabular}{@{}lcc@{}}", "\\toprule",
+             "\\hdr{Head} & \\hdr{$d_z$, training} & \\hdr{$d_z$, test} \\\\", "\\midrule"]
+    for l, h in heads:
+        lines.append(f"L{l}\\,H{h} & {fmt(ch['dz_train'][f'{l},{h}'])} & {fmt(ch['dz_test'][f'{l},{h}'])} \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    (OUT / "app_capture_top.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    OUT.mkdir(exist_ok=True)
+    confirmation()
+    capture()
+    print("wrote", sorted(p.name for p in OUT.glob("*.tex")))
