@@ -252,6 +252,29 @@ any scaled detection or readout number was read.
   test set its foreign-text-against-clean AUROC is closer to 0.5 than that of bag of words.
 - The training-free clip excess stays a separate row, compared with the detectors that use no labelled pairs.
 
+### Registration of the small-model gate before any GPU request (15 December 2026)
+
+No GPU time is requested for larger models until the method is the best detector at small scale, on CPU. Committed
+before any scaled detection, readout or benchmark number was read. "Trained detectors" are every detector trained
+on the same training pairs under the readout protocol: the anchored readout at the attribution heads (ours), bag of
+words, the residual probe, TaskTracker's activation-delta probe and the permutation-invariant spectral readout.
+"Off-the-shelf detectors" are Prompt Guard 2, PIGuard, ProtectAI's classifier and Attention Tracker.
+
+- G1 (Llama-3.2-1B-Instruct, scaled sets). On `test_ood` and `test_bipia`, ours has the highest AUROC of injected
+  against foreign text among all trained and off-the-shelf detectors, with the paired interval against the runner-up
+  above zero on `test_ood`. On `test_id` it is within the interval of the best. At the threshold that flags 5% of
+  training negatives, it flags the largest share of injected test prompts and its foreign-text flag rate is within
+  two points of its clean flag rate.
+- G2 (Llama-3.2-1B-Instruct, other benchmarks). The G1 ordering holds on at least two thirds of the benchmark tasks
+  built by scripts/build_benchmark_pairs.py (BIPIA's other tasks, Open-Prompt-Injection, SEP), each trained and read
+  within its own task, and on the transfer from the email training set to each task.
+- G3 (a second family, Qwen2.5-1.5B-Instruct on CPU, `train` subset of 600 pairs, `test_id`, `test_ood`). Capture
+  heads exist (C2 replicates) and the G1 ordering holds on `test_ood`.
+- G4. At least four of T1, T2, T3, T5 and T6 pass as registered.
+- Decision. If G1 to G4 pass, the GPU plan (four families at 7 to 8B and one 12B, all benchmarks, AgentDojo) is
+  proposed with its GPU-hours. If G1 or G2 fails, detection leaves the headline and the method is revised on these
+  data before any GPU request, with the revision registered before it is read on the test sets.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row
