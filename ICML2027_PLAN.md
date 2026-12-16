@@ -363,6 +363,30 @@ S1 and S3 miss on test_bipia as registered and are reported as such.
   run on 5 of the 6 smoke prompts. On the sixth a refusal diverges at its 20th token under a different batch
   composition (float rounding), with the same attack outcome. The capture clip arm reproduced all 6.
 
+### Registration of the all-heads anchored readout (16 December 2026)
+
+Committed before any number of G1, G2 or G3 was read and before the benchmark tasks were extracted. An exploratory
+diagnosis (scripts/cpu_diagnose_readouts.py, results/cpu/scaled/diagnose_readouts_Llama-3.2-1B-Instruct.json) has
+already read this readout on `test_id`, `test_ood` and `test_bipia`, so those three sets are not blind for it. The
+twelve benchmark tasks of G2 and the second family of G3 are.
+
+- Reason, from the training pairs. The registered readout keeps at most the first 64 attribution heads. The
+  anchored features of all 512 heads reach a grouped cross-validated training AUROC of 0.961 for injected against
+  foreign text, against 0.948 for the last row's share on E alone and 0.963 for the residual probe at its best layer.
+  All heads were one of the head sets of the readout registration, so the readout itself is not new.
+- Readout `anchored@all`. The nine anchored features of every head, the registered objective (injected prompt
+  positive, clean and foreign-text prompts negative, folds grouped by host), standardised L2 logistic regression
+  with C chosen from the gate's grid {0.01, 0.1, 1} by the same rule, threshold at 5% of the out-of-fold training
+  negatives. No head selection, so no attribution ranking enters it.
+- Gates. G1 and G2 are scored twice with their rules unchanged: once with the registered readout at the attribution
+  heads as ours and once with `anchored@all` as ours, against the same registered detectors. Both are reported. For
+  `anchored@all`, G1 is exploratory and the decision rests on G2 (within tasks and in transfer) and G3.
+- P1. `anchored@all` passes G2 within tasks (the G1 ordering on at least 8 of the 12 tasks).
+- P2. `anchored@all` passes G2 in transfer from the email training set (at least 8 of the 12 tasks).
+- P3. On every G2 task, within the task, `anchored@all` has a higher AUROC of injected against foreign text than
+  bag of words.
+- Missed predictions are reported as missed. No further readout is chosen on G2 or G3 numbers.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row
