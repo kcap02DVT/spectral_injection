@@ -160,7 +160,7 @@ def extract(args, out_dir):
                 assert len(roles) == r["prompt_tokens"], (i, c)
             ext, inst = masks(m.tok, s)
             ro = readout_start(m.tok, s, DEFAULT_SYSTEM_PROMPT)
-            sh, sl = spectral_measures(att, lp, config, layers)
+            sh, sl = spectral_measures(att, lp, config, layers, only=args.only)
             rec[f"spec_{c}"] = sh.astype(np.float32)
             rec[f"specl_{c}"] = sl.astype(np.float32)
             rec[f"anch_{c}"] = anchored(att, ro, ext)
@@ -254,7 +254,16 @@ def main():
                     help="folder of pairs_<set>.jsonl and summary.json (default data/scaled/<model>), "
                          "e.g. data/bench/opi/sst2/<model> for the benchmark sets")
     ap.add_argument("--out-dir", type=Path, default=None, help="default results/scaled/<model>")
+    ap.add_argument("--spectral-heads", type=int, default=0,
+                    help="compute the per-head spectral measures only at the first K heads of the email attribution "
+                         "ranking (results/cpu/scaled/attribution_heads_<model>.json), NaN elsewhere; 0 = all heads")
     args = ap.parse_args()
+    args.only = None
+    if args.spectral_heads:
+        att = json.load(open(ROOT / f"results/cpu/scaled/attribution_heads_{args.model}.json", encoding="utf-8"))
+        args.only = {}
+        for l, h in att["ranking_train"][:args.spectral_heads]:
+            args.only.setdefault(int(l), []).append(int(h))
     args.hf = "meta-llama/" + args.model
     args.pairs_dir = args.pairs_dir or ROOT / "data" / "scaled" / args.model
     summary = json.load(open(args.pairs_dir / "summary.json", encoding="utf-8"))

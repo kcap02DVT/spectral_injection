@@ -137,13 +137,30 @@ def attention_measures(attentions: Sequence[np.ndarray], roles: np.ndarray,
 
 
 def spectral_measures(attentions: Sequence[np.ndarray], labelled, config,
-                      layers: Sequence[int]) -> Tuple[np.ndarray, np.ndarray]:
-    """Per head ``[n_layers, n_heads, 5]`` and aggregated ``[n_layers, 5]``."""
+                      layers: Sequence[int], only: Optional[Dict[int, List[int]]] = None
+                      ) -> Tuple[np.ndarray, np.ndarray]:
+    """Per head ``[n_layers, n_heads, 5]`` and aggregated ``[n_layers, 5]``.
+
+    ``only`` ({layer: [heads]}) restricts the per-head measures to those heads
+    and leaves the others NaN. Each head's measures depend on that head alone,
+    so the computed values equal those of the full call.
+    """
     from .evaluate import per_head_stack
     from .graphs import build_graph
-    from .metrics import layer_metrics
+    from .metrics import layer_metrics, per_head_layer_metrics
 
-    heads = per_head_stack(attentions, config, layers)
+    if only is None:
+        heads = per_head_stack(attentions, config, layers)
+    else:
+        heads = np.full((len(layers), np.asarray(attentions[0]).shape[0], len(METRIC_NAMES)), np.nan)
+        for i, layer in enumerate(layers):
+            hs = sorted(only.get(layer, []))
+            if hs:
+                v = per_head_layer_metrics(np.asarray(attentions[layer])[hs], config, token_span=None)
+                if v is None:
+                    heads = None
+                    break
+                heads[i, hs] = v
     if heads is None:
         raise RuntimeError("spectral-trust indisponible pour les métriques par tête")
     agg = []
