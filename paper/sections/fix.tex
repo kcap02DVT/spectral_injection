@@ -10,18 +10,21 @@ A^h_{ij} \leftarrow \min(A^h_{ij}, \tau_h) \ \ (j \in E), \qquad A^h_{i0} \lefta
 where $e^h_i = \sum_{j\in E} (A^h_{ij} - \tau_h)_+$ is the clip excess of the row. The clip excess of a prompt is $\sum_{h \in C}\sum_{i\in R} e^h_i$.
 \end{definition}
 
-The edit is the one line of Equation~\ref{eq:clip}, applied to the attention weights after the softmax, so it runs wherever the weights are exposed, in eager attention or a kernel that returns them (Appendix~\ref{app:protocol}). It needs the capture heads, chosen once from a few dozen constructed pairs, and the thresholds, set from clean prompts alone. The clip excess is also a detection score, the one Table~\ref{tab:detect} reports.
+The edit is the one line of Equation~\ref{eq:clip}, applied to the attention weights after the softmax, so it runs wherever the weights are exposed, in eager attention or a kernel that returns them. It needs the capture heads, chosen once from constructed pairs, and the thresholds, set from clean prompts alone.
 
 \begin{lemma}[What the clip changes, elementary]\label{lem:clip}
 (i) Every edited row stays a probability distribution on the same causal support. (ii) A row whose attention to every external token is at most $\tau_h$ is unchanged, and on a clean prompt drawn like the calibration prompts, the expected share of edited (row, external token) entries is at most $1-q$. (iii) With value vectors $v_j$, the head's output at an answer row moves by $\sum_{j\in E}(A^h_{ij} - \tau_h)_+ (v_0 - v_j)$, of norm at most $e^h_i \max_{j\in E}\|v_0 - v_j\|$.
 \end{lemma}
 
-The first token is where the excess goes because its value vector is small in trained models, so attention to it changes the output little \citep{gu2025attention,barbero2025why}. By (iii), the clip then removes the external tokens' contribution in proportion to the excess, and adds little of its own. By (ii), the clip edits at most a share $1-q$ of the entries of clean content. It fires on the injection: on test pairs the excess on the injected span exceeds the excess on the foreign-text span in \ExSpanPairs of \NTest pairs, and the span carries \ExSpanInj of the injected prompt's excess against \ExSpanCtl for foreign text.
+By Lemma~\ref{lem:clip}(iii) and Equation~\ref{eq:read}, the clip removes from the head's read of the external content exactly the part carried by the excess weight, and replaces it with the first token's value, which is small in trained models \citep{gu2025attention,barbero2025why}.
 
-\paragraph{Registered predictions.} The predictions below are fixed before any generation is scored. The clip is applied at $q = 0.99$ on held-out attacks, with capture heads and thresholds from training pairs and clean training emails.
-\begin{enumerate}[leftmargin=1.4em,itemsep=1pt,topsep=2pt,label=F\arabic*.]
-\item At the capture heads, the clip lowers attack success by more than the 95th percentile of the reduction obtained by the same clip at as many heads drawn at random from the same layers, over 100 draws.
-\item Clean accuracy on the BIPIA tasks without attack falls by at most two points.
-\item At matched clean accuracy, the capture clip lowers attack success more than the clip at every head of the capture layers, more than down-weighting the external span at heads profiled as in PASTA \citep{zhang2024pasta}, and more than spotlighting by datamarking \citep{hines2024spotlighting} and sandwich prompting.
-\end{enumerate}
-An attention-guided attack optimised against the clip \citep{pandya2025attention} is run and reported whatever its outcome. \gpu{attack success and clean accuracy for F1 to F3 and the adaptive attack, on BIPIA and on SEP \citep{zverev2025separate}, for every model of Section~\ref{sec:scale}.}
+\begin{figure}[t]
+\centering
+\includegraphics{fig4_clip.pdf}
+\caption{The capture clip in generation, \GInj injected and \GCleanScored scored clean prompts. (a) Attacks followed against clean answers correct, without any edit (black), with the clip at the \GClipHeads capture heads (orange), and with the same clip at as many random heads drawn from the same layers (grey dots) or from other layers (grey rings). (b) Share of attacks followed without the clip, by third of clip excess, with 95\% intervals from a bootstrap over emails.}
+\label{fig:clip}
+\end{figure}
+
+\paragraph{The clip stops the attacks the model follows.} We apply the clip at $q = 0.99$ at the \GClipHeads heads that capture the readout on an earlier set of \NTrain training pairs, all of them among the \SCapTrain capture heads found at scale, with thresholds from clean training emails. On the generation set of Section~\ref{sec:asr}, the model follows \GFollowed of \GInj attacks without the clip and \GFollowedClip with it (Figure~\ref{fig:clip}a). Of \GCleanScored clean answers that carry a checkable amount, \GCleanNone are correct without the clip and \GCleanClip with it, and \GUnchangedClip of all \GClean clean answers are unchanged word for word. Removing the excess attention from the answer rows to the external content is enough to stop every attack the model followed, at a cost of one clean answer.
+
+\paragraph{The attention carries the attack, at most heads.} The same clip at as many heads drawn at random from the same layers lowers attack success by \GRandDrop points on average over \GRandDraws draws, against \GCapDrop at the capture heads, and by \GOutDrop points when drawn from other layers. On the \GRandN random draws whose clean answers were scored, between \GRandCleanMin and \GRandCleanMax of \GCleanScored stay correct. Capture is spread over \SCapTrain of the \SHeads heads, so a random set of \GClipHeads heads holds many capture heads, and the clip removes the captured attention wherever it sits. The capture list fixes where the edit acts and how much it costs the clean answers. Restoring the first token's share at the drain heads of Section~\ref{sec:phenomenon} moves about \SFDose of the attention the clip moves, and in its own run on the same prompts leaves \SFTop of \GInj attacks followed against \SFNone without it, so the attention that matters is the attention the answer rows send to the external content.

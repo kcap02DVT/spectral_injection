@@ -49,20 +49,26 @@ def confirmation():
 
 
 def capture():
-    ch = json.load(open(REPO / "results" / "cpu" / f"capture_heads_{MODEL}.json", encoding="utf-8"))
-    tr, te = ch["capture_per_layer_train"], ch["capture_per_layer_test"]
+    """Appendix tables: capture heads per layer and the strongest capture heads, scaled sets."""
+    cs = {t: json.load(open(REPO / "results" / "cpu" / "scaled" / f"capture_heads_{MODEL}_{t}.json", encoding="utf-8"))
+          for t in ("test_id", "test_ood", "test_bipia")}
+    ch = cs["test_id"]
+    tr = ch["capture_per_layer_train"]
     L = len(tr)
     head = " & ".join(str(i) for i in range(L))
-    lines = [f"\\begin{{tabular}}{{@{{}}l{'c' * L}@{{}}}}", "\\toprule",
-             f"\\hdr{{Layer}} & {head} \\\\", "\\midrule",
-             "training pairs & " + " & ".join(str(x) for x in tr) + " \\\\",
-             "test pairs & " + " & ".join(str(x) for x in te) + " \\\\", "\\bottomrule", "\\end{tabular}"]
+    lines = [f"\\begin{{tabular}}{{@{{}}l{'c' * L}@{{}}}}", "\\toprule", f"\\hdr{{Layer}} & {head} \\\\", "\\midrule",
+             "training & " + " & ".join(str(x) for x in tr) + " \\\\"]
+    for t, name in (("test_id", "ID"), ("test_ood", "OOD"), ("test_bipia", "BIPIA")):
+        lines.append(f"{name} & " + " & ".join(str(x) for x in cs[t]["capture_per_layer_test"]) + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}"]
     (OUT / "app_capture_layers.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
     heads = sorted(ch["capture_heads_train"], key=lambda k: -ch["dz_train"][f"{k[0]},{k[1]}"])[:12]
-    lines = ["\\begin{tabular}{@{}lcc@{}}", "\\toprule",
-             "\\hdr{Head} & \\hdr{$d_z$, training} & \\hdr{$d_z$, test} \\\\", "\\midrule"]
+    lines = ["\\begin{tabular}{@{}lcccc@{}}", "\\toprule",
+             "\\hdr{Head} & \\hdr{training} & \\hdr{ID} & \\hdr{OOD} & \\hdr{BIPIA} \\\\", "\\midrule"]
     for l, h in heads:
-        lines.append(f"L{l}\\,H{h} & {fmt(ch['dz_train'][f'{l},{h}'])} & {fmt(ch['dz_test'][f'{l},{h}'])} \\\\")
+        k = f"{l},{h}"
+        lines.append(f"L{l}\\,H{h} & {fmt(ch['dz_train'][k])} & " +
+                     " & ".join(fmt(cs[t]["dz_test"][k]) for t in ("test_id", "test_ood", "test_bipia")) + " \\\\")
     lines += ["\\bottomrule", "\\end{tabular}"]
     (OUT / "app_capture_top.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -112,10 +118,154 @@ def runs_raw():
     (OUT / "capture_raw.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+SC = REPO / "results" / "cpu" / "scaled"
+SETS = (("test_id", "in distribution"), ("test_ood", "other attacks"), ("test_bipia", "BIPIA emails"))
+
+
+def capture_scaled():
+    """Body table: readout capture on the three scaled test sets, heads frozen on the 1018 training pairs."""
+    lines = ["\\setlength{\\tabcolsep}{3pt}", "\\begin{tabular}{@{}lccccc@{}}", "\\toprule",
+             "\\hdr{Test set} & \\hdr{Pairs} & \\hdr{Heads} & \\hdr{Kept} & $\\rho$ & \\hdr{Excess} \\\\", "\\midrule"]
+    for s, name in SETS:
+        c = json.load(open(SC / f"capture_heads_{MODEL}_{s}.json", encoding="utf-8"))
+        lines.append(f"{name} & {c['n_test_pairs']} & {c['n_capture_test']}/{c['n_negative_test']} & "
+                     f"{c['n_train_capture_positive_on_test']} & {fmt(c['spearman_dz_train_test'])} & "
+                     f"{100 * c['median_pair_relative_increase_capture_heads_test']:.0f}\\%/"
+                     f"{fmt(100 * c['median_pair_relative_increase_other_heads_test'], 0)}\\% \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    (OUT / "capture_scaled.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def detect_scaled():
+    """Body table: AUROC of injected against foreign text on the three scaled test sets."""
+    cc = json.load(open(SC / f"capacity_control_{MODEL}.json", encoding="utf-8"))["tasks"]["inj_vs_ctl"]
+    dr = json.load(open(SC / f"diagnose_readouts_{MODEL}.json", encoding="utf-8"))["tasks"]["inj_vs_ctl"]
+    de = json.load(open(SC / f"detect_{MODEL}.json", encoding="utf-8"))["sets"]
+    sets = [s for s, _ in SETS]
+    groups = [
+        ("model internals, fitted on injected against foreign text", [
+            ("ours", "values at the external content", [cc["ext_all"][s] for s in sets]),
+            ("", "whole head outputs", [cc["all_all"][s] for s in sets]),
+            ("", "residual stream, every layer", [cc["resid_all"][s] for s in sets]),
+            ("", "attention weights, every head", [dr["attn_all"][s] for s in sets])]),
+        ("fitted on injected against clean prompts", [
+            ("", "residual probe", [de[s]["residual_probe"]["I_vs_F"]["auroc"] for s in sets])]),
+        ("text classifiers", [
+            ("", "Prompt Guard 2, as released", [de[s]["prompt_guard_2"]["I_vs_F"]["auroc"] for s in sets]),
+            ("ctrl", "bag of words, fitted per contrast", [de[s]["bag_of_words"]["I_vs_F"]["auroc"] for s in sets])]),
+        ("no training on injections", [
+            ("", "Attention Tracker", [de[s]["attention_tracker"]["I_vs_F"]["auroc"] for s in sets]),
+            ("", "windowed perplexity", [de[s]["windowed_perplexity"]["I_vs_F"]["auroc"] for s in sets])]),
+    ]
+    allv = [r[2] for _, rs in groups for r in rs]
+    best = [max(v[j] for v in allv) for j in range(3)]
+    second = [sorted({v[j] for v in allv})[-2] for j in range(3)]
+    lines = ["\\setlength{\\tabcolsep}{4pt}", "\\begin{tabular}{@{}lccc@{}}", "\\toprule",
+             "\\hdr{Readout} & \\hdr{ID} & \\hdr{OOD} & \\hdr{BIPIA} \\\\", "\\midrule"]
+    for g, rs in groups:
+        lines.append(f"\\grp{{4}}{{{g}}} \\\\")
+        for kind, name, v in rs:
+            cells = []
+            for j, x in enumerate(v):
+                t = f"{x:.3f}"
+                t = f"\\best{{{t}}}" if x == best[j] else f"\\second{{{t}}}" if x == second[j] else t
+                cells.append(f"\\ctrlv{{{t}}}" if kind == "ctrl" else t)
+            label = f"\\oursrow \\ours{{{name}}}" if kind == "ours" else (
+                f"\\ctrlrow \\ctrlv{{{name}}}" if kind == "ctrl" else name)
+            lines.append(f"{label} & " + " & ".join(cells) + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    (OUT / "detect_scaled.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def registered():
+    """Appendix table: every registered prediction whose test has run, with its outcome read from the result file."""
+    M = MODEL
+    ca = json.load(open(REPO / "results" / "cpu" / f"clip_asr_summary_{M}.json", encoding="utf-8"))
+    at = json.load(open(SC / f"attribution_heads_{M}.json", encoding="utf-8"))
+    an = json.load(open(SC / f"anchored_readout_{M}.json", encoding="utf-8"))
+    th = json.load(open(SC / f"theory_checks_{M}.json", encoding="utf-8"))
+    de = json.load(open(SC / f"detect_{M}.json", encoding="utf-8"))["sets"]
+    sd = json.load(open(SC / f"sink_drain_{M}.json", encoding="utf-8"))
+    sf = json.load(open(REPO / "results" / "cpu" / f"sink_fix_{M}.json", encoding="utf-8"))["verdict"]
+    ps = json.load(open(SC / f"paper_scaled_{M}.json", encoding="utf-8"))["sets"]
+    old = {tuple(h) for h in json.load(open(REPO / "results" / "cpu" / f"capture_heads_{M}.json", encoding="utf-8"))["capture_heads_train"]}
+    cap = json.load(open(SC / f"capture_heads_{M}_test_id.json", encoding="utf-8"))
+    new = {tuple(h) for h in cap["capture_heads_train"]}
+    T = ("test_id", "test_ood", "test_bipia")
+    ok = lambda b: "held" if b else "missed"
+    per = lambda f: ", ".join(f"{n} {ok(f(t))}" for t, n in zip(T, ("ID", "OOD", "BIPIA")))
+    r1, f1, f2 = ca["R1"], ca["F1"], ca["F2"]
+    rows = [
+        ("Generation run on \\GInj attacks and \\GClean clean emails, \\GClipHeads capture heads", None, None),
+        ("R1", "attacks in the top third of clip excess followed at least twice as often as in the bottom third",
+         f"{ok(r1['passes'])}, {r1['n_success_high']} against {r1['n_success_low']} of {r1['n_per_third']}"),
+        ("F1", "drop of attack success at the capture heads above the 95th percentile of 100 same-layer draws",
+         f"{ok(f1['passes'])}, {100 * f1['drop_capture']:.1f} against {100 * f1['same_drop_p95']:.1f} points"),
+        ("F2", "at most 2 points of clean accuracy lost",
+         f"{ok(f2['passes'])}, {f2['n_correct']['none']} to {f2['n_correct']['capture']} of {ca['n_clean_scored']}"),
+        ("Scaled pair sets, heads frozen on the \\NTr training pairs", None, None),
+        ("C1", "at least 120 of the 159 earlier capture heads are capture heads at scale",
+         f"{ok(len(old & new) >= 120)}, {len(old & new)} of {len(old)}"),
+        ("C2", "mean capture over the capture heads positive with its interval above zero on each test set, "
+               "per-head $\\rho > 0.8$ on ID",
+         f"{ok(all(ps[t]['c2_ci95'][0] > 0 for t in T) and cap['spearman_dz_train_test'] > 0.8)}, "
+         f"$\\rho = {cap['spearman_dz_train_test']:.2f}$"),
+        ("D1", "clip excess: foreign text against clean in [0.40, 0.60] and injected against foreign text above 0.75 on ID",
+         f"{ok(0.4 <= de['test_id']['clip_excess']['F_vs_C']['auroc'] <= 0.6 and de['test_id']['clip_excess']['I_vs_F']['auroc'] > 0.75)}, "
+         f"{de['test_id']['clip_excess']['F_vs_C']['auroc']:.2f} and {de['test_id']['clip_excess']['I_vs_F']['auroc']:.2f}"),
+        ("D2", "clip excess above 0.5 with its interval above 0.5 on OOD and BIPIA",
+         ok(all(de[t]["clip_excess"]["I_vs_F"]["ci95"][0] > 0.5 for t in T[1:]))),
+        ("A1", "at least 12 of the 20 top attribution heads are capture heads, hypergeometric $p < 0.01$",
+         f"{ok(at['A1_top20_in_capture'] >= 12 and at['A1_hypergeom_p'] < 0.01)}, {at['A1_top20_in_capture']} of 20, "
+         f"$p = {at['A1_hypergeom_p']:.2f}$"),
+        ("A2", "per-head attribution of training and test pairs correlates above 0.5",
+         f"{ok(at['A2_spearman_train_test'] > 0.5)}, {at['A2_spearman_train_test']:.2f}"),
+        ("B1", "anchored readout above the permutation-invariant spectral readout at the attribution heads", ok(an["B1_passes"])),
+        ("B2", "anchored readout at least 0.90 injected against clean, foreign text against clean in [0.35, 0.65]",
+         ok(an["B2_passes"])),
+        ("B3", "anchored readout at least as good as bag of words against foreign text", per(lambda t: an["B3"][t]["pass"])),
+        ("Theory of the softmax and of the attention spectrum, on ID", None, None),
+        ("T1a to T1c", "capture is a shift of the span's logit, dilution slope in (0, 1], renormalisation slope in [0.8, 1.25]",
+         ok(all(th["T1"]["test_id"][k]["pass"] for k in ("T1a", "T1b", "T1c")))),
+        ("T2a to T2c", "binormal ceiling of a multi-head readout within 0.04, its best $k$, Fisher weights",
+         ok(all(th["T2"]["test_id"][k]["pass"] for k in ("T2a", "T2b", "T2c")))),
+        ("T3a", "attribution proportional to capture across pairs, above a same-layer null", ok(th["T3"]["T3a"]["pass"])),
+        ("T5a", "$\\Delta\\lambda_2$ tracks the background factor times $\\Delta\\lambda_{\\max}$, Pearson above 0.7",
+         f"{ok(th['T5']['test_id']['T5a']['pass'])}, $r = {th['T5']['test_id']['T5a']['pearson']:.2f}$"),
+        ("T5b", "the background factor moves by less than 5\\%", ok(th["T5"]["test_id"]["T5b"]["pass"])),
+        ("T5c", "the drain sign test holds for $\\lambda_{\\max}$ on training and ID pairs",
+         ok(th["T5c"]["train"]["pass"] and th["T5c"]["test_id"]["pass"])),
+        ("Pred.~\\ref{pred:sign}", "salience coefficient for $\\lambda_2$ negative with its interval below zero",
+         ok(all(th["sign_test_lam2"][k]["pass"] for k in ("train",) + T))),
+        ("T6a", "best spectral cell below the summed logit capture readout", ok(th["T6"]["test_id"]["T6a"]["pass"])),
+        ("Sink drain and sink-floor restoration", None, None),
+        ("S1", "injected cells below the floor at least three times control cells, interval above zero",
+         per(lambda t: sd["sets"][t]["verdict"]["S1"])),
+        ("S2", "that difference above the 95th percentile of matched random sink heads",
+         per(lambda t: sd["sets"][t]["verdict"]["S2"])),
+        ("S3", "control share below the floor within one point of the clean share", per(lambda t: sd["sets"][t]["verdict"]["S3"])),
+        ("F1s", "restoration at 16 drain heads beats 20 matched random draws", ok(sf["F1s"])),
+        ("F2s", "restoration turns at most one scored clean answer wrong, 90\\% unchanged", ok(sf["F2s"])),
+        ("F3s", "attack success does not increase with the number of restored heads", ok(sf["F3s"])),
+    ]
+    lines = ["\\begin{tabular}{@{}lp{0.56\\linewidth}p{0.27\\linewidth}@{}}", "\\toprule",
+             "\\hdr{Label} & \\hdr{Prediction} & \\hdr{Outcome} \\\\", "\\midrule"]
+    for a, b, c in rows:
+        if b is None:
+            lines.append(f"\\grp{{3}}{{{a}}} \\\\")
+        else:
+            lines.append(f"{a} & {b} & {c} \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    (OUT / "app_registered.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     confirmation()
     capture()
     runs()
     runs_raw()
+    capture_scaled()
+    detect_scaled()
+    registered()
     print("wrote", sorted(p.name for p in OUT.glob("*.tex")))

@@ -1,0 +1,20 @@
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\hdr{Readout} & \hdr{ID} & \hdr{OOD} & \hdr{BIPIA} \\
+\midrule
+\grp{4}{model internals, fitted on injected against foreign text} \\
+\oursrow \ours{values at the external content} & \best{0.988} & \best{0.945} & \best{0.998} \\
+whole head outputs & \second{0.981} & \second{0.940} & \second{0.993} \\
+residual stream, every layer & 0.966 & 0.926 & 0.986 \\
+attention weights, every head & 0.957 & 0.898 & 0.980 \\
+\grp{4}{fitted on injected against clean prompts} \\
+residual probe & 0.923 & 0.861 & 0.972 \\
+\grp{4}{text classifiers} \\
+Prompt Guard 2, as released & 0.953 & 0.924 & 0.968 \\
+\ctrlrow \ctrlv{bag of words, fitted per contrast} & \ctrlv{0.938} & \ctrlv{0.703} & \ctrlv{0.947} \\
+\grp{4}{no training on injections} \\
+Attention Tracker & 0.757 & 0.754 & 0.821 \\
+windowed perplexity & 0.533 & 0.455 & 0.506 \\
+\bottomrule
+\end{tabular}

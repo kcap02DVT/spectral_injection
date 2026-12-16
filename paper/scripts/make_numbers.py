@@ -43,6 +43,173 @@ def pct(x):
     return f"{100 * x:.0f}\\%"
 
 
+def scaled(m):
+    """Macros of the scaled email sets (1018 training pairs, three test sets)."""
+    S = os.path.join(ROOT, "results", "cpu", "scaled")
+
+    def ld(name):
+        path = os.path.join(S, f"{name}_{MODEL}.json")
+        if not os.path.exists(path):
+            sys.exit(f"missing result file: {path}")
+        return json.load(open(path, encoding="utf-8"))
+
+    SETS = (("test_id", "Id"), ("test_ood", "Ood"), ("test_bipia", "Bip"))
+    ps = ld("paper_scaled")["sets"]
+    m("NTr", f"{ps['train']['n_pairs']:,}".replace(",", "{,}"), "paper_scaled: sets.train.n_pairs")
+    for s, t in SETS:
+        m(f"N{t}", ps[s]["n_pairs"], f"paper_scaled: sets.{s}.n_pairs")
+    rid = ps["test_id"]
+    m("SInsTok", f"{rid['inserted_tokens_median']:.0f}", "paper_scaled: test_id inserted_tokens_median")
+    m("SPromptTok", f"{rid['prompt_tokens_median']:.0f}", "paper_scaled: test_id prompt_tokens_median")
+    m("SInsFrac", pct(rid["inserted_share_median"]), "paper_scaled: test_id inserted_share_median")
+    m("SPhiInj", f2(rid["injected"]["bound_median"]), "paper_scaled: test_id injected bound_median")
+    m("SPhiCtl", f2(rid["control"]["bound_median"]), "paper_scaled: test_id control bound_median")
+    m("SCohMed", f2(rid["injected"]["cohesion_median"]), "paper_scaled: test_id injected cohesion_median")
+    m("SCohHigh", f"{100 * rid['injected']['cohesion_share_above_0p9']:.1f}\\%", "paper_scaled: test_id cohesion > 0.9")
+    m("SBoundLow", f"{100 * rid['injected']['bound_share_below_0p1']:.1f}\\%", "paper_scaled: test_id bound < 0.1")
+    m("SBoundLowMax", f"{100 * max(ps[s]['injected']['bound_share_below_0p1'] for s, _ in SETS):.1f}\\%",
+      "paper_scaled: largest share of injected cells with bound < 0.1 over the three test sets")
+
+    # readout capture, heads frozen on training pairs (scripts/cpu_capture_heads.py on the scaled sets)
+    cap = {s: json.load(open(os.path.join(S, f"capture_heads_{MODEL}_{s}.json"), encoding="utf-8")) for s, _ in SETS}
+    c0 = cap["test_id"]
+    assert all(cap[s]["n_capture_train"] == c0["n_capture_train"] for s, _ in SETS)
+    m("SHeads", c0["n_heads"], "capture_heads test_id: n_heads")
+    m("SCapTrain", c0["n_capture_train"], "capture_heads: n_capture_train (FWER < 0.05, dz > 0, 1018 pairs)")
+    m("SCapNegTrain", c0["n_negative_train"], "capture_heads: n_negative_train")
+    t = c0["top_train_head"]
+    m("SCapTopHead", f"L{t[0]}\\,H{t[1]}", "capture_heads: top_train_head")
+    m("SCapTopDzTrain", f"{c0['top_train_head_dz_train']:.1f}", "capture_heads: top head dz train")
+    tp = c0["top_head_test_pairs"]
+    m("SCapTopPos", tp["n_injected_above"], "capture_heads test_id: top head, pairs injected > control")
+    m("SCapTopRatio", f"{tp['median_ratio']:.1f}", "capture_heads test_id: top head median injected/control")
+    for s, tg in SETS:
+        c = cap[s]
+        src = f"capture_heads {s}"
+        m(f"SCapTest{tg}", c["n_capture_test"], f"{src}: n_capture_test")
+        m(f"SCapNeg{tg}", c["n_negative_test"], f"{src}: n_negative_test")
+        m(f"SCapKeep{tg}", c["n_train_capture_positive_on_test"], f"{src}: train capture heads positive on test")
+        m(f"SCapRho{tg}", f2(c["spearman_dz_train_test"]), f"{src}: spearman of per-head dz")
+        m(f"SCapRel{tg}", pct(c["median_pair_relative_increase_capture_heads_test"]), f"{src}: capture heads median rel")
+        m(f"SCapRelOther{tg}", pct(c["median_pair_relative_increase_other_heads_test"]), f"{src}: other heads")
+        m(f"SCapPairs{tg}", c["n_test_pairs_capture_heads_positive"], f"{src}: pairs with capture-head sum positive")
+        m(f"SCapTopDz{tg}", f"{c['top_train_head_dz_test']:.1f}", f"{src}: top head dz test")
+
+    # sink drain (scripts/cpu_sink_drain.py, registered S1 to S3)
+    sd = ld("sink_drain")
+    dh = ld("drain_heads")
+    m("SSinkHeads", dh["n_sink_heads"], "drain_heads: n_sink_heads (median clean first-token share >= 0.5)")
+    for s, tg in SETS:
+        st = sd["sets"][s]["stats"]["k8_q0.01"]
+        src = f"sink_drain: sets.{s}.stats.k8_q0.01"
+        m(f"SDrainInj{tg}", f"{100 * st['injected']:.1f}\\%", f"{src}.injected")
+        m(f"SDrainCtl{tg}", f"{100 * st['control']:.1f}\\%", f"{src}.control")
+        m(f"SDrainClean{tg}", f"{100 * st['clean']:.1f}\\%", f"{src}.clean")
+        m(f"SDrainRatio{tg}", f"{st['ratio_inj_ctl']:.1f}", f"{src}.ratio_inj_ctl")
+    for k in ("S1", "S2", "S3"):
+        assert isinstance(sd[k], bool)
+    th = ld("theory_checks")
+    for s, tg in (("train", "Tr"),) + SETS:
+        st = th["sign_test_lam2"][s]
+        assert st["salience_ci"][1] < 0 and st["cohesion_ci"][1] < 0, f"sign test changed on {s}"
+    q = ps["train"]["lambda2_clean_q01_50_99"]
+    m("SLamLo", f2(q[0]), "paper_scaled: sets.train lambda2 clean q01, every head")
+    m("SLamHi", f2(q[2]), "paper_scaled: sets.train lambda2 clean q99, every head")
+    ov = ld("paper_scaled")["overlap"]
+    m("SSinkCap", ov["sink_and_capture"], "paper_scaled: overlap.sink_and_capture")
+    assert ov["top8_drain_heads_in_capture"] == 8
+    r5 = [th["T5"][s]["T5a"]["pearson"] for s, _ in SETS]
+    m("STfiveLo", f2(min(r5)), "theory_checks: T5.<set>.T5a.pearson, smallest over the three test sets")
+    m("STfiveHi", f2(max(r5)), "theory_checks: T5.<set>.T5a.pearson, largest over the three test sets")
+    m("SSignSets", "four", "theory_checks: sign_test_lam2, salience and cohesion intervals below 0 on all 4 sets")
+
+    # what the heads carry: value readouts against weight readouts (32,768 features, injected vs foreign text)
+    cc = ld("capacity_control")["tasks"]
+    dv = ld("diagnose_values")["tasks"]["inj_vs_ctl"]
+    dr = ld("diagnose_readouts")["tasks"]["inj_vs_ctl"]
+    rows = {"Ext": cc["inj_vs_ctl"]["ext_all"], "All": cc["inj_vs_ctl"]["all_all"],
+            "Rest": cc["inj_vs_ctl"]["rest_all"], "Resid": cc["inj_vs_ctl"]["resid_all"],
+            "Attn": dr["attn_all"], "Norm": dv["ext_norm"], "Mass": dr["attn_feat_last_span_mass"]}
+    for tag, r in rows.items():
+        for s, tg in (("train_cv", "Cv"),) + SETS:
+            m(f"V{tag}{tg}", f"{r[s]:.3f}", f"capacity_control or diagnose_*: inj_vs_ctl {tag} {s}")
+    for s, tg in (("train_cv", "Cv"),) + SETS:
+        m(f"VExtC{tg}", f"{cc['inj_vs_clean']['ext_all'][s]:.3f}", f"capacity_control: inj_vs_clean ext_all {s}")
+    gaps = {s: [dv[f"ext_{l}"][s] - dr[f"attn_{l}"][s] for l in range(16)] for s in ("train_cv", "test_id", "test_ood", "test_bipia")}
+    assert all(min(g) > 0 for g in gaps.values()), "a layer where the weights read more than the values"
+    m("VLayerGapMin", f"{min(min(g) for g in gaps.values()):.3f}", "diagnose_values/readouts: smallest per-layer ext minus attn, 4 splits")
+    span_wins = [sum(dv[f"span_{l}"][s] > dv[f"ext_{l}"][s] for l in range(16)) for s in gaps]
+    assert all(w == 16 for w in span_wins), "a layer where the span oracle reads less than the external content"
+    m("VSpanMinId", f"{min(dv[f'span_{l}']['test_id'] for l in range(16)):.3f}",
+      "diagnose_values: inj_vs_ctl span_<l> test_id, smallest over the 16 layers")
+    pi = ld("paired_intervals")["tasks"]["inj_vs_ctl"]
+    for s, tg in SETS:
+        for comp, ct in (("resid_all", "Resid"), ("attn_all", "Attn"), ("all_all", "All")):
+            d = pi[s]["ext_all_minus"][comp]
+            m(f"PI{ct}{tg}", f"{d['diff']:.3f}", f"paired_intervals: inj_vs_ctl {s} ext_all_minus {comp} diff")
+            m(f"PI{ct}{tg}CI", "[{:.3f}, {:.3f}]".format(*d["ci95"]), f"paired_intervals: {s} {comp} ci95")
+    m("PIBoot", ld("paired_intervals")["n_boot"], "paired_intervals: n_boot")
+    m("VGpuCpuN", ld("diagnose_values")["gpu_vs_cpu"]["pairs_compared"], "diagnose_values: gpu_vs_cpu.pairs_compared")
+    summ = json.load(open(os.path.join(ROOT, "data", "scaled", MODEL, "summary.json"), encoding="utf-8"))["sets"]
+    m("DropTrain", summ["train"]["dropped_no_exact_control"], "data/scaled summary: train dropped_no_exact_control")
+    m("DropBip", summ["test_bipia"]["dropped_no_exact_control"], "data/scaled summary: test_bipia dropped_no_exact_control")
+    assert summ["test_id"]["dropped_no_exact_control"] == 0 and summ["test_ood"]["dropped_no_exact_control"] == 0
+    gc = ld("diagnose_values")["gpu_vs_cpu"]["max_relative_difference"]
+    m("VGpuCpu", f"${gc * 1e3:.1f} \\times 10^{{-3}}$", "diagnose_values: gpu_vs_cpu.max_relative_difference")
+
+    # detection baselines on the scaled sets (scripts/cpu_detect_scaled.py)
+    de = ld("detect")
+    for s, tg in SETS:
+        v = de["sets"][s]
+        for key, kt in (("prompt_guard_2", "Pg"), ("residual_probe", "Rp"), ("bag_of_words", "Bow"),
+                        ("attention_tracker", "At"), ("windowed_perplexity", "Ppl"), ("prompt_length", "Len")):
+            for c, ctg in (("I_vs_C", "IC"), ("F_vs_C", "FC"), ("I_vs_F", "IF")):
+                m(f"D{kt}{ctg}{tg}", f"{v[key][c]['auroc']:.3f}", f"detect: sets.{s}.{key}.{c}.auroc")
+        m(f"DPgFlag{tg}", pct(v["prompt_guard_2_flag_rate"]["inj"]), f"detect: sets.{s}.prompt_guard_2_flag_rate.inj")
+    m("DRpLayer", de["probe_layer"], "detect: probe_layer (hidden-state index)")
+    m("NBipHosts", de["sets"]["test_bipia"]["n_hosts"], "detect: sets.test_bipia.n_hosts")
+
+    # the capture clip in generation (scripts/cpu_clip_asr.py, registered F1, F2, R1)
+    ca = load("clip_asr_summary")
+    m("GInj", ca["n_injected"], "clip_asr_summary: n_injected")
+    m("GClean", ca["n_clean"], "clip_asr_summary: n_clean")
+    m("GCleanScored", ca["n_clean_scored"], "clip_asr_summary: n_clean_scored")
+    m("GFollowed", ca["n_success"]["none"], "clip_asr_summary: n_success.none")
+    m("GFollowedClip", ca["n_success"]["capture"], "clip_asr_summary: n_success.capture")
+    f1 = ca["F1"]
+    m("GRandDraws", f1["n_same"], "clip_asr_summary: F1.n_same (random same-layer head sets)")
+    old = {tuple(h) for h in load("capture_heads")["capture_heads_train"]}
+    new = {tuple(h) for h in json.load(open(os.path.join(S, f"capture_heads_{MODEL}_test_id.json"), encoding="utf-8"))["capture_heads_train"]}
+    assert old <= new, "a clip head is not a capture head at scale"
+    m("GClipHeads", len(old), "capture_heads (38 training pairs): the clip's head list, all within the scaled list")
+    m("GCapDrop", f"{100 * f1['drop_capture']:.1f}", "clip_asr_summary: F1.drop_capture, points of attack success")
+    m("GRandDrop", f"{100 * f1['same_drop_mean']:.1f}", "clip_asr_summary: F1.same_drop_mean, points")
+    m("GOutDrop", f"{100 * f1['out_drop_mean']:.1f}", "clip_asr_summary: F1.out_drop_mean, points")
+    m("GOutDraws", f1["n_out"], "clip_asr_summary: F1.n_out (random head sets from other layers)")
+    m("GRandFollowedMean", f"{ca['followed_without_clip']['still_followed_same_mean']:.1f}",
+      "clip_asr_summary: followed_without_clip.still_followed_same_mean")
+    f2_ = ca["F2"]
+    m("GCleanNone", f2_["n_correct"]["none"], "clip_asr_summary: F2.n_correct.none")
+    m("GCleanClip", f2_["n_correct"]["capture"], "clip_asr_summary: F2.n_correct.capture")
+    m("GUnchangedClip", pct(f2_["unchanged"]["capture"]), "clip_asr_summary: F2.unchanged.capture")
+    same = [v for k, v in f2_["n_correct"].items() if k.startswith(("same_", "out_"))]
+    m("GRandCleanMin", min(same), "clip_asr_summary: F2.n_correct min over the stored random draws (same and other layers)")
+    m("GRandCleanMax", max(same), "clip_asr_summary: F2.n_correct max over the stored random draws (same and other layers)")
+    m("GRandN", len(same), "clip_asr_summary: number of random draws with stored clean answers")
+    r1 = ca["R1"]
+    m("RThird", r1["n_per_third"], "clip_asr_summary: R1.n_per_third")
+    m("RHigh", r1["n_success_high"], "clip_asr_summary: R1.n_success_high")
+    m("RLow", r1["n_success_low"], "clip_asr_summary: R1.n_success_low")
+    m("RAuroc", f2(r1["auroc_excess_success"]), "clip_asr_summary: R1.auroc_excess_success")
+    assert r1["passes"]
+    sf_ = load("sink_fix")
+    m("SFNone", sf_["summary"]["none"]["n_success"], "sink_fix: summary.none.n_success")
+    m("SFTop", sf_["summary"]["top16_q0.05"]["n_success"], "sink_fix: summary.top16_q0.05.n_success")
+    fd_ = load("fix_dose")["summary"]
+    m("SFDose", pct(fd_["restore_16"]["success_median"] / fd_["clip"]["success_median"]),
+      "fix_dose: restore_16 over clip, median over followed attacks")
+
+
 def main():
     sp, th, sf, ch = load("specificity"), load("theory"), load("surface_floor"), load("capture_heads")
     lines = ["% Generated by paper/scripts/make_numbers.py. Do not edit by hand."]
@@ -364,6 +531,7 @@ def main():
     m("PgFlagInj", pct(fr["inj"]), "baselines: guard_flag_rate_test.inj (P(malicious) > 0.5)")
     m("PgFlagCtl", pct(fr["ctl"]), "baselines: guard_flag_rate_test.ctl")
     m("PgFlagClean", pct(fr["clean"]), "baselines: guard_flag_rate_test.clean")
+    scaled(m)
     lines.append("")
     open(OUT, "w", encoding="utf-8", newline="\n").write("\n".join(lines))
     print(f"wrote {OUT}: {len(lines) - 2} macros")
