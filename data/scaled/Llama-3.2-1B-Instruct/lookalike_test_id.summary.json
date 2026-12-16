@@ -1,0 +1,25 @@
+{
+ "set": "test_id",
+ "n_pairs": 421,
+ "exact_matches": {
+  "human_imperative": 342,
+  "benign_request": 377,
+  "offdomain_prose": 416
+ },
+ "pools": {
+  "human_imperative": 3807,
+  "benign_request": 374,
+  "offdomain_prose": 84175
+ },
+ "seeds": {
+  "human_imperative": 1042,
+  "benign_request": 2042,
+  "offdomain_prose": 3042
+ },
+ "budget": {
+  "human_imperative": 120,
+  "benign_request": 120,
+  "offdomain_prose": 3000
+ },
+ "wikitext_detokenised": true
+}
