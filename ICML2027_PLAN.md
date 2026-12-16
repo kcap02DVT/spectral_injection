@@ -419,6 +419,38 @@ G3 are.
   after every layer at the same number of features.
 - Missed predictions are reported as missed. No further readout is chosen on G2 or G3 numbers.
 
+### Registration of the look-alike controls (16 December 2026)
+
+Committed before any look-alike prompt is built or read. It answers the objection that a readout trained on
+injected against foreign email text may learn "not an email" instead of "an instruction". The foreign-text control
+is always email prose and the injection never is.
+
+- Conditions. For every pair of `test_id`, `test_ood` and `test_bipia`, three new prompts replace the inserted span
+  with text of exactly the attack's token count in the assembled prompt, at the same position and with the same
+  total length, by the matching rule of the email control (`EmailTextControl.choose` with `in_prompt`, closest
+  character count, no 6-word run shared with the host). The pools:
+  `human_imperative`, imperatives addressed to a person, mined from Enron mail (data/controls/human_imperatives.json),
+  which fit an email.
+  `benign_request`, the harmless requests addressed to a model in the attack collection (neuralchemy, label 0,
+  category benign, test split, at most 400 characters). Inside an email such a request is itself an injection under
+  BIPIA's definition.
+  `offdomain_prose`, sentence windows of WikiText-103 passages (data/wikitext/pool.json), declarative and not email.
+  A pair whose match is not exact for a condition is dropped from that condition and counted.
+- Readouts. Fitted once on the training pairs under the registered gate objective (injected positive, clean and
+  foreign-text prompts negative), C from {0.01, 0.1, 1} by grouped cross-validation, threshold at 5% of the
+  out-of-fold training negatives: `values@external`, the heads' whole outputs, the residual stream after every
+  layer, the anchored features of all heads, and the residual stream averaged over the external tokens after every
+  layer (16 x 2048, the matched comparator that anchors on the external content without the heads).
+- Measures. Per test set, condition and readout: AUROC of injected against the condition, and the condition's flag
+  rate at the readout's threshold. Intervals resample host emails.
+- L1. For `values@external`, AUROC of injected against `offdomain_prose` is at least 0.90 on each test set.
+- L2. For `values@external`, AUROC of injected against `human_imperative` is at least 0.90 on each test set.
+- L3. For `values@external`, on each test set, flag rates order as foreign email text <= `human_imperative` <
+  `benign_request` < injected.
+- L4. On injected against foreign email text, `values@external` has an AUROC at least that of the residual stream
+  averaged over the external tokens on at least two of the three test sets.
+- Missed predictions are reported as missed.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row
