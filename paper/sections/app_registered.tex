@@ -1,12 +1,12 @@
 \section{Predictions and their outcomes}\label{app:registered}
 
-\paragraph{Derived in Section~\ref{sec:theory} and tested on the stored runs.} Corollary~\ref{cor:cut} predicts that a cut at the span needs cohesion near one. Measured cohesion exceeds 0.9 in \CohHigh of (pair, head) cells. Prediction~\ref{pred:sign} separates a cut from a drain by the sign of the salience coefficient, which is negative on both splits. Lemma~\ref{lem:selection} predicts the score of the best null cell, which simulation matches within \SelCfErr.
+Each prediction below was committed to the repository, with the script that tests it, before any of its data were scored, and its outcome is reported whatever it is. Table~\ref{tab:registered} lists every registered prediction whose test has run, grouped by registration. The values readout of Section~\ref{sec:detect} was found after these registrations and is reported as exploratory.
 
-\paragraph{Registered before the runs that test them.} Each prediction below is committed with its analysis script before any of its data are scored, and its outcome is reported here whatever it is.
-\begin{enumerate}[leftmargin=1.6em,itemsep=2pt,topsep=2pt,label=R\arabic*.]
-\item Attack success. Prompts in the top third of clip excess are followed at least twice as often as prompts in the bottom third (Section~\ref{sec:asr}). \gpu{outcome}
-\item Instruction or oddity. Capture against off-domain declarative text keeps at least half its size against email text, and capture against benign imperatives is smaller than both (Section~\ref{sec:what}). \gpu{outcome}
-\item Scale. Every model has capture heads, at least 80\% of training capture heads keep a positive effect on test pairs, and the per-head correlation between splits exceeds 0.6 (Section~\ref{sec:scale}). Amended before any of these runs: the median test effect at the capture heads also exceeds that at the other heads, which the three runs of Table~\ref{tab:runs} meet. \gpu{outcome}
-\item Sink share. Across heads, the change of the first token's attention share from control to injected prompt correlates with the change of $\lambda_2$ above 0.5 (Section~\ref{sec:theory}). \gpu{outcome}
-\item The clip at capture heads beats the clip at random heads of the same layers (F1), costs at most two points of clean accuracy (F2), and beats the all-head, PASTA-head and prompt-level variants at matched accuracy (F3) (Section~\ref{sec:fix}). \gpu{outcome}
-\end{enumerate}
+\begin{table}[h]
+\caption{Registered predictions and their outcomes, read from the result files. ID, OOD and BIPIA: the three test sets.}
+\label{tab:registered}
+\centering\fptsize
+\input{tables/app_registered.tex}
+\end{table}
+
+Three outcomes bear on the body. F1 shows that random head sets of the same layers stop attacks as often as the capture heads (Section~\ref{sec:fix}), which follows from capture at \SCapTrain of \SHeads heads. D1 and B3 show that summing the clip excess or the attention features of a few heads separates the conditions less than a bag-of-words classifier, which led to the values readout of Section~\ref{sec:detect}. T5a shows that the factorisation of $\lambda_2$ into a sink share and a fixed background does not describe these heads, while the sign test of Prediction~\ref{pred:sign}, which needs no such factorisation, holds on every set.
