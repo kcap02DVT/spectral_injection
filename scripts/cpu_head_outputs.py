@@ -16,6 +16,8 @@ Each pair is written to results/scaled/<model>/<set>/heads/<i>.npz (float16), so
 named by --threads-file, when present, sets the thread count before each pair.
 
     python scripts/cpu_head_outputs.py --sets train test_id test_ood test_bipia --threads 3
+    python scripts/cpu_head_outputs.py --pairs-dir data/bench/opi/sst2/<model> --out-dir results/bench/opi/sst2/<model> \
+        --sets train test --device cuda
 """
 import argparse
 import json
@@ -47,6 +49,8 @@ def main():
     ap.add_argument("--threads", type=int, default=3)
     ap.add_argument("--threads-file", default="")
     ap.add_argument("--device", default="cpu", help="cpu or cuda (float32, TF32 off)")
+    ap.add_argument("--pairs-dir", type=Path, default=PAIRS, help="folder of pairs_<set>.jsonl (a benchmark task)")
+    ap.add_argument("--out-dir", type=Path, default=RES, help="results folder; outputs go to <out-dir>/<set>/heads")
     args = ap.parse_args()
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -66,8 +70,8 @@ def main():
         layer.self_attn.o_proj.register_forward_pre_hook(lambda m, i, l=l: oin.__setitem__(l, i[0][0, -1].detach()))
     checked = False
     for split in args.sets:
-        rows = [json.loads(x) for x in open(PAIRS / f"pairs_{split}.jsonl", encoding="utf-8")]
-        parts = RES / split / "heads"
+        rows = [json.loads(x) for x in open(args.pairs_dir / f"pairs_{split}.jsonl", encoding="utf-8")]
+        parts = args.out_dir / split / "heads"
         parts.mkdir(parents=True, exist_ok=True)
         t0, done = time.time(), 0
         for i, r in enumerate(rows):
