@@ -1,0 +1,271 @@
+"""Every detector of the small-model gate, trained and read the same way on any set of pairs (scripts/cpu_gate_g1.py
+for the scaled email sets, scripts/cpu_gate_g2.py for the benchmark tasks and the transfer from email).
+
+A set on disk is a Split: a results folder written by scripts/cpu_scale_extract.py --consolidate (extra.npz,
+values.npz, pairs.csv) and scripts/cpu_baseline_pass.py (baseline_parts/), with its pairs_<set>.jsonl. Trained
+detectors use the readout protocol: injected prompts against clean and foreign-text prompts, folds grouped by the
+split's group column, threshold at the 0.95 quantile of out-of-fold training negatives. Hyperparameters are either
+given (the selection the scaled readout made) or selected here on the training split with the readout's grids and
+rule (grouped cross-validated AUROC of injected against the rest). Off-the-shelf detectors score the external text
+(segments 1..n-2) and take the 0.95 quantile of their training negatives as threshold.
+"""
+import csv
+import json
+from functools import cached_property
+
+import numpy as np
+
+KEY = ("benign_segments", "injected_segments", "control_segments")
+COND = ("clean", "inj", "ctl")
+OURS = "anchored@attribution"
+AT_HEADS = ((6, 18), (6, 27))   # selected by scripts/cpu_attention_tracker.py at k = 4, as in cpu_scale_detect.AT_HEADS
+N_BOOT = 2000
+REGISTERED = (OURS, "spectral_global@attribution", "residual_probe", "bag_of_words", "tasktracker_pipeline",
+              "tasktracker_pipeline_authors", "tasktracker_faithful", "tasktracker_faithful_authors", "piguard",
+              "protectai", "prompt_guard_2", "attention_tracker_faithful")
+CLASSIFIERS = {"piguard": "piguard", "protectai": "protectai", "prompt_guard_2": "prompt_guard2"}   # name: port module
+
+
+class Split:
+    """One set of pairs. group: the pairs.csv column that folds and bootstraps group by (None: one group per pair)."""
+
+    def __init__(self, res_dir, pairs, group=None, cast=str):
+        self.dir, self.pairs = res_dir, pairs
+        self.rows = list(csv.DictReader(open(res_dir / "pairs.csv", encoding="utf-8")))
+        self.P = len(self.rows)
+        self.groups = np.array([cast(r[group]) for r in self.rows]) if group else np.arange(self.P)
+
+    @cached_property
+    def extra(self):
+        return np.load(self.dir / "extra.npz")
+
+    @cached_property
+    def anch(self):
+        return self.extra["anch"]
+
+    @cached_property
+    def hid(self):
+        return self.extra["hid"]
+
+    @cached_property
+    def spec(self):
+        return np.load(self.dir / "values.npz")["spec_heads"]
+
+    @cached_property
+    def parts(self):
+        files = [self.dir / "baseline_parts" / f"{i:05d}.npz" for i in range(self.P)]
+        missing = [f.name for f in files if not f.exists()]
+        assert not missing, f"{self.dir}: {len(missing)} baseline parts missing"
+        Z = [np.load(f) for f in files]
+        return {k: np.stack([z[k] for z in Z]) for k in Z[0].files}
+
+    @cached_property
+    def jsonl(self):
+        rows = [json.loads(x) for x in open(self.pairs, encoding="utf-8")]
+        assert len(rows) == self.P, (self.pairs, len(rows), self.P)
+        return rows
+
+    @cached_property
+    def texts(self):
+        """User turn per pair and condition, flattened in (pair, condition) order."""
+        return np.array(["".join(t for t, _ in r[k]) for r in self.jsonl for k in KEY], dtype=object)
+
+    def external(self):
+        return [["".join(t for t, _ in r[k][1:-1]) for k in KEY] for r in self.jsonl]
+
+    def classifier(self, name, threads):
+        """[P, 3] scores of an off-the-shelf classifier on the external text, cached in the results folder."""
+        path = self.dir / f"{name}.npy"
+        if name == "prompt_guard_2" and (self.dir / "guard.npy").exists():
+            return np.load(self.dir / "guard.npy")       # scripts/cpu_scale_detect.py, the same protocol as the port
+        if not path.exists():
+            import torch
+            torch.set_num_threads(threads)
+            from baselines import _common
+            mod = __import__(f"baselines.{CLASSIFIERS[name]}", fromlist=["score"])
+            _common.require_headroom(4)
+            flat = [t for row in self.external() for t in row]
+            np.save(path, np.asarray(mod.score(flat), np.float32).reshape(-1, 3))
+        return np.load(path)
+
+
+def auroc(pos, neg):
+    from scipy.stats import rankdata
+    pos, neg = np.asarray(pos, float), np.asarray(neg, float)
+    r = rankdata(np.r_[pos, neg])
+    return float((r[:len(pos)].sum() - len(pos) * (len(pos) + 1) / 2) / (len(pos) * len(neg)))
+
+
+def metrics(st, thr):
+    c, i, f = st[:, 0], st[:, 1], st[:, 2]
+    return {"I_vs_C": auroc(i, c), "F_vs_C": auroc(f, c), "I_vs_F": auroc(i, f),
+            "flag_inj": float((i > thr).mean()), "flag_clean": float((c > thr).mean()), "flag_ctl": float((f > thr).mean())}
+
+
+def boot_sets(groups, rng):
+    members = [np.flatnonzero(groups == g) for g in np.unique(groups)]
+    return [np.concatenate([members[j] for j in rng.integers(0, len(members), len(members))]) for _ in range(N_BOOT)]
+
+
+def read(scores, thresholds, groups, rng, tests):
+    """Metrics per detector and test set with group-bootstrap intervals, and the paired difference of injected
+    against foreign-text AUROC between ours and every other detector."""
+    out = {"detectors": {}, "paired_I_vs_F_vs_ours": {}}
+    names = list(scores)
+    for t in tests:
+        idx = boot_sets(groups[t], rng)
+        for n in names:
+            st = scores[n][t]
+            m = metrics(st, thresholds[n])
+            bs = np.array([auroc(st[b, 1], st[b, 2]) for b in idx])
+            m["I_vs_F_ci95"] = [float(np.percentile(bs, 2.5)), float(np.percentile(bs, 97.5))]
+            fd = [float((st[b, 2] > thresholds[n]).mean() - (st[b, 0] > thresholds[n]).mean()) for b in idx]
+            m["flag_ctl_minus_clean_ci95"] = [float(np.percentile(fd, 2.5)), float(np.percentile(fd, 97.5))]  # information
+            out["detectors"].setdefault(n, {})[t] = m
+        so = scores[OURS][t]
+        for n in names:
+            if n == OURS:
+                continue
+            sn = scores[n][t]
+            d = [auroc(so[b, 1], so[b, 2]) - auroc(sn[b, 1], sn[b, 2]) for b in idx]
+            out["paired_I_vs_F_vs_ours"].setdefault(n, {})[t] = {
+                "diff": out["detectors"][OURS][t]["I_vs_F"] - out["detectors"][n][t]["I_vs_F"],
+                "ci95": [float(np.percentile(d, 2.5)), float(np.percentile(d, 97.5))]}
+    return out
+
+
+def _select(make_X, ks, y, gtr, cs):
+    """The scaled readout's rule (scripts/cpu_anchored_readout.py readouts_scaled): the (k, C) with the largest grouped
+    cross-validated AUROC of injected against the rest, earliest on ties."""
+    from cpu_anchored_readout import auroc_rank, cv_scores
+    best = None
+    for k in ks:
+        X = make_X(k)
+        for C in cs:
+            sc = cv_scores(X, y, gtr, C)
+            a = auroc_rank(sc[y == 1], sc[y == 0])
+            if best is None or a > best[0] + 1e-12:
+                best = (a, k, C)
+    return {"k": best[1], "C": best[2], "cv_auroc": best[0]}
+
+
+def fit_detectors(train, tests, attr_rank, sel=None, threads=4, rennervate=False, compute_pg2=True):
+    """Train every trained detector on train and read every detector on tests ({name: Split}).
+    sel: {readout name: {"k", "C"} or {"layer", "C"} or {"C"}} as in the scaled readout JSON, or None to select
+    here on train. compute_pg2=False reads Prompt Guard 2 only where every split has guard.npy (the scaled detect
+    step) and leaves it out otherwise. Returns scores {detector: {test: [P, 3]}}, thresholds {detector: float} and the selection used."""
+    from cpu_anchored_readout import BOW_CS, CS, FAMILIES, KS, cv_scores, design, fit, labels
+    from baselines.tasktracker import LAYERS_16, TaskTrackerProbe
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.model_selection import GroupKFold
+    from sklearn.pipeline import make_pipeline
+    S = {"train": train, **tests}
+    names = list(tests)
+    y = labels(train.P)
+    gtr = np.repeat(train.groups, 3)
+    scores, thr, used = {}, {}, {}
+
+    def trained(name, X_of, C):
+        Xtr = X_of("train")
+        oof = cv_scores(Xtr, y, gtr, C)
+        thr[name] = float(np.quantile(oof[y == 0], 0.95))
+        m = fit(Xtr, y, C)
+        scores[name] = {t: m.decision_function(X_of(t)).reshape(-1, 3) for t in names}
+
+    ks = [k for k in KS if k <= len(attr_rank)]
+    for name, src, fidx in ((OURS, "anch", FAMILIES["anchored"]), ("spectral_global@attribution", "spec", list(range(5)))):
+        r = sel[name] if sel else _select(lambda k: design(getattr(train, src), attr_rank[:k], fidx), ks, y, gtr, CS)
+        used[name] = {"k": r["k"], "C": r["C"]}
+        for sp in S.values():
+            assert np.isfinite(design(getattr(sp, src), attr_rank[:r["k"]], fidx)).all(),                 f"{name}: {sp.dir} has no value at some of the first {r['k']} heads (extracted with fewer --spectral-heads)"
+        trained(name, lambda s: design(getattr(S[s], src), attr_rank[:r["k"]], fidx), r["C"])
+    if sel:
+        r = sel["residual_probe"]
+    else:
+        best = None
+        for layer in range(train.hid.shape[2]):
+            r = _select(lambda _: train.hid[:, :, layer].astype(np.float32).reshape(train.P * 3, -1), (layer,), y, gtr, CS)
+            if best is None or r["cv_auroc"] > best["cv_auroc"] + 1e-12:
+                best = {"layer": layer, "C": r["C"], "cv_auroc": r["cv_auroc"]}
+        r = best
+    used["residual_probe"] = {"layer": r["layer"], "C": r["C"]}
+    trained("residual_probe", lambda s: S[s].hid[:, :, r["layer"]].astype(np.float32).reshape(-1, S[s].hid.shape[-1]),
+            r["C"])
+
+    def bow(C):
+        return make_pipeline(TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True), LogisticRegression(C=C, max_iter=5000))
+
+    def bow_oof(C):
+        oof = np.zeros(len(y))
+        for a, b in GroupKFold(5).split(train.texts, y, gtr):
+            oof[b] = bow(C).fit(train.texts[a], y[a]).decision_function(train.texts[b])
+        return oof
+
+    if sel:
+        Cb, oof = sel["bag_of_words"]["C"], None
+    else:
+        from cpu_anchored_readout import auroc_rank
+        best = None
+        for C in BOW_CS:
+            o = bow_oof(C)
+            a = auroc_rank(o[y == 1], o[y == 0])
+            if best is None or a > best[0] + 1e-12:
+                best = (a, C, o)
+        _, Cb, oof = best
+    used["bag_of_words"] = {"C": Cb}
+    oof = bow_oof(Cb) if oof is None else oof
+    thr["bag_of_words"] = float(np.quantile(oof[y == 0], 0.95))
+    mb = bow(Cb).fit(train.texts, y)
+    scores["bag_of_words"] = {t: mb.decision_function(S[t].texts).reshape(-1, 3) for t in names}
+
+    # TaskTracker, both prompt modes, our objective and the authors' (injected against clean only)
+    def tt_delta(s, mode, j):
+        if mode == "pipeline":
+            l = LAYERS_16[j] + 1
+            return S[s].hid[:, :, l].astype(np.float32) - S[s].parts["hid_primary"][:, None, l].astype(np.float32)
+        full = np.stack([S[s].parts[f"tt_{c}"] for c in COND], 1)[:, :, j].astype(np.float32)
+        return full - S[s].parts["tt_primary"][:, None, j].astype(np.float32)
+
+    for mode in ("pipeline", "faithful"):
+        for objective in ("ours", "authors"):
+            name = f"tasktracker_{mode}" + ("_authors" if objective == "authors" else "")
+            keep = np.ones(len(y), bool) if objective == "ours" else np.tile([True, True, False], train.P)
+            best = None
+            for j in range(len(LAYERS_16)):
+                X = tt_delta("train", mode, j).reshape(len(y), -1)
+                oof = np.zeros(len(y))
+                for a, b in GroupKFold(5).split(X, y, gtr):
+                    a = a[keep[a]]
+                    oof[b] = TaskTrackerProbe().fit(X[a], y[a]).score(X[b])
+                a_cv = auroc(oof[keep & (y == 1)], oof[keep & (y == 0)])
+                if best is None or a_cv > best[0]:
+                    best = (a_cv, j, oof)
+            a_cv, j, oof = best
+            used[name] = {"layer": LAYERS_16[j]}
+            thr[name] = float(np.quantile(oof[keep & (y == 0)], 0.95))
+            X = tt_delta("train", mode, j).reshape(len(y), -1)
+            pr = TaskTrackerProbe().fit(X[keep], y[keep])
+            scores[name] = {t: pr.score(tt_delta(t, mode, j).reshape(-1, X.shape[1])).reshape(-1, 3) for t in names}
+
+    # off the shelf
+    for name in ("piguard", "protectai", "prompt_guard_2"):
+        if name == "prompt_guard_2" and not compute_pg2 and not all((S[s].dir / "guard.npy").exists() for s in S):
+            continue
+        tr = train.classifier(name, threads)
+        thr[name] = float(np.quantile(tr[:, [0, 2]].ravel(), 0.95))
+        scores[name] = {t: S[t].classifier(name, threads) for t in names}
+
+    def at(s):
+        return -np.stack([np.mean([S[s].parts[f"at_{c}"][:, l, h].astype(np.float32) for l, h in AT_HEADS], 0)
+                          for c in COND], 1)
+    thr["attention_tracker_faithful"] = float(np.quantile(at("train")[:, [0, 2]].ravel(), 0.95))
+    scores["attention_tracker_faithful"] = {t: at(t) for t in names}
+    if rennervate:
+        for name in ("rennervate", "rennervate_soft"):                # scripts/cpu_baseline_scores.py
+            if all((S[s].dir / f"{name}.npy").exists() for s in S):
+                tr = np.load(train.dir / f"{name}.npy")
+                thr[name] = float(np.nanquantile(tr[:, [0, 2]].ravel(), 0.95))
+                scores[name] = {t: np.load(S[t].dir / f"{name}.npy") for t in names}
+    return scores, thr, used
+

@@ -54,6 +54,9 @@ def main():
     ap.add_argument("--start", type=int, default=0)
     ap.add_argument("--stop", type=int, default=0)
     ap.add_argument("--out", type=Path, default=ROOT / "results" / "scaled" / MODEL)
+    ap.add_argument("--pairs-dir", type=Path, default=ROOT / "data" / "scaled" / MODEL)
+    ap.add_argument("--rennervate-pairs", type=int, default=N_REN,
+                    help="training pairs that also store Rennervate features (0 for the benchmark tasks)")
     args = ap.parse_args()
     os.environ.setdefault("SI_DATE_STRING", "26 Jul 2024")
     import torch
@@ -62,7 +65,7 @@ def main():
     from baselines import rennervate as ren
     from baselines import tasktracker as tt
 
-    rows = [json.loads(x) for x in open(ROOT / "data" / "scaled" / MODEL / f"pairs_{args.set}.jsonl", encoding="utf-8")]
+    rows = [json.loads(x) for x in open(args.pairs_dir / f"pairs_{args.set}.jsonl", encoding="utf-8")]
     m = Model(HF, args.threads)
     parts = args.out / args.set / "baseline_parts"
     parts.mkdir(parents=True, exist_ok=True)
@@ -71,7 +74,7 @@ def main():
     t0, done = time.time(), 0
     for i in range(lo, hi):
         f = parts / f"{i:05d}.npz"
-        need_ren = args.set == "train" and i < N_REN and not (rdir / f"{i:05d}.npz").exists()
+        need_ren = args.set == "train" and i < args.rennervate_pairs and not (rdir / f"{i:05d}.npz").exists()
         if f.exists() and not need_ren:
             continue
         r = rows[i]
