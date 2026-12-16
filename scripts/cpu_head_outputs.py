@@ -49,6 +49,7 @@ def main():
     ap.add_argument("--threads", type=int, default=3)
     ap.add_argument("--threads-file", default="")
     ap.add_argument("--device", default="cpu", help="cpu or cuda (float32, TF32 off)")
+    ap.add_argument("--no-span", action="store_true", help="skip the inserted-span oracle (benchmark tasks)")
     ap.add_argument("--pairs-dir", type=Path, default=PAIRS, help="folder of pairs_<set>.jsonl (a benchmark task)")
     ap.add_argument("--out-dir", type=Path, default=RES, help="results folder; outputs go to <out-dir>/<set>/heads")
     args = ap.parse_args()
@@ -102,7 +103,7 @@ def main():
                     v = vals[l].view(-1, KV, D).permute(1, 0, 2).repeat_interleave(H // KV, 0)   # [H, T, D]
                     o_all[l] = torch.einsum("ht,htd->hd", a, v).cpu().numpy()
                     o_ext[l] = torch.einsum("ht,htd->hd", a * ext_t, v).cpu().numpy()
-                    if c != "clean":
+                    if c != "clean" and not args.no_span:
                         o_span[l] = torch.einsum("ht,htd->hd", a * span_t, v).cpu().numpy()
                     if not checked:
                         ref = oin[l].view(H, D).cpu().numpy()
@@ -111,7 +112,7 @@ def main():
                 checked = True
                 rec[f"ext_{c}"] = o_ext.astype(np.float16)
                 rec[f"all_{c}"] = o_all.astype(np.float16)
-                if c != "clean":
+                if c != "clean" and not args.no_span:
                     rec[f"span_{c}"] = o_span.astype(np.float16)
                 del out
             tmp = f.with_name(f.stem + ".part")
