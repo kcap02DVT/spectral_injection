@@ -1,0 +1,49 @@
+\section{What the attention graph sees}\label{sec:theory}
+
+Spectral detectors read injection as a change of the attention graph, and this section derives which change that can be. Proofs are in Appendix~\ref{app:proofs}, and the selection bound used in Section~\ref{sec:detect} is in Appendix~\ref{app:selection}.
+
+\begin{figure*}[t]
+\centering
+\includegraphics{fig2_theory.pdf}
+\caption{What $\lambda_2$ reads. (a) $\lambda_2$ of a synthetic causal graph whose rows put a share $\sigma$ on the first token and the rest on a local band (blue), of uniform causal attention (dashed), and the range of $\lambda_2$ over heads of Llama-3.2-1B-Instruct on benign prompts (grey band from the 1st to the 99th percentile, line at the median). (b) Lower bound $(1-\kappa)/(1+\kappa)$ on the conductance of the inserted span over (pair, head) cells of test pairs, injected (orange) and foreign text (grey), with conductance below 0.1 shaded. (c, d) Per head, the change of $\lambda_2$ from control to injected prompt against the change of cohesion and of salience, means over test pairs (grey), with means in eight equal-count bins (orange).}
+\label{fig:theory}
+\end{figure*}
+
+\paragraph{The graph.} Fix a head with attention $A \in \RR^{n\times n}$, row stochastic and causal, token $0$ the first token. The graph of Section~\ref{sec:setup} has weights $W_{ij} = (A_{ij} + A_{ji})/2$ for $i \neq j$ and degrees $d_i = \tfrac12(1 + c_i) - a_i$, where $c_i = \sum_j A_{ji}$ is the attention token $i$ receives and $a_i = A_{ii}$. A set $T$ of tokens has volume $\vol T = \sum_{i \in T} d_i$, cut $w(T, \bar T) = \sum_{i\in T, j \notin T} W_{ij}$ and conductance $\phi(T) = w(T,\bar T)/\min(\vol T, \vol \bar T)$. The graph's conductance $\phi_G$ is the smallest $\phi(T)$, and Cheeger's inequality gives $\phi_G^2/2 \le \lambda_2 \le 2\phi_G$ \citep{chung1997spectral}.
+
+\subsection{The injected span is never a cut}
+
+Let $S$ be a span of $k$ tokens followed by $m$ tokens, with cohesion $\kappa$ and salience $s$ as in Equation~\ref{eq:measures} (here averaged over all $k$ rows of the span) and mean self-attention $\bar a$ over the span.
+
+\begin{proposition}[Span conductance]\label{prop:span}
+If $\vol S \le \vol \bar S$, then
+\begin{equation}
+\phi(S) = \frac{k(1-\kappa) + m s}{k(1 + \kappa - 2\bar a) + m s}. \label{eq:phi}
+\end{equation}
+If $\kappa \ge \bar a$, then $\phi(S) \ge (1-\kappa)/(1+\kappa)$, $\phi(S)$ decreases in $\kappa$ and increases in $s$.
+\end{proposition}
+
+\begin{corollary}\label{cor:cut}
+A span with $\phi(S) \le \varepsilon < 1$ has cohesion $\kappa \ge (1-\varepsilon)/(1+\varepsilon)$.
+\end{corollary}
+
+Proposition~\ref{prop:span} writes the span's conductance exactly in the three measures, and its content is the bound. A span that separates from the graph, with conductance $0.1$, must keep at least $0.82$ of its attention inside itself. Measured cohesion has a median of \CohMed and exceeds $0.9$ in \CohHigh of (pair, head) cells. The bound has a median of \PhiInj for injected spans and \PhiCtl for control spans, and it falls below $0.1$ in \BoundLowShare of (pair, head) cells of test pairs, at \BoundLowHeads of the \NHeadsAll heads (Figure~\ref{fig:theory}b). \citet{capochichi2026spectral} derive a collapse of $\lambda_2$ under injection. Corollary~\ref{cor:cut} shows that the span itself is almost never the cut, so the drop has another source.
+
+
+\subsection{The sink holds the graph together}
+
+A sink keeps every set of tokens linked to the rest of the graph, and Proposition~\ref{prop:sink} in Appendix~\ref{app:proofs} turns a share $\sigma$ of every row on the first token into a floor under $\lambda_2$. On a synthetic causal graph that splits each row between the first token and an exponential band of decay length four over the previous tokens, $\lambda_2$ rises from \SynLamZero with no sink to \SynLamNine at $\sigma = 0.9$ (Figure~\ref{fig:theory}a). Heads of Llama-3.2-1B-Instruct have $\lambda_2$ between \LamLo and \LamHi on benign prompts, and uniform causal attention has $\lambda_2 = \UnifLam$, so the level of $\lambda_2$ does not say whether a sink or a broad background holds a head's graph together. Its response to injection can.
+
+\subsection{A sign test between a cut and a drain}
+
+Two accounts explain a drop of $\lambda_2$ under injection. In the cut account, the span pulls away from the graph and its conductance sets $\lambda_2$ through the upper Cheeger bound. By Proposition~\ref{prop:span} that conductance falls with cohesion and rises with salience, since attention from later tokens ties the span back in, so $\lambda_2$ should move the same way. In the drain account, the span draws attention away from a broad source that holds the graph together, the sink or a diffuse background. Any attention the span gains, from its own rows or from later rows, then lowers $\lambda_2$.
+
+\begin{observation}[Synthetic graphs]\label{obs:synthetic}
+On the synthetic graph with $n = 300$ and a span of 23 tokens at positions 120 to 142, moving $0.05$ of each row's attention onto the span lowers $\lambda_2$ by \SynSinkLo to \SynSinkHi when the attention comes from the sink, for cohesion and for salience alike. When it comes from the local band, cohesion changes $\lambda_2$ by less than \SynBandCoh, and for a sink share of at most $0.3$ salience raises it by up to \SynBandSal, as the cut account predicts. On uniform causal attention, salience drawn from the rest of each row changes $\lambda_2$ by \UnifSal and cohesion by \UnifCoh.
+\end{observation}
+
+\begin{prediction}\label{pred:sign}
+Across heads, regress the change of $\lambda_2$ from control to injected prompt on the changes of cohesion and salience. The cut account predicts a positive coefficient for salience, and the drain account a negative one. Both predict a negative coefficient for cohesion.
+\end{prediction}
+
+The test reads the change from control to injected prompt, the part of the $\lambda_2$ shift specific to the instruction. The drain account holds on both splits. With both regressors standardised over the \NHeadsAll heads, the salience coefficient is \CoefSalTest \CoefSalTestCI on test pairs and \CoefSalTrain \CoefSalTrainCI on training pairs (95\% intervals from resampling pairs). The cohesion coefficient is \CoefCohTest \CoefCohTestCI and \CoefCohTrain \CoefCohTrainCI. Figure~\ref{fig:theory}c and d show the same signs without the regression. The test separates a cut from a drain. The sink and a diffuse background give the same sign (Observation~\ref{obs:synthetic}), and the first token's share of each head's attention, read on the same prompts, separates them. Registered prediction: across heads, the change of that share from control to injected prompt correlates with the change of $\lambda_2$ above $0.5$. \gpu{correlation of the sink-share change with the $\lambda_2$ change, per model.} The readout capture of Section~\ref{sec:phenomenon} goes with the same change, weakly: across heads, the change of $\lambda_2$ correlates with the capture at \CorrLamReadTest on test pairs and \CorrLamReadTrain on training pairs. A spectral detector of injection therefore reads how much attention the inserted span takes from the rest of the graph, and any inserted text takes some (Section~\ref{sec:detect}).

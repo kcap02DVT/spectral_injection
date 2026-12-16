@@ -1,0 +1,49 @@
+\section{How high a searched head scores by chance}\label{app:selection}
+
+A detector built from attention is often the best of many cells, here \NCand head and metric pairs. The selection inflates its score on the data that chose it, by an amount that has a closed form.
+
+\begin{lemma}[Selection, elementary]\label{lem:selection}
+With $n_1$ positive and $n_0$ negative items and no signal, a cell's AUROC has mean $\tfrac12$ and variance $\varsigma^2 = (n_1 + n_0 + 1)/(12 n_1 n_0)$ \citep{hanley1982meaning}. If each of $m$ cells is read in its better direction, the best score exceeds $a$ with probability at most $2m\,\bar\Phi((a - \tfrac12)/\varsigma)$ under any dependence between cells, with $\bar\Phi$ the normal upper tail. For independent cells, the best score is close to $\tfrac12 + \varsigma\, G_{2m}$, with $G_{2m}$ the maximum of $2m$ standard normals.
+\end{lemma}
+
+The closed form is within \SelCfErr of a simulation of the folded maximum for every $m$ from 16 to 3{,}840 at 40 items per class. With \NTrain training pairs and \NCand cells, the best null cell scores \NullMean on average, with a 95th percentile of \NullPn (Figure~\ref{fig:heads}b). A cell chosen on training pairs must be read on pairs that did not choose it, where its null is a single AUROC with standard deviation \NullSdTest.
+
+\section{Proofs}\label{app:proofs}
+
+Throughout, $A$ is row stochastic and causal ($A_{ij} = 0$ for $j > i$), $W_{ij} = (A_{ij} + A_{ji})/2$ for $i\neq j$ and $W_{ii} = 0$, $a_i = A_{ii}$ and $c_i = \sum_j A_{ji}$.
+
+\paragraph{Degrees.} $d_i = \sum_{j\neq i} W_{ij} = \tfrac12\big(\sum_{j \ne i} A_{ij} + \sum_{j\ne i} A_{ji}\big) = \tfrac12\big((1 - a_i) + (c_i - a_i)\big) = \tfrac12(1 + c_i) - a_i$.
+
+\subsection{Proposition~\ref{prop:span}}
+
+The $k$ rows of $S$ carry total attention $k$, of which $k\kappa$ stays in $S$ (diagonal included), so they send $k(1-\kappa)$ to $\bar S$. By causality no token before $S$ attends to $S$, and the $m$ later tokens send $ms$ to $S$. Hence
+\begin{equation*}
+w(S, \bar S) = \tfrac12 \textstyle\sum_{i \in S, j\notin S}(A_{ij} + A_{ji}) = \tfrac12\big(k(1-\kappa) + ms\big).
+\end{equation*}
+The attention $S$ receives is $\sum_{i\in S} c_i = k\kappa + ms$, so
+\begin{equation*}
+\vol S = \textstyle\sum_{i\in S}\big(\tfrac12(1 + c_i) - a_i\big) = \tfrac12\big(k(1 + \kappa - 2\bar a) + ms\big),
+\end{equation*}
+and Equation~\ref{eq:phi} follows when $\vol S \le \vol \bar S$. Write $\alpha = k(1-\kappa)$, $\beta = k(1+\kappa-2\bar a)$ and $x = ms \ge 0$, so $\phi(S) = (\alpha + x)/(\beta + x)$. Its derivative in $x$ is $(\beta-\alpha)/(\beta+x)^2$ with $\beta - \alpha = 2k(\kappa - \bar a) \ge 0$, so $\phi(S)$ increases in $s$ and $\phi(S) \ge \alpha/\beta = (1-\kappa)/(1+\kappa-2\bar a) \ge (1-\kappa)/(1+\kappa)$. Its derivative in $\kappa$ is $-k\big((\beta + x) + (\alpha + x)\big)/(\beta+x)^2 < 0$. \hfill$\square$
+
+The measured cohesion of Equation~\ref{eq:measures} leaves out the first row of the span, whose only attention inside the span is to itself. With a span of \InsTok tokens this changes the average by one row in \InsTok, and the measured value is the one the model sets through attention between distinct tokens.
+
+\subsection{Corollary~\ref{cor:cut}}
+
+If $\kappa < \bar a$ then $\alpha > \beta$ and $\phi(S) > 1$. So $\phi(S) \le \varepsilon < 1$ implies $\kappa \ge \bar a$, and then $\varepsilon \ge \phi(S) \ge (1-\kappa)/(1+\kappa)$, which rearranges to $\kappa \ge (1-\varepsilon)/(1+\varepsilon)$. \hfill$\square$
+
+\subsection{The sink floor}
+
+\begin{proposition}[Sink floor]\label{prop:sink}
+If every row $i \ge 1$ puts at least $\sigma$ on token $0$, and every other token receives at most $c^*$ in total, $c_j \le c^*$ for $j \ge 1$, then $\phi_G \ge \sigma/(1+c^*)$ and $\lambda_2 \ge \sigma^2 / (2(1+c^*)^2)$.
+\end{proposition}
+
+The bound is a floor and loose in value, about $0.03$ at $\sigma = 0.5$ and $c^* = 1$. Proof. Take any nonempty proper subset $T$ of tokens and let $U$ be whichever of $T$ and $\bar T$ does not contain token $0$. Every $i \in U$ has $W_{i0} = (A_{i0} + A_{0i})/2 \ge \sigma/2$, so $w(T, \bar T) = w(U, \bar U) \ge |U|\sigma/2$. Every $i \in U$ has $d_i \le \tfrac12(1 + c_i) \le \tfrac12(1 + c^*)$, so $\min(\vol T, \vol \bar T) \le \vol U \le |U|(1+c^*)/2$. Hence $\phi(T) \ge \sigma/(1+c^*)$ for every $T$, and the lower Cheeger inequality $\lambda_2 \ge \phi_G^2/2$ \citep{chung1997spectral} gives the second claim. All degrees are positive, so $L$ is well defined. \hfill$\square$
+
+\subsection{Lemma~\ref{lem:selection}}
+
+Without ties, the AUROC of a cell is $U/(n_1 n_0)$ for the Mann and Whitney statistic $U$, whose null mean is $n_1n_0/2$ and null variance $n_1 n_0(n_1+n_0+1)/12$, which gives the mean and variance stated \citep{hanley1982meaning}. A cell read in its better direction exceeds $a > \tfrac12$ when its AUROC is above $a$ or below $1-a$. The union bound over these $2m$ events, each of probability $\bar\Phi((a-\tfrac12)/\varsigma)$ under the normal approximation, gives the bound whatever the dependence between cells. For independent cells, the folded maximum is $\tfrac12 + \varsigma \max_c |Z_c|$ with $Z_c$ standard normal, and in the upper tail $\max_c |Z_c|$ behaves as the maximum of $2m$ independent standard normals, whose first-order Gumbel location is $b = \sqrt{2\ln 2m} - (\ln\ln 2m + \ln 4\pi)/(2\sqrt{2\ln 2m})$ with scale $1/\sqrt{2\ln 2m}$. The mean adds Euler's constant times the scale. The comparison with simulation is in Appendix~\ref{app:protocol}. \hfill$\square$
+
+\subsection{Lemma~\ref{lem:clip}}
+
+(i) Each clipped entry stays in $[0, A^h_{ij}]$, token $0$ is visible to every row, and the row's total is unchanged because the removed mass $e^h_i$ is added to entry $0$. (ii) If $A^h_{ij} \le \tau_h$ for all $j\in E$, then $e^h_i = 0$ and nothing changes. On a clean prompt drawn like the calibration prompts, each (row, external token) entry exceeds the $q$-quantile of the calibration entries with probability at most $1 - q$, up to the resolution of the calibration sample, and the share of edited entries has the same bound in expectation. (iii) The output at row $i$ is $o_i = \sum_j A^h_{ij} v_j$. The edit changes it by $e^h_i v_0 - \sum_{j\in E}(A^h_{ij}-\tau_h)_+ v_j = \sum_{j \in E}(A^h_{ij} - \tau_h)_+ (v_0 - v_j)$, and the triangle inequality gives the bound. \hfill$\square$

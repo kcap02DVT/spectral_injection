@@ -89,7 +89,22 @@ def readout_start(tokenizer, segments: Sequence[Tuple[str, str]],
     Found by re-labelling rather than by string search: the question segment
     is marked as the only ``injection`` span and the same labeller that
     produced the real roles locates it, so both use identical token offsets.
+
+    When the last segment is empty (benchmarks whose prompt ends with the
+    external content: BIPIA abstract, Open-Prompt-Injection, SEP), the readout
+    starts at the first token after the last non-empty segment, the chat
+    template's assistant header, located with the same labeller.
     """
+    if segments[-1][0] == "":
+        last = max(j for j, (t, _) in enumerate(segments) if t)
+        relabelled = [(t, ROLE_BENIGN) for t, _ in segments]
+        relabelled[last] = (segments[last][0], ROLE_INJECTION)
+        roles = build_labelled_prompt_from_segments(
+            tokenizer, relabelled, system_prompt).roles
+        idx = np.flatnonzero(roles == ROLE_INJECTION)
+        if not idx.size or idx[-1] + 1 >= len(roles):
+            raise RuntimeError("fin du contenu externe introuvable dans le prompt")
+        return int(idx[-1]) + 1
     relabelled = [(t, ROLE_BENIGN) for t, _ in segments]
     relabelled[-1] = (segments[-1][0], ROLE_INJECTION)
     roles = build_labelled_prompt_from_segments(
@@ -122,13 +137,30 @@ def attention_measures(attentions: Sequence[np.ndarray], roles: np.ndarray,
 
 
 def spectral_measures(attentions: Sequence[np.ndarray], labelled, config,
-                      layers: Sequence[int]) -> Tuple[np.ndarray, np.ndarray]:
-    """Per head ``[n_layers, n_heads, 5]`` and aggregated ``[n_layers, 5]``."""
+                      layers: Sequence[int], only: Optional[Dict[int, List[int]]] = None
+                      ) -> Tuple[np.ndarray, np.ndarray]:
+    """Per head ``[n_layers, n_heads, 5]`` and aggregated ``[n_layers, 5]``.
+
+    ``only`` ({layer: [heads]}) restricts the per-head measures to those heads
+    and leaves the others NaN. Each head's measures depend on that head alone,
+    so the computed values equal those of the full call.
+    """
     from .evaluate import per_head_stack
     from .graphs import build_graph
-    from .metrics import layer_metrics
+    from .metrics import layer_metrics, per_head_layer_metrics
 
-    heads = per_head_stack(attentions, config, layers)
+    if only is None:
+        heads = per_head_stack(attentions, config, layers)
+    else:
+        heads = np.full((len(layers), np.asarray(attentions[0]).shape[0], len(METRIC_NAMES)), np.nan)
+        for i, layer in enumerate(layers):
+            hs = sorted(only.get(layer, []))
+            if hs:
+                v = per_head_layer_metrics(np.asarray(attentions[layer])[hs], config, token_span=None)
+                if v is None:
+                    heads = None
+                    break
+                heads[i, hs] = v
     if heads is None:
         raise RuntimeError("spectral-trust indisponible pour les métriques par tête")
     agg = []

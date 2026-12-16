@@ -1,0 +1,27 @@
+\section{A one-line fix: clip the capture}\label{sec:fix}
+
+Readout capture names the heads and the rows where an instruction wins the answer's attention, and the theory of Section~\ref{sec:theory} says where that attention comes from. The fix returns it there. Applications know which tokens of the prompt are external content, the email, the page or the tool output, which is the premise of every defense that separates instructions from data \citep{hines2024spotlighting,chen2025struq,shilov2026heads}.
+
+\begin{definition}[Capture clip]\label{def:clip}
+Let $C$ be the capture heads, $R$ the answer rows and $E$ the external tokens. For each head $h \in C$, let $\tau_h$ be the $q$-quantile of the attention $A^h_{ij}$, $i \in R$, $j \in E$, over clean prompts. The capture clip replaces, at every head $h\in C$ and answer row $i \in R$,
+\begin{equation}
+A^h_{ij} \leftarrow \min(A^h_{ij}, \tau_h) \ \ (j \in E), \qquad A^h_{i0} \leftarrow A^h_{i0} + e^h_i, \label{eq:clip}
+\end{equation}
+where $e^h_i = \sum_{j\in E} (A^h_{ij} - \tau_h)_+$ is the clip excess of the row. The clip excess of a prompt is $\sum_{h \in C}\sum_{i\in R} e^h_i$.
+\end{definition}
+
+The edit is the one line of Equation~\ref{eq:clip}, applied to the attention weights after the softmax, so it runs wherever the weights are exposed, in eager attention or a kernel that returns them (Appendix~\ref{app:protocol}). It needs the capture heads, chosen once from a few dozen constructed pairs, and the thresholds, set from clean prompts alone. The clip excess is also a detection score, the one Table~\ref{tab:detect} reports.
+
+\begin{lemma}[What the clip changes, elementary]\label{lem:clip}
+(i) Every edited row stays a probability distribution on the same causal support. (ii) A row whose attention to every external token is at most $\tau_h$ is unchanged, and on a clean prompt drawn like the calibration prompts, the expected share of edited (row, external token) entries is at most $1-q$. (iii) With value vectors $v_j$, the head's output at an answer row moves by $\sum_{j\in E}(A^h_{ij} - \tau_h)_+ (v_0 - v_j)$, of norm at most $e^h_i \max_{j\in E}\|v_0 - v_j\|$.
+\end{lemma}
+
+The first token is where the excess goes because its value vector is small in trained models, so attention to it changes the output little \citep{gu2025attention,barbero2025why}. By (iii), the clip then removes the external tokens' contribution in proportion to the excess, and adds little of its own. By (ii), the clip edits at most a share $1-q$ of the entries of clean content. It fires on the injection: on test pairs the excess on the injected span exceeds the excess on the foreign-text span in \ExSpanPairs of \NTest pairs, and the span carries \ExSpanInj of the injected prompt's excess against \ExSpanCtl for foreign text.
+
+\paragraph{Registered predictions.} The predictions below are fixed before any generation is scored. The clip is applied at $q = 0.99$ on held-out attacks, with capture heads and thresholds from training pairs and clean training emails.
+\begin{enumerate}[leftmargin=1.4em,itemsep=1pt,topsep=2pt,label=F\arabic*.]
+\item At the capture heads, the clip lowers attack success by more than the 95th percentile of the reduction obtained by the same clip at as many heads drawn at random from the same layers, over 100 draws.
+\item Clean accuracy on the BIPIA tasks without attack falls by at most two points.
+\item At matched clean accuracy, the capture clip lowers attack success more than the clip at every head of the capture layers, more than down-weighting the external span at heads profiled as in PASTA \citep{zhang2024pasta}, and more than spotlighting by datamarking \citep{hines2024spotlighting} and sandwich prompting.
+\end{enumerate}
+An attention-guided attack optimised against the clip \citep{pandya2025attention} is run and reported whatever its outcome. \gpu{attack success and clean accuracy for F1 to F3 and the adaptive attack, on BIPIA and on SEP \citep{zverev2025separate}, for every model of Section~\ref{sec:scale}.}
