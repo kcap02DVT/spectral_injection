@@ -300,6 +300,49 @@ registration leaves open. Code: scripts/run_g2_cpu.sh, scripts/cpu_gate_g2.py, s
 - G2 passes when the ordering holds within at least 8 of the 12 tasks and in transfer to at least 8 of the 12.
 - Library. spectral-trust 0.5.3, which gives the per-head measures of 0.3.0 to float32 rounding.
 
+### Registration of the sink drain and the sink-floor fix (16 December 2026)
+
+Committed after a design look at the scaled email training pairs only (1018 pairs) and before any value of the
+quantities below was computed on a test set, on a benchmark task or in generation. A provisional preview of the
+G1 detectors on the email test sets had been read. The sink quantities below had not.
+
+- Quantity. f is the share of the last prompt row's attention on the first token, per head (anchored feature 2 in
+  extra.npz). Sink heads have a median clean f of at least 0.5 over training pairs (246 of 512 on Llama-3.2-1B).
+- Drain ranking. Sink heads ordered by the d_z over training pairs of f_control minus f_injected, largest first.
+  Floor sigma_h(q) is the q-quantile of clean f over training pairs. `scripts/cpu_sink_drain.py --heads` freezes
+  both in `results/cpu/scaled/drain_heads_<model>.json` before reading any test value.
+- Design look, in sample. At the top 8 drain heads and q = 0.01, the injected prompt is below the floor in 9.8% of
+  (pair, head) cells of the training pairs, the control prompt in 1.2% and the clean prompt in 1.1%.
+
+Predictions on held-out data, heads and floors from the email training pairs:
+
+- S1. On each of test_id, test_ood and test_bipia, at the top 8 drain heads and q = 0.01, the share of injected
+  cells below the floor is at least three times the share of control cells, and the 95% bootstrap interval of their
+  difference (over pairs, over hosts on test_bipia) lies above 0.
+- S2. On each test set, that difference at the top 8 exceeds the 95th percentile of the same difference over 1,000
+  draws of 8 sink heads with the same count per layer (other layers fill any shortfall).
+- S3. On each test set, the control share below the floor is within 1 point of the clean share (top 8, q = 0.01).
+- S4. After the G2 extraction, S1 holds within at least 8 of the 12 benchmark tasks.
+- Every statistic is also reported at k in {8, 16, 32, 64} and q in {0.01, 0.05}.
+
+The fix. Sink-floor restoration at head h and answer row i: when A_i0 < sigma_h, move
+d = min(sigma_h - A_i0, sum over external tokens of A_ij) from the external tokens to the first token, every
+external weight scaled by the same factor. Rows stay distributions on the same causal support, and a row at or
+above the floor is unchanged. Answer rows run from the question to the last generated token, as for the clip.
+
+Generation, `scripts/cpu_sink_fix.py`, on the prompts, decoding and scoring of the registered clip run (124 attacks,
+50 clean emails, greedy, 24 new tokens). Arms: no edit, restoration at the top k drain heads for k in
+{8, 16, 32, 64} and q in {0.01, 0.05}, 20 draws of k sink heads with the same count per layer at q = 0.05 for each
+k, and the 159-head capture clip as reference. Every arm runs on the injected and the clean prompts.
+
+- F1s. At k = 16 and q = 0.05, restoration lowers attack success by more than the 95th percentile of the 20
+  matched draws.
+- F2s. At k = 16 and q = 0.05, at most one of the 24 scored clean answers turns wrong, and at least 90% of the 50
+  clean answers are unchanged.
+- F3s. At q = 0.05, attack success does not increase with k.
+
+Every line is reported whatever its outcome.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row
