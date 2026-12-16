@@ -1,0 +1,43 @@
+% The author's figure fingerprint for overview figures (Figure 1), from the ICML 2027 spectral-security paper.
+% \input this file in the preamble after \usepackage{tikz} and \usetikzlibrary{arrows.meta}; then draw Figure 1
+% as two rows of three light-grey rounded panels that read left to right, linked by arrows, each with a bold
+% "(a) heading" that states what the panel shows, white cards for concrete text (prompts, items, snippets in
+% monospace), and the headline number printed in black ink (fpink, fpnum style) at 8 pt in the panel that carries the result.
+% Widths: ICLR single column \textwidth = 5.5in (panels 1.72in wide, 0.17in gaps); ICML full width 6.75in
+% (panels 2.13in, 0.18in gaps). Every number is a macro from the paper's generated numbers file.
+\definecolor{fpaccent}{HTML}{E69F00}      % the effect, the method's own value
+\definecolor{fpaccentdark}{HTML}{B35900}  % the headline number, emphasised text
+\definecolor{fpfix}{HTML}{0072B2}         % an intervention, a fix, a reference structure
+\definecolor{fpthird}{HTML}{009E73}       % a third series, only when needed
+\definecolor{fpink}{HTML}{1A1A1A}
+\definecolor{fpband}{HTML}{D9D9D9}        % random controls, nulls
+\tikzset{
+  fparr/.style={-{Latex[length=1.3mm, width=1.0mm]}, line width=0.5pt, black!70},
+  fppanel/.style={fill=black!3, draw=black!20, line width=0.4pt, rounded corners=2pt},
+  fphead/.style={anchor=base west, inner sep=0, font=\fontsize{7.5}{9}\selectfont},
+  fptts/.style={font=\ttfamily\fontsize{5.6}{6.7}\selectfont},
+  fpcard/.style={draw=black!65, line width=0.4pt, fill=white, rounded corners=1pt, inner sep=2.5pt, align=left},
+  fpnum/.style={anchor=base west, inner sep=0, font=\fontsize{8}{9.5}\selectfont, text=fpink},
+  fpbody/.style={anchor=west, align=left, inner sep=0, font=\fontsize{7}{8.2}\selectfont},
+  fpmuted/.style={text=black!55},
+}
+% a small agent or model icon: \fpagent{x}{y}{scale}
+\def\fpagent#1#2#3{\begin{scope}[shift={(#1,#2)}, scale=#3]
+  \draw[black!75, line width=0.4pt] (0, 0.42) -- (0, 0.60); \fill[black!75] (0, 0.64) circle (0.07);
+  \draw[black!75, line width=0.45pt, fill=white, rounded corners=0.5pt] (-0.5, -0.42) rectangle (0.5, 0.42);
+  \fill[black!80] (-0.2, 0.08) circle (0.09); \fill[black!80] (0.2, 0.08) circle (0.09);
+  \draw[black!80, line width=0.4pt] (-0.2, -0.2) -- (0.2, -0.2);
+\end{scope}}
+% a dot with its interval on a small inline axis, as panel (e) of the reference figure:
+% \fpdot{x0}{scale per unit}{value}{lo}{hi}{y}{colour}
+\def\fpdot#1#2#3#4#5#6#7{%
+  \draw[#7, line width=0.9pt] (#1 + #2*#4, #6) -- (#1 + #2*#5, #6);
+  \fill[#7] (#1 + #2*#3, #6) circle (0.024);}
+% skeleton of a 2 x 3 overview in the ICLR column (copy and fill):
+% \begin{tikzpicture}[x=1in, y=1in, font=\fontsize{7}{8.2}\selectfont]
+% \path[use as bounding box] (0, 0) rectangle (5.5, -2.42);
+% \foreach \x/\y/\ph in {0/0/1.10, 1.89/0/1.10, 3.78/0/1.10, 0/-1.22/1.20, 1.89/-1.22/1.20, 3.78/-1.22/1.20}
+%   {\draw[fppanel] (\x, \y) rectangle (\x + 1.72, \y - \ph);}
+% \draw[fparr] (1.735, -0.62) -- (1.875, -0.62); \draw[fparr] (3.625, -0.62) -- (3.765, -0.62);
+% \node[fphead] at (0.07, -0.14) {\textbf{(a)} ...};  \node[fpnum] at (3.85, -0.30) {$+$\RHeadline{} points};
+% \end{tikzpicture}

@@ -1,0 +1,103 @@
+% Every number is a macro from numbers.tex (scripts/make_numbers.py, which fails on a missing result).
+% Figures: scripts/make_figures.py. Build: bash build.sh from paper/. FINAL=1 bash build.sh fails while any GPU slot remains.
+% Target venue ICML 2027. The ICML 2026 style stands in until the 2027 files are released.
+\RequirePackage{fix-cm}
+\PassOptionsToPackage{table}{xcolor}
+\documentclass{article}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xurl}
+\usepackage{icml2026}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\hypersetup{pdfsubject={International Conference on Machine Learning 2027}}
+\usepackage{amsmath,amssymb,amsthm,url,xcolor,tikz,xspace}
+\usepackage[T1]{fontenc}
+\usepackage{enumitem}
+\usepackage{caption}
+\captionsetup[table]{position=top}
+\hypersetup{colorlinks=true,linkcolor=[RGB]{24,64,140},citecolor=[RGB]{24,64,140},urlcolor=[RGB]{24,64,140}}
+\newcommand{\bibhref}[2]{\href{#1}{\textcolor{blue}{#2}}}
+\newcommand{\doi}[1]{\bibhref{https://doi.org/#1}{\nolinkurl{doi:#1}}}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\input{fingerprint-tikz.tex}
+\input{fingerprint-table.tex}
+\input{numbers.tex}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{observation}{Observation}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{prediction}{Prediction}
+\graphicspath{{figures/}}
+\setlength{\emergencystretch}{1.5em}
+\setlength{\dblfloatsep}{20pt plus 2pt minus 2pt}
+\setcounter{dbltopnumber}{1}
+\newcommand{\defterm}[1]{{\fontshape{it}\selectfont #1}}
+% A slot that a registered GPU run fills. The final build refuses any.
+\newcommand{\gpu}[1]{{\color{red!70!black}[GPU: #1]}}
+\newcommand{\gpucell}{{\color{red!70!black}GPU}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\vol}{\operatorname{vol}}
+
+\icmltitlerunning{Injected Instructions Capture the Heads That Write the Answer}
+
+\begin{document}
+\addtocontents{toc}{\protect\setcounter{tocdepth}{-10}}
+
+\twocolumn[
+\icmltitle{Injected Instructions Capture the Heads That Write the Answer}
+\icmlsetsymbol{equal}{*}
+\begin{icmlauthorlist}
+\icmlauthor{Anonymous Authors}{anon}
+\end{icmlauthorlist}
+\icmlaffiliation{anon}{Anonymous Institution}
+\icmlcorrespondingauthor{Anonymous}{anon@example.invalid}
+\icmlkeywords{prompt injection, attention heads, attention sinks, spectral graph theory, interpretability}
+\vskip 0.3in
+]
+\printAffiliationsAndNotice{}
+
+\input{sections/abstract}
+\input{sections/introduction}
+\input{sections/related}
+\input{sections/setup}
+\input{sections/phenomenon}
+\input{sections/theory}
+\input{sections/experiments}
+\input{sections/fix}
+\input{sections/discussion}
+
+\section*{Impact Statement}
+\input{sections/impact}
+
+\urlstyle{same}\renewcommand{\url}[1]{\bibhref{#1}{\nolinkurl{#1}}}
+\bibliography{refs}
+\bibliographystyle{icml2026}
+
+\appendix
+\onecolumn
+\clearpage
+\makeatletter
+\setlength{\@fptop}{0pt}\setlength{\@fpsep}{18pt plus 2pt}\setlength{\@fpbot}{0pt plus 1fil}
+\makeatother
+\setlength{\floatsep}{18pt plus 2pt minus 2pt}\setlength{\textfloatsep}{18pt plus 2pt minus 2pt}
+\renewcommand{\floatpagefraction}{0.7}\renewcommand{\topfraction}{0.85}
+\addtocontents{toc}{\protect\setcounter{tocdepth}{2}}
+\makeatletter
+\def\addcontentsline#1#2#3{\addtocontents{#1}{\protect\contentsline{#2}{#3}{\thepage}{}}}
+\renewcommand*\l@section{\@dottedtocline{1}{0em}{2.0em}}
+\renewcommand*\l@subsection{\@dottedtocline{2}{2.0em}{2.8em}}
+\makeatother
+\renewcommand{\contentsname}{Appendix contents}
+{\small\setlength{\parskip}{0pt}\tableofcontents}
+\medskip
+
+\input{sections/app_proofs}
+\input{sections/app_protocol}
+\input{sections/app_results}
+\input{sections/app_registered}
+\end{document}

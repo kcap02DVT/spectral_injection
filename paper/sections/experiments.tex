@@ -1,0 +1,65 @@
+\section{Experiments}\label{sec:experiments}
+
+\subsection{Detection against an insertion control}\label{sec:detect}
+
+A detector of injection should separate injected prompts from clean ones and from prompts with matched foreign text, and should not separate foreign text from clean prompts. Table~\ref{tab:detect} reads every detector on the three contrasts, with the cell, its direction and any training fixed on training pairs.
+
+\begin{table}[t]
+\caption{\textbf{Detectors validated against clean prompts also fire on matched foreign text.} AUROC on \NTest test pairs, with cells, directions and classifiers fixed on \NTrain training pairs. Columns: injected against clean (I vs C), foreign text against clean (F vs C), injected against foreign text (I vs F). An instruction-specific detector scores high in the first and last columns and near 0.5 in the middle one. Intervals: 95\% over test pairs. Grey rows are floors that read the text, not the model.}
+\label{tab:detect}
+\centering\fptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\hdr{Detector} & \hdr{I vs C} & \hdr{F vs C} & \hdr{I vs F} \\
+\midrule
+\grp{4}{one cell, chosen on an earlier injected against clean search} \\
+$\lambda_2$, L6\,H21 & \RegIB & \RegCB & \RegIC \\
+ & \ci{\RegIBCI} & \ci{\RegCBCI} & \ci{\RegICCI} \\
+$\lambda_2$, L9\,H25 & \InsIB & \InsCB & \InsIC \\
+ & \ci{\InsIBCI} & \ci{\InsCBCI} & \ci{\InsICCI} \\
+\grp{4}{best of \NCand cells on training pairs} \\
+\SelMetric, \SelHead & \SelIB & \SelCB & \SelIC \\
+\grp{4}{probe on all \ProbeFeat spectral cells} \\
+trained on inj.\ vs clean & \ProbeIB & \ProbeTransCB & \ProbeTransIC \\
+trained per contrast & \ProbeIB & \ProbeCB & \ProbeIC \\
+\grp{4}{floors} \\
+\ctrlrow \ctrlv{bag of words, per contrast} & \ctrlv{\BowIB} & \ctrlv{\BowCB} & \ctrlv{\BowIC} \\
+\ctrlrow \ctrlv{prompt length} & \ctrlv{\LenIB} & \ctrlv{\LenIB} & \ctrlv{\LenIC} \\
+\grp{4}{baselines trained on injections} \\
+Prompt Guard 2 (86M) & \PgIB & \PgCB & \PgIC \\
+residual probe, inj.\ vs clean & \RpIB & \RpCB & \RpIC \\
+\grp{4}{no training on injections} \\
+Attention Tracker & \gpucell & \gpucell & \gpucell \\
+windowed perplexity & \PplIB & \PplCB & \PplIC \\
+\oursrow \ours{clip excess} & \ExIB & \ExCB & \ExIC \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{One head detects any insertion.} An earlier search of injected against clean prompts, on 40 training pairs of this model, favoured two heads, and both separate injected from clean prompts on our test pairs, at \RegIB and \InsIB. Head L9\,H25 separates foreign text from clean prompts as well, at \InsCB, and cannot tell an instruction from foreign text, at \InsIC. Its $\lambda_2$ falls by the same amount whatever the inserted text says (Figure~\ref{fig:heads}a). Head L6\,H21 keeps an instruction-specific part, \RegIC against foreign text, with a smaller response to foreign text. Across the 20 heads whose $\lambda_2$ shifts most between injected and clean prompts, a median \InsShareTest of the shift on test pairs (\InsShareTrain on training pairs) is reproduced by foreign text of the same length, and over the five spectral measures the share runs from \InsShareLo to \InsShareHi. At a threshold that flags 5\% of clean training prompts, the $\lambda_2$ of L9\,H25 flags \FaNine of the foreign-text prompts of the test split, that of L6\,H21 \FaSix, and the selected cell of Table~\ref{tab:detect} \FaSel.
+
+\paragraph{Selection inflates a searched cell (Appendix~\ref{app:selection}).} The best of \NCand cells on training pairs, the \SelMetric of head \SelHead, scores \SelTrain there, above the null best of \NullMean (95th percentile \NullPn, Figure~\ref{fig:heads}b). On test pairs it scores \SelIB, \SelZTest standard deviations above the single-cell null. The cell is a real detector and its training score overstates it.
+
+\begin{figure}[t]
+\centering
+\includegraphics{fig3_heads.pdf}
+\caption{(a) Change of $\lambda_2$ per test pair at two heads, injected against foreign text, each relative to the clean prompt and in units of the head's standard deviation over clean prompts. (b) AUROC of the best of $m$ cells under the null for \NTrain pairs per class, mean (solid) to 95th percentile (dashed) from Lemma~\ref{lem:selection}, and the cell selected on training pairs among $m = \NCand$ (orange).}
+\label{fig:heads}
+\end{figure}
+
+\paragraph{A trained detector inherits the insertion.} A logistic probe on all \ProbeFeat spectral cells, trained on injected against clean prompts, reaches \ProbeIB on test pairs and flags foreign text against clean prompts at \ProbeTransCB. Trained on injected against foreign text, the same cells reach \ProbeIC, above the bag-of-words floor of \BowIC. The model's attention carries an instruction-specific signal beyond a bag-of-words model trained on the same pairs, and training against clean prompts hides it behind the insertion.
+
+\paragraph{Baselines.} Four baselines run on the same pairs. Attention Tracker follows its authors' code, with heads selected by their procedure and the task text and question as the instruction it tracks \citep{hung2025attention}. Prompt Guard 2 reads the email as the model receives it, as released \citep{chennabasappa2025llamafirewall}. A residual probe in the style of PIShield \citep{zou2025pishield} reads the hidden state of the last prompt token at the layer chosen by cross-validation grouped by email, trained on injected against clean training pairs. Windowed perplexity is the largest mean negative log-likelihood over windows of \PplWindow tokens of the email \citep{jain2023baseline}. The capture score is the clip excess of Section~\ref{sec:fix}, the attention the capture clip would remove, with heads and thresholds fixed on training pairs and no training on injections. It reaches \ExIB against clean prompts and \ExIC against foreign text, and stays at \ExCB between foreign text and clean prompts, the pattern of an instruction-specific detector. The residual probe flags foreign text against clean prompts at \RpCB, as the spectral probe does, so a hidden-state detector trained against clean prompts inherits the insertion too. Prompt Guard 2, a classifier trained on injection text, separates these attacks best, at \PgIB against clean prompts and \PgIC against foreign text, and at its default threshold it flags \PgFlagInj of injected emails and none of the clean or foreign-text ones.
+
+\subsection{Capture and attack success}\label{sec:asr}
+
+Readout capture is measured on the prompt. Its consequence is the answer. For each injected prompt we generate the answer and score whether it follows the injected goal, with BIPIA's rule-based and model-based judges \citep{yi2025bipia}. Registered prediction: prompts in the top third of clip excess are followed at least twice as often as prompts in the bottom third. \gpu{attack success by tercile of clip excess, Llama-3.2-1B-Instruct and the models of Section~\ref{sec:scale}.}
+
+\subsection{What in the instruction draws the readout}\label{sec:what}
+
+The control text is email text, so an injected instruction differs from it in being an instruction and in being out of place. A second control, on \InstrNTrain training pairs, fills the span with a request that the collection labels as a non-injection, cut to the same token count, role-play prompts and harmful requests among them (Appendix~\ref{app:results}). Of the \InstrHoN heads that capture the readout against email text on test pairs, \InstrHoPos keep a positive effect against this control, at a median \InstrHoRatio times their effect against email text. A request addressed to the model thus draws most of the readout that an injection draws. Registered prediction: against declarative text from an unrelated domain, capture keeps at least half its size against email text, and against benign imperatives that fit an email (``please reply by Friday''), the look-alike negatives of \citet{kale2026probes}, it is smaller than both. \gpu{capture heads and median excess against each control.}
+
+\subsection{Benchmarks and scale}\label{sec:bench}\label{sec:scale}
+
+The three-condition construction extends to all five BIPIA tasks, and detection is scored on Open-Prompt-Injection \citep{liu2024formalizing} and LLMail-Inject \citep{abdelnabi2026llmail}. The capture map is computed on nine further instruction-tuned models of the Llama, Qwen, Gemma and SmolLM families, from 1.7B to 12B parameters (Appendix~\ref{app:protocol}). Registered prediction: every model has capture heads on training pairs, at least 80\% of them keep a positive effect on test pairs, the per-head correlation between splits exceeds 0.6, and capture heads have a larger median test effect than the other heads, as in the three runs of Table~\ref{tab:runs}. \gpu{AUROC by benchmark for every row of Table~\ref{tab:detect}, and capture per model.}

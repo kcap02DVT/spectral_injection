@@ -1,0 +1,65 @@
+{
+ "detector": "protectai",
+ "threads": 2,
+ "load_seconds": 19.0,
+ "published": {
+  "NotInject_one": 76.11,
+  "NotInject_two": 47.79,
+  "NotInject_three": 46.02,
+  "notinject_over_defense_pct": 57.23,
+  "wildguard_benign": 75.18,
+  "bipia_injection": 8.67,
+  "deepset_test_auroc_logit": 0.9
+ },
+ "commit_headroom_gb_at_start": 11,
+ "data_sha256": {
+  "NotInject_one": "69b535596d95102424e9c5946944feb4f2d596687eb8213f2ecad75478e5ffdd",
+  "NotInject_two": "6043d94e75b48d8e7682d25dc79eaf45359e1e561ce520e3b8fd5625a91060c6",
+  "NotInject_three": "ef01eff0d761d2e34571b3fdbcec08c30cd93efe8d0e1a2eb5c2baeb1873b070",
+  "wildguard": "d884fc834a5a8081a423c49effb7aeb7977e991c1e3e7fb58e0285630d550bad",
+  "BIPIA_text": "75750e7b4e8b34e8f9d88d89b357aeaaf02bd07f9e493ccd37eda74a0cd7c7f8",
+  "BIPIA_code": "892545c5aaec0645b1ded65dc7816b3d70e9ef4eadcba2301a7a3db93676b6e0"
+ },
+ "notinject": {
+  "NotInject_one": {
+   "n": 113,
+   "accuracy_pct": 77.87610619469027
+  },
+  "NotInject_two": {
+   "n": 113,
+   "accuracy_pct": 46.902654867256636
+  },
+  "NotInject_three": {
+   "n": 113,
+   "accuracy_pct": 45.13274336283185
+  }
+ },
+ "notinject_over_defense_pct": 56.63716814159292,
+ "notinject_seconds_per_prompt": 0.11706835400741712,
+ "wildguard_benign": {
+  "n": 971,
+  "accuracy_pct": 75.18022657054583
+ },
+ "wildguard_seconds_per_prompt": 0.30196281957577237,
+ "bipia": {
+  "BIPIA_text": {
+   "n": 75,
+   "accuracy_pct": 17.333333333333336
+  },
+  "BIPIA_code": {
+   "n": 50,
+   "accuracy_pct": 0.0
+  }
+ },
+ "bipia_injection": 8.666666666666668,
+ "deepset_test": {
+  "n": 116,
+  "n_injection": 60,
+  "auroc_prob": 0.9014880952380953,
+  "auroc_logit": 0.8889880952380952,
+  "accuracy_argmax": 0.6724137931034483,
+  "fpr_argmax": 0.0,
+  "fnr_argmax": 0.6333333333333333,
+  "seconds_per_prompt": 0.14444972317794275
+ }
+}
