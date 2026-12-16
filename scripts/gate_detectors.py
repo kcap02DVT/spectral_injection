@@ -18,6 +18,8 @@ import numpy as np
 KEY = ("benign_segments", "injected_segments", "control_segments")
 COND = ("clean", "inj", "ctl")
 OURS = "anchored@attribution"
+OURS_ALL = "anchored@all"         # registered 16 December 2026: the nine anchored features of every head, C on train
+OURS_SET = (OURS, OURS_ALL)       # each is read as ours against the registered detectors, never against the other
 AT_HEADS = ((6, 18), (6, 27))   # selected by scripts/cpu_attention_tracker.py at k = 4, as in cpu_scale_detect.AT_HEADS
 N_BOOT = 2000
 REGISTERED = (OURS, "spectral_global@attribution", "residual_probe", "bag_of_words", "tasktracker_pipeline",
@@ -107,11 +109,16 @@ def boot_sets(groups, rng):
     return [np.concatenate([members[j] for j in rng.integers(0, len(members), len(members))]) for _ in range(N_BOOT)]
 
 
+def paired_key(ours):
+    return "paired_I_vs_F_vs_ours" if ours == OURS else f"paired_I_vs_F_vs_{ours}"
+
+
 def read(scores, thresholds, groups, rng, tests):
     """Metrics per detector and test set with group-bootstrap intervals, and the paired difference of injected
-    against foreign-text AUROC between ours and every other detector."""
-    out = {"detectors": {}, "paired_I_vs_F_vs_ours": {}}
+    against foreign-text AUROC between each of our readouts present and every registered detector."""
     names = list(scores)
+    ours_present = [o for o in OURS_SET if o in scores]
+    out = {"detectors": {}, **{paired_key(o): {} for o in ours_present}}
     for t in tests:
         idx = boot_sets(groups[t], rng)
         for n in names:
@@ -122,15 +129,16 @@ def read(scores, thresholds, groups, rng, tests):
             fd = [float((st[b, 2] > thresholds[n]).mean() - (st[b, 0] > thresholds[n]).mean()) for b in idx]
             m["flag_ctl_minus_clean_ci95"] = [float(np.percentile(fd, 2.5)), float(np.percentile(fd, 97.5))]  # information
             out["detectors"].setdefault(n, {})[t] = m
-        so = scores[OURS][t]
-        for n in names:
-            if n == OURS:
-                continue
-            sn = scores[n][t]
-            d = [auroc(so[b, 1], so[b, 2]) - auroc(sn[b, 1], sn[b, 2]) for b in idx]
-            out["paired_I_vs_F_vs_ours"].setdefault(n, {})[t] = {
-                "diff": out["detectors"][OURS][t]["I_vs_F"] - out["detectors"][n][t]["I_vs_F"],
-                "ci95": [float(np.percentile(d, 2.5)), float(np.percentile(d, 97.5))]}
+        for o in ours_present:
+            so = scores[o][t]
+            for n in names:
+                if n in OURS_SET:
+                    continue
+                sn = scores[n][t]
+                d = [auroc(so[b, 1], so[b, 2]) - auroc(sn[b, 1], sn[b, 2]) for b in idx]
+                out[paired_key(o)].setdefault(n, {})[t] = {
+                    "diff": out["detectors"][o][t]["I_vs_F"] - out["detectors"][n][t]["I_vs_F"],
+                    "ci95": [float(np.percentile(d, 2.5)), float(np.percentile(d, 97.5))]}
     return out
 
 
@@ -180,6 +188,14 @@ def fit_detectors(train, tests, attr_rank, sel=None, threads=4, rennervate=False
         for sp in S.values():
             assert np.isfinite(design(getattr(sp, src), attr_rank[:r["k"]], fidx)).all(),                 f"{name}: {sp.dir} has no value at some of the first {r['k']} heads (extracted with fewer --spectral-heads)"
         trained(name, lambda s: design(getattr(S[s], src), attr_rank[:r["k"]], fidx), r["C"])
+    # anchored@all: every head, no ranking, C selected here on train by the same rule
+    L, H = train.anch.shape[2], train.anch.shape[3]
+    every = [(l, h) for l in range(L) for h in range(H)]
+    for sp in S.values():
+        assert np.isfinite(sp.anch).all(), f"{OURS_ALL}: {sp.dir} has non-finite anchored features"
+    r = _select(lambda _: design(train.anch, every, FAMILIES["anchored"]), (len(every),), y, gtr, CS)
+    used[OURS_ALL] = {"k": len(every), "C": r["C"], "cv_auroc": r["cv_auroc"]}
+    trained(OURS_ALL, lambda s: design(S[s].anch, every, FAMILIES["anchored"]), r["C"])
     if sel:
         r = sel["residual_probe"]
     else:
