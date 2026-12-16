@@ -451,6 +451,58 @@ is always email prose and the injection never is.
   averaged over the external tokens on at least two of the three test sets.
 - Missed predictions are reported as missed.
 
+### Registration of three theory checks from the group's sink and anchored-readout work (17 December 2026)
+
+Committed before any of the quantities below is computed, except C4's inputs and H2's detectors, which are stored but
+have not been read for these statistics. Forward passes are on CPU, Llama-3.2-1B-Instruct, float32, eager attention,
+by `scripts/cpu_theory_three.py`, on the 209 pairs of `test_bipia` and on the first 210 pairs of `test_id` in file
+order (the forward-pass sets), clean, injected and control prompts. Head sets are fixed from training data: the 429
+capture heads (results/cpu/scaled/capture_heads), the 159 clip heads of the generation test
+(results/cpu/capture_heads), the 247 sink heads and the 8 top drain heads (results/cpu/scaled/drain_heads). Intervals
+resample host emails, 2000 draws. E is the external content, S the inserted span, T the last prompt token, N the
+prompt length, positions counted from 0.
+
+H. An information hierarchy (Lemma 1 with the anchored-readout classification). A statistic of a head that is
+invariant under relabelling the tokens (a global spectral statistic) and an anchored attention feature are both
+functions of the head's attention weights, and a detector that reads a function of an input cannot beat the best
+detector that reads the input. The value read o^E is not a function of the weights. Lemma 1(iii) links them: with
+c_h the mean value vector of head h over E, the proxy m_hat = <c_h, o^E> / ||c_h||^2 recovers the attention mass m
+on E at the last row when the values share the component c_h.
+- H1. Let kappa_h be the median over prompts of ||c_h||^2 / mean over j in E of ||v_j||^2. Among heads with
+  kappa_h >= 0.5, the median head's Spearman correlation between m_hat and m over all prompts of a set (three
+  conditions pooled) is at least 0.9, on each forward-pass set. The number of such heads is reported.
+- H2. Within the twelve benchmark tasks of G2, AUROC of injected against foreign text orders values@external above
+  anchored@all above spectral_global@attribution on at least 8 of the 12 tasks. Scored from the G2 result file.
+
+C. The causal mask's incoming weight (the group's sink-mask lemma: under uniform causal attention position j
+receives sigma_j = H_N - H_j from all rows together and 1/N from the last row). For a head, the span's incoming
+weight per token is sigma_S = (1/|S|) sum over j in S, over all rows i, of A_ij, its causal baseline is
+b_S = (1/|S|) sum over j in S of (H_N - H_j), and the normalised incoming weight is nu_S = sigma_S / b_S. Insertion
+position is the `position` column (start, middle, end).
+- C1. For injected and for control prompts separately, the median over pairs of sigma_S, averaged over the capture
+  heads, is at least 1.25 times larger for start insertions than for end insertions, on each forward-pass set.
+- C2. The same ratio for nu_S lies within [0.8, 1.25] for both conditions, on each forward-pass set.
+- C3. At the capture heads, the mean over heads and pairs of nu_S(injected) - nu_S(control) has its interval above
+  zero on each forward-pass set.
+- C4. The last-row drain d = f(control) - f(injected), with f the first token's share of the last row, averaged
+  over the 8 top drain heads, is positive with its interval above zero in each position class, and the difference of
+  its mean between start and end insertions has an interval that contains zero, on each of the three test sets
+  (stored data, all pairs).
+
+K. The sink (the group's sink-certificate proposition and the small value of the first token).
+- K1. At the 159 clip heads, on injected prompts, the median over prompts and heads of ||v_0|| divided by the median
+  over j in E of ||v_j|| is at most 0.25, on each forward-pass set.
+- K2. At the last row of injected prompts, over the (prompt, clip head) cells where the clip has positive excess
+  e = sum over j in E of (A_Tj - tau_h)_+, the median of ||e v_0|| / ||sum over j in E of (A_Tj - tau_h)_+ v_j|| is at
+  most 0.25, on each forward-pass set: the first token adds back under a quarter of what the clip removes.
+- K3. On the clean prompts of the first 40 pairs of `test_id`, at each sink head, build W = (A + A^T)/2 with the
+  diagonal set to zero and its normalised Laplacian. Position 0 is the node of largest degree in at least 95% of
+  (prompt, head) cells. The certificate (alpha^2 = (1 + x - lambda_{N-2}) / (lambda_{N-1} - lambda_{N-2}),
+  theta = arccos alpha + arccos sqrt(1/(1+x)), x the hub's degree over the sum of the other degrees) certifies,
+  theta < pi/2, in at least 50% of cells. Wherever it certifies, the top eigenvector puts at least cos^2 theta of its
+  mass on position 0 in every cell, which the proposition guarantees, so a failure there is an error in the code.
+- Missed predictions are reported as missed. None of these checks changes a readout, a head set or a threshold.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row
