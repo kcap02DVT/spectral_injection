@@ -343,6 +343,22 @@ k, and the 159-head capture clip as reference. Every arm runs on the injected an
 
 Every line is reported whatever its outcome.
 
+### Amendment to the sink-floor fix: floors from the deployment's clean prompts (16 December 2026)
+
+Committed after S1 to S3 were read on the email test sets (`results/cpu/scaled/sink_drain_<model>.json`) and before
+any generation with the fix. On test_bipia the clean prompt falls below the email floor at q = 0.01 in 16% of cells,
+against about 1% on the email sets, so a floor fitted on our email construction does not transfer to BIPIA's emails.
+S1 and S3 miss on test_bipia as registered and are reported as such.
+
+- The generation run reads BIPIA email-QA test emails, so its floors come from that application's clean prompts.
+  sigma_h(q) is the q-quantile of the first-token share over the answer rows (question to last prompt token) of
+  clean prompts built from the first 200 BIPIA email-QA training emails of at most 1200 characters, none of which
+  is among the 50 test emails (`scripts/cpu_sink_fix.py --calibrate`, `results/cpu/sink_floors_bipia_<model>.json`).
+  This mirrors the clip, whose thresholds come from clean prompts alone.
+- The heads stay the frozen drain ranking. Arms, prompts, scoring and F1s to F3s are unchanged.
+- Before the full run, a smoke test on the first 3 injected and 3 clean prompts checks that the unedited arm
+  reproduces the answers of the registered clip run.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row
