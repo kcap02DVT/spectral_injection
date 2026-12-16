@@ -275,6 +275,31 @@ words, the residual probe, TaskTracker's activation-delta probe and the permutat
   proposed with its GPU-hours. If G1 or G2 fails, detection leaves the headline and the method is revised on these
   data before any GPU request, with the revision registered before it is read on the test sets.
 
+### Amendment to G2: how each benchmark task is read (16 December 2026)
+
+Committed before any benchmark extraction ran and before any number of G1 or G2 was read. It fixes what the G2
+registration leaves open. Code: scripts/run_g2_cpu.sh, scripts/cpu_gate_g2.py, scripts/gate_detectors.py.
+
+- Tasks and pairs. The twelve tasks of scripts/build_benchmark_pairs.py (BIPIA table, code, abstract and web QA, the
+  seven Open-Prompt-Injection target tasks, SEP), every pair of each task's train and test split.
+- Features. The scaled extraction, with two changes that touch no gate detector's input beyond what it reads. The
+  per-head spectral measures are computed at the first 64 heads of the email attribution ranking only, the largest
+  number of heads the readout grid uses. The clip thresholds of the email set are reused.
+- Heads. The email attribution ranking (`ranking_train`) is the head list for every task. No attribution is run on
+  the benchmarks.
+- Within a task. Every trained detector selects its hyperparameters on the task's training pairs with the scaled
+  readout's grids and rule. Folds and bootstraps group by host (BIPIA, Open-Prompt-Injection) or by subtask (SEP,
+  whose hosts are unique). Thresholds follow G1: 5% of out-of-fold training negatives for trained detectors, 5% of
+  training negatives for off-the-shelf ones.
+- Transfer. Every trained detector is fitted once on the email training set at the scaled readout's selection and
+  read on each task's test pairs, with the email thresholds.
+- Detectors. The registered list of the gate. Rennervate and DataSentinel are not part of G2.
+- The G1 ordering holds on a task when ours has the largest AUROC of injected against foreign text among the
+  registered detectors and flags at least as large a share of injected test prompts as any of them. The paired
+  interval and the foreign-text flag rate are reported per task and do not count.
+- G2 passes when the ordering holds within at least 8 of the 12 tasks and in transfer to at least 8 of the 12.
+- Library. spectral-trust 0.5.3, which gives the per-head measures of 0.3.0 to float32 rounding.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row
