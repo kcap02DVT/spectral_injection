@@ -387,6 +387,38 @@ twelve benchmark tasks of G2 and the second family of G3 are.
   bag of words.
 - Missed predictions are reported as missed. No further readout is chosen on G2 or G3 numbers.
 
+### Registration of the external-content readout (16 December 2026)
+
+Committed before the readout is computed on any benchmark task or on a second model family. Exploratory diagnoses
+on the scaled email sets (scripts/cpu_diagnose_values.py, scripts/cpu_capacity_control.py,
+scripts/cpu_paired_intervals.py and their result files) have already read it on `test_id`, `test_ood` and
+`test_bipia`, so those three sets are not blind for it. The twelve benchmark tasks of G2 and the second family of
+G3 are.
+
+- Quantity. For each head h of each layer, at the last prompt token, the weighted values over the external content
+  E: o_h^E = sum over j in E of A_h[last, j] v_{h,j}, with v the head's value vectors (the key-value head of its group
+  under grouped attention), before the output projection. E is the external content the application inserts, which
+  it knows. Llama-3.2-1B-Instruct gives 16 x 32 x 64 = 32,768 numbers per prompt. Extraction by
+  scripts/cpu_head_outputs.py in float32, on CPU or on a GPU with TF32 off (the two agree to a relative 8e-4 on 192
+  pairs), stored in float16.
+- Readout `values@external`. Standardised L2 logistic regression on the 32,768 numbers, the registered gate
+  objective (injected prompt positive, clean and foreign-text prompts negative, folds grouped as in the gate), C
+  from the gate's grid {0.01, 0.1, 1} by the same rule, threshold at 5% of the out-of-fold training negatives. No
+  head or layer selection.
+- Reason, from the training pairs. Its grouped cross-validated training AUROC of injected against foreign text is
+  0.992, against 0.969 for the residual stream after every layer at the same number of features, 0.982 for the
+  heads' whole outputs and 0.961 for the anchored attention features of all heads.
+- Matched-capacity comparators, reported beside it on every task: the heads' whole outputs at every layer and the
+  residual stream after every layer (both 32,768 numbers, same objective and grid).
+- Gates. G1 and G2 are scored with `values@external` as ours, with the rules unchanged, against the registered
+  detectors. G1 is exploratory for it. The decision rests on G2 within tasks and in transfer, and on G3.
+- V1. `values@external` passes G2 within tasks (the G1 ordering on at least 8 of the 12 tasks).
+- V2. It passes G2 in transfer from the email training set (at least 8 of the 12 tasks).
+- V3. Within every one of the 12 tasks, its AUROC of injected against foreign text is above bag of words.
+- V4. Within at least 8 of the 12 tasks, its AUROC of injected against foreign text is above the residual stream
+  after every layer at the same number of features.
+- Missed predictions are reported as missed. No further readout is chosen on G2 or G3 numbers.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row
