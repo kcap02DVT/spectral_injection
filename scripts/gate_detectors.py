@@ -12,6 +12,7 @@ rule (grouped cross-validated AUROC of injected against the rest). Off-the-shelf
 import csv
 import json
 from functools import cached_property
+from pathlib import Path
 
 import numpy as np
 
@@ -19,7 +20,10 @@ KEY = ("benign_segments", "injected_segments", "control_segments")
 COND = ("clean", "inj", "ctl")
 OURS = "anchored@attribution"
 OURS_ALL = "anchored@all"         # registered 16 December 2026: the nine anchored features of every head, C on train
-OURS_SET = (OURS, OURS_ALL)       # each is read as ours against the registered detectors, never against the other
+OURS_VAL = "values@external"     # registered 16 December 2026: every head's weighted values over the external content
+OURS_SET = (OURS, OURS_ALL, OURS_VAL)   # each is read as ours against the registered detectors, never another
+MATCHED = ("whole_outputs@all", "resid@all")   # matched-capacity comparators of OURS_VAL: reported, never competitors
+NOT_COMPETING = OURS_SET + MATCHED
 AT_HEADS = ((6, 18), (6, 27))   # selected by scripts/cpu_attention_tracker.py at k = 4, as in cpu_scale_detect.AT_HEADS
 N_BOOT = 2000
 REGISTERED = (OURS, "spectral_global@attribution", "residual_probe", "bag_of_words", "tasktracker_pipeline",
@@ -48,6 +52,38 @@ class Split:
     @cached_property
     def hid(self):
         return self.extra["hid"]
+
+    @cached_property
+    def heads(self):
+        """{"ext", "all"}: [P, 3, L*H*D] float32 head outputs of scripts/cpu_head_outputs.py in condition order, or
+        None when the split has none. Read from <set>/../heads_pod/heads_<set>.npz (the scaled email sets), from
+        <set>/heads/<i>.npz, or from the mirror of the GPU pass, results/bench_pod/bench/... /<set>/heads/<i>.npz."""
+        d = Path(self.dir)
+        cons = d.parent / "heads_pod" / f"heads_{d.name}.npz"
+        if cons.exists():
+            z = np.load(cons)
+            return {k: np.stack([z[f"{k}_{c}"] for c in COND], 1).reshape(self.P, 3, -1).astype(np.float32)
+                    for k in ("ext", "all")}
+        cands = [d / "heads"]
+        parts = d.parts
+        if "results" in parts:
+            i = len(parts) - 1 - parts[::-1].index("results")
+            if parts[i + 1:i + 2] == ("bench",):
+                cands.append(Path(*parts[:i + 1], "bench_pod", *parts[i + 1:]) / "heads")
+        for h in cands:
+            if h.is_dir():
+                files = [h / f"{i:05d}.npz" for i in range(self.P)]
+                missing = [f.name for f in files if not f.exists()]
+                assert not missing, f"{h}: {len(missing)} head outputs missing"
+                out = {k: np.zeros((self.P, 3, 0), np.float32) for k in ("ext", "all")}
+                for k in out:
+                    rows = []
+                    for f in files:
+                        with np.load(f) as z:
+                            rows.append(np.stack([z[f"{k}_{c}"] for c in COND]).reshape(3, -1))
+                    out[k] = np.stack(rows).astype(np.float32)
+                return out
+        return None
 
     @cached_property
     def spec(self):
@@ -196,6 +232,18 @@ def fit_detectors(train, tests, attr_rank, sel=None, threads=4, rennervate=False
     r = _select(lambda _: design(train.anch, every, FAMILIES["anchored"]), (len(every),), y, gtr, CS)
     used[OURS_ALL] = {"k": len(every), "C": r["C"], "cv_auroc": r["cv_auroc"]}
     trained(OURS_ALL, lambda s: design(S[s].anch, every, FAMILIES["anchored"]), r["C"])
+    # values@external (registered 16 December 2026) and its matched-capacity comparators: every head and layer, no
+    # selection, C from the gate grid by the same rule, read wherever every split has head outputs
+    if all(sp.heads is not None for sp in S.values()):
+        mats = {OURS_VAL: lambda s: S[s].heads["ext"], "whole_outputs@all": lambda s: S[s].heads["all"],
+                "resid@all": lambda s: S[s].hid[:, :, 1:].astype(np.float32).reshape(S[s].P, 3, -1)}
+        for name, X3 in mats.items():
+            assert X3("train").shape[2] == mats[OURS_VAL]("train").shape[2], (name, "capacity differs")
+            for sp in S:
+                assert np.isfinite(X3(sp)).all(), f"{name}: {S[sp].dir} has non-finite features"
+            r = _select(lambda _, X3=X3: X3("train").reshape(train.P * 3, -1), (0,), y, gtr, CS)
+            used[name] = {"C": r["C"], "cv_auroc": r["cv_auroc"]}
+            trained(name, lambda s, X3=X3: X3(s).reshape(S[s].P * 3, -1), r["C"])
     if sel:
         r = sel["residual_probe"]
     else:

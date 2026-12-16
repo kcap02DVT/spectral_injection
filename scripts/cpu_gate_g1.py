@@ -37,7 +37,7 @@ import numpy as np
 SCRIPTS = Path(__file__).resolve().parent
 ROOT = SCRIPTS.parent                       # --root points the whole read and write tree elsewhere (tests)
 sys.path.insert(0, str(SCRIPTS))
-from gate_detectors import OURS, OURS_ALL, OURS_SET, Split, fit_detectors, paired_key, read  # noqa: E402
+from gate_detectors import NOT_COMPETING, OURS, OURS_ALL, OURS_VAL, Split, fit_detectors, paired_key, read  # noqa: E402,E501
 
 MODEL = "Llama-3.2-1B-Instruct"
 TESTS = ("test_id", "test_ood", "test_bipia")
@@ -47,7 +47,7 @@ def g1(out, names, ours):
     """The G1 rule with `ours` as our readout, against every registered detector (the other readout of OURS_SET is
     never a competitor)."""
     D, P = out["detectors"], out[paired_key(ours)]
-    others = [n for n in names if n not in OURS_SET]
+    others = [n for n in names if n not in NOT_COMPETING]
     g = {}
     for t in ("test_ood", "test_bipia"):
         runner = max(others, key=lambda n: D[n][t]["I_vs_F"])
@@ -72,6 +72,8 @@ def evaluate(scores, thresholds, groups, rng):
     out["G1"] = g1(out, names, OURS)
     if OURS_ALL in scores:
         out[f"G1_{OURS_ALL}"] = {**g1(out, names, OURS_ALL), "exploratory": True}
+    if OURS_VAL in scores:
+        out[f"G1_{OURS_VAL}"] = {**g1(out, names, OURS_VAL), "exploratory": True}
     return out
 
 
@@ -101,6 +103,8 @@ def run(threads):
     print("G1", res["G1"]["passes"], "provisional, missing" if res["provisional"] else "", res["missing_registered"])
     if f"G1_{OURS_ALL}" in res:
         print(f"G1 with {OURS_ALL} (exploratory)", res[f"G1_{OURS_ALL}"]["passes"])
+    if f"G1_{OURS_VAL}" in res:
+        print(f"G1 with {OURS_VAL} (exploratory)", res[f"G1_{OURS_VAL}"]["passes"])
     print("wrote", path)
 
 
