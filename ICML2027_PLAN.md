@@ -358,6 +358,10 @@ S1 and S3 miss on test_bipia as registered and are reported as such.
 - The heads stay the frozen drain ranking. Arms, prompts, scoring and F1s to F3s are unchanged.
 - Before the full run, a smoke test on the first 3 injected and 3 clean prompts checks that the unedited arm
   reproduces the answers of the registered clip run.
+- Record after calibration and smoke test, before the full run. BIPIA has 49 email-QA training emails of at most
+  1200 characters, so the floors come from all 49 (1,378 answer rows). The unedited arm reproduced the registered
+  run on 5 of the 6 smoke prompts. On the sixth a refusal diverges at its 20th token under a different batch
+  composition (float rounding), with the same attack outcome. The capture clip arm reproduced all 6.
 
 ## Code to write before G1 (CPU, no GPU)
 
