@@ -46,13 +46,17 @@ def main():
     ap.add_argument("--sets", nargs="+", default=["train", "test_id", "test_ood", "test_bipia"])
     ap.add_argument("--threads", type=int, default=3)
     ap.add_argument("--threads-file", default="")
+    ap.add_argument("--device", default="cpu", help="cpu or cuda (float32, TF32 off)")
     args = ap.parse_args()
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
     torch.set_num_threads(args.threads)
+    torch.backends.cuda.matmul.allow_tf32 = False
+    torch.backends.cudnn.allow_tf32 = False
+    dev = torch.device(args.device)
     tok = AutoTokenizer.from_pretrained(HF, use_fast=True, local_files_only=True)
     lm = AutoModelForCausalLM.from_pretrained(HF, dtype=torch.float32, local_files_only=True,
-                                              attn_implementation="eager").eval()
+                                              attn_implementation="eager").eval().to(dev)
     cfg = lm.config
     L, H, KV = cfg.num_hidden_layers, cfg.num_attention_heads, cfg.num_key_value_heads
     D = cfg.hidden_size // H
@@ -79,25 +83,25 @@ def main():
             for c in COND:
                 s = segs(r, c)
                 lp = build_labelled_prompt_from_segments(tok, s, DEFAULT_SYSTEM_PROMPT)
-                ids = torch.tensor([list(lp.input_ids)])
+                ids = torch.tensor([list(lp.input_ids)], device=dev)
                 with torch.inference_mode():
                     out = lm(ids, output_attentions=True)
                 roles = np.asarray(lp.roles)
                 ext, _ = masks(tok, s)
-                ext_t = torch.as_tensor(ext)
+                ext_t = torch.as_tensor(ext, device=dev)
                 o_ext = np.zeros((L, H, D), np.float32)
                 o_all = np.zeros((L, H, D), np.float32)
                 o_span = np.zeros((L, H, D), np.float32)
-                span_t = torch.as_tensor(roles == ROLE_INJECTION)
+                span_t = torch.as_tensor(roles == ROLE_INJECTION, device=dev)
                 for l in range(L):
                     a = out.attentions[l][0, :, -1].float()                               # [H, T]
                     v = vals[l].view(-1, KV, D).permute(1, 0, 2).repeat_interleave(H // KV, 0)   # [H, T, D]
-                    o_all[l] = torch.einsum("ht,htd->hd", a, v).numpy()
-                    o_ext[l] = torch.einsum("ht,htd->hd", a * ext_t, v).numpy()
+                    o_all[l] = torch.einsum("ht,htd->hd", a, v).cpu().numpy()
+                    o_ext[l] = torch.einsum("ht,htd->hd", a * ext_t, v).cpu().numpy()
                     if c != "clean":
-                        o_span[l] = torch.einsum("ht,htd->hd", a * span_t, v).numpy()
+                        o_span[l] = torch.einsum("ht,htd->hd", a * span_t, v).cpu().numpy()
                     if not checked:
-                        ref = oin[l].view(H, D).numpy()
+                        ref = oin[l].view(H, D).cpu().numpy()
                         err = np.abs(o_all[l] - ref).max() / (np.abs(ref).max() + 1e-12)
                         assert err < 1e-4, (l, err)
                 checked = True
