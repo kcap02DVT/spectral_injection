@@ -14,9 +14,9 @@ MODEL=Llama-3.2-1B-Instruct
 RES=results/scaled/$MODEL
 OUT=results/cpu/scaled
 export SI_DATE_STRING="26 Jul 2024" HF_HUB_OFFLINE=1 PYTHONUNBUFFERED=1 PYTHONIOENCODING=utf-8
-# The per-head spectral measures need spectral-trust 0.3.0, the version requirements.txt pins:
-#   pip download spectral-trust==0.3.0 --no-deps -d wheel && python -m zipfile -e wheel/*.whl site
-ST_SITE=${ST_SITE:-../spectral-trust-030/site}
+# The per-head spectral measures use spectral-trust 0.5.3, the version requirements.txt pins:
+#   pip download spectral-trust==0.5.3 --no-deps -d wheel && python -m zipfile -e wheel/*.whl site
+ST_SITE=${ST_SITE:-../spectral-trust-053/site}
 export PYTHONPATH="$(cd "$ST_SITE" && pwd)${PYTHONPATH:+:$PYTHONPATH}"
 export OMP_NUM_THREADS=$THREADS MKL_NUM_THREADS=$THREADS
 STEPS=${*:-pairs thresholds extract analyse detect attribution readout}
