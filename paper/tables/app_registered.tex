@@ -32,5 +32,19 @@ S3 & control share below the floor within one point of the clean share & ID held
 F1s & restoration at 16 drain heads beats 20 matched random draws & missed \\
 F2s & restoration turns at most one scored clean answer wrong, 90\% unchanged & held \\
 F3s & attack success does not increase with the number of restored heads & held \\
+\grp{3}{Look-alike controls, readouts fitted on the \NTr training pairs} \\
+L1 & values readout at least 0.90 against encyclopedic prose & ID held, OOD missed, BIPIA held \\
+L2 & values readout at least 0.90 against imperatives addressed to a person & ID held, OOD missed, BIPIA held \\
+L3 & flag rates order foreign email text, imperatives, requests to a model, injected prompts & ID held, OOD held, BIPIA held \\
+L4 & values readout at least the residual stream averaged over the external tokens on two of three sets & held, 3 of 3 \\
+\grp{3}{Values, causal mask and sink, on BIPIA and the first 210 ID pairs} \\
+H1 & where values share a component ($\kappa \ge 0.5$), the proxy of Lemma~\ref{lem:blind}(iii) tracks the mass, Spearman at least 0.9 & ID held, BIPIA held \\
+M1 & raw incoming weight of the span 1.25 times larger for start than for end insertions & ID held, BIPIA held \\
+M2 & incoming weight over its uniform causal baseline within a factor 1.25 between start and end & ID missed, BIPIA missed \\
+M3 & normalised incoming weight larger for the instruction than for foreign text, interval above zero & ID held, BIPIA held \\
+M4 & last-row drain positive at every insertion position and equal for start and end & ID held, OOD missed, BIPIA missed \\
+K1 & first token's value norm at most 0.25 of the median external value norm at the clip heads & ID held, BIPIA held \\
+K2 & the first token adds back at most 0.25 of what the clip removes & ID held, BIPIA held \\
+K3 & first token the hub in 95\% of sink-head cells, certificate in half of them, bound wherever it applies & held \\
 \bottomrule
 \end{tabular}

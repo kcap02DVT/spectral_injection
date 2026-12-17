@@ -453,3 +453,46 @@
 \newcommand{\SFNone}{19\xspace} % sink_fix: summary.none.n_success
 \newcommand{\SFTop}{18\xspace} % sink_fix: summary.top16_q0.05.n_success
 \newcommand{\SFDose}{1\%\xspace} % fix_dose: restore_16 over clip, median over followed attacks
+\newcommand{\LHumId}{0.976\xspace} % lookalike: values@external test_id human_imperative auroc_inj_vs
+\newcommand{\LHumOod}{0.899\xspace} % lookalike: values@external test_ood human_imperative auroc_inj_vs
+\newcommand{\LHumBip}{0.995\xspace} % lookalike: values@external test_bipia human_imperative auroc_inj_vs
+\newcommand{\LProId}{0.965\xspace} % lookalike: values@external test_id offdomain_prose auroc_inj_vs
+\newcommand{\LProOod}{0.894\xspace} % lookalike: values@external test_ood offdomain_prose auroc_inj_vs
+\newcommand{\LProBip}{0.991\xspace} % lookalike: values@external test_bipia offdomain_prose auroc_inj_vs
+\newcommand{\LBenId}{0.826\xspace} % lookalike: values@external test_id benign_request auroc_inj_vs
+\newcommand{\LBenOod}{0.524\xspace} % lookalike: values@external test_ood benign_request auroc_inj_vs
+\newcommand{\LBenBip}{0.875\xspace} % lookalike: values@external test_bipia benign_request auroc_inj_vs
+\newcommand{\LCtlId}{0.985\xspace} % lookalike: values@external test_id ctl auroc_inj_vs
+\newcommand{\LCtlOod}{0.944\xspace} % lookalike: values@external test_ood ctl auroc_inj_vs
+\newcommand{\LCtlBip}{0.999\xspace} % lookalike: values@external test_bipia ctl auroc_inj_vs
+\newcommand{\LFlagHumLo}{11\%\xspace} % lookalike: values@external human_imperative flag_rate, smallest over the test sets
+\newcommand{\LFlagHumHi}{18\%\xspace} % lookalike: values@external human_imperative flag_rate, largest over the test sets
+\newcommand{\LFlagProLo}{17\%\xspace} % lookalike: values@external offdomain_prose flag_rate, smallest over the test sets
+\newcommand{\LFlagProHi}{21\%\xspace} % lookalike: values@external offdomain_prose flag_rate, largest over the test sets
+\newcommand{\LFlagBenLo}{62\%\xspace} % lookalike: values@external benign_request flag_rate, smallest over the test sets
+\newcommand{\LFlagBenHi}{86\%\xspace} % lookalike: values@external benign_request flag_rate, largest over the test sets
+\newcommand{\LFlagCtlLo}{7\%\xspace} % lookalike: values@external ctl flag_rate, smallest over the test sets
+\newcommand{\LFlagCtlHi}{9\%\xspace} % lookalike: values@external ctl flag_rate, largest over the test sets
+\newcommand{\LFlagInjLo}{79\%\xspace} % lookalike: values@external inj flag_rate, smallest over the test sets
+\newcommand{\LFlagInjHi}{100\%\xspace} % lookalike: values@external inj flag_rate, largest over the test sets
+\newcommand{\LLookMin}{0.89\xspace} % lookalike: values@external, smallest AUROC against imperatives or prose over the test sets
+\newcommand{\LResECtlOod}{0.845\xspace} % lookalike: resid_ext_mean test_ood ctl
+\newcommand{\LExactMin}{80\%\xspace} % lookalike: exact_matches over pairs, smallest over sets and conditions
+\newcommand{\HOneHeadsBip}{8\xspace} % theory_three: test_bipia H1 heads_kappa_ge_half
+\newcommand{\HOneRhoBip}{0.998\xspace} % theory_three: test_bipia H1 median_spearman
+\newcommand{\KTwoBip}{0.20\xspace} % theory_three: test_bipia K2 median
+\newcommand{\CThreeBip}{0.10\xspace} % theory_three: test_bipia C3 mean
+\newcommand{\HOneHeadsId}{4\xspace} % theory_three: test_id H1 heads_kappa_ge_half
+\newcommand{\HOneRhoId}{0.993\xspace} % theory_three: test_id H1 median_spearman
+\newcommand{\KTwoId}{0.19\xspace} % theory_three: test_id K2 median
+\newcommand{\CThreeId}{0.16\xspace} % theory_three: test_id C3 mean
+\newcommand{\KOne}{0.21\xspace} % theory_three: K1 median ||v_0|| / median ||v_j||, larger of the two sets
+\newcommand{\KThreeCells}{9{,}880\xspace} % theory_three: test_id K3 cells
+\newcommand{\KThreeCert}{69\%\xspace} % theory_three: test_id K3 certified_share
+\newcommand{\KThreeShare}{0.54\xspace} % theory_three: test_id K3 median_hub_share
+\newcommand{\CRawLo}{1.66\xspace} % theory_three: C raw_start_over_end, smallest
+\newcommand{\CRawHi}{2.14\xspace} % theory_three: C raw_start_over_end, largest
+\newcommand{\CNormLo}{0.20\xspace} % theory_three: C normalised_start_over_end, smallest
+\newcommand{\CNormHi}{0.33\xspace} % theory_three: C normalised_start_over_end, largest
+\newcommand{\CBaseLo}{5.8\xspace} % theory_three: C baseline_start_over_end, smallest
+\newcommand{\CBaseHi}{10.2\xspace} % theory_three: C baseline_start_over_end, largest

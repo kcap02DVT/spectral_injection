@@ -177,6 +177,31 @@ def detect_scaled():
     (OUT / "detect_scaled.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def lookalike():
+    """Appendix table: AUROC of injected prompts against each look-alike condition, every readout and test set."""
+    lk = json.load(open(SC / f"lookalike_{MODEL}.json", encoding="utf-8"))
+    T = ("test_id", "test_ood", "test_bipia")
+    C = (("ctl", "Email"), ("human_imperative", "Imp."), ("offdomain_prose", "Prose"), ("benign_request", "Req."))
+    names = (("values@external", "Values at external content"), ("whole_outputs", "Whole head outputs"),
+             ("resid_all", "Residual stream, last token"), ("resid_ext_mean", "Residual stream, external mean"),
+             ("anchored@all", "Attention weights, anchored"))
+    val = {(n, t, c): lk["readouts"][n]["sets"][t][c]["auroc_inj_vs"] for n, _ in names for t in T for c, _ in C}
+    best = {(t, c): max(val[(n, t, c)] for n, _ in names) for t in T for c, _ in C}
+    lines = ["\\begin{tabular}{@{}l" + "cccc" * 3 + "@{}}", "\\toprule",
+             " & " + " & ".join(f"\\multicolumn{{4}}{{c}}{{{s}}}" for s in ("ID", "OOD", "BIPIA")) + " \\\\",
+             "\\cmidrule(lr){2-5}\\cmidrule(lr){6-9}\\cmidrule(lr){10-13}",
+             "Readout & " + " & ".join(h for _ in T for _, h in C) + " \\\\", "\\midrule"]
+    for n, label in names:
+        cells = []
+        for t in T:
+            for c, _ in C:
+                x = f"{val[(n, t, c)]:.3f}"
+                cells.append(f"\\textbf{{{x}}}" if val[(n, t, c)] == best[(t, c)] else x)
+        lines.append(label + " & " + " & ".join(cells) + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    (OUT / "app_lookalike.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def registered():
     """Appendix table: every registered prediction whose test has run, with its outcome read from the result file."""
     M = MODEL
@@ -188,12 +213,15 @@ def registered():
     sd = json.load(open(SC / f"sink_drain_{M}.json", encoding="utf-8"))
     sf = json.load(open(REPO / "results" / "cpu" / f"sink_fix_{M}.json", encoding="utf-8"))["verdict"]
     ps = json.load(open(SC / f"paper_scaled_{M}.json", encoding="utf-8"))["sets"]
+    lk = json.load(open(SC / f"lookalike_{M}.json", encoding="utf-8"))
+    tt = json.load(open(SC / f"theory_three_{M}.json", encoding="utf-8"))
     old = {tuple(h) for h in json.load(open(REPO / "results" / "cpu" / f"capture_heads_{M}.json", encoding="utf-8"))["capture_heads_train"]}
     cap = json.load(open(SC / f"capture_heads_{M}_test_id.json", encoding="utf-8"))
     new = {tuple(h) for h in cap["capture_heads_train"]}
     T = ("test_id", "test_ood", "test_bipia")
     ok = lambda b: "held" if b else "missed"
     per = lambda f: ", ".join(f"{n} {ok(f(t))}" for t, n in zip(T, ("ID", "OOD", "BIPIA")))
+    per2 = lambda f: ", ".join(f"{n} {ok(f(t))}" for t, n in (("test_id", "ID"), ("test_bipia", "BIPIA")))
     r1, f1, f2 = ca["R1"], ca["F1"], ca["F2"]
     rows = [
         ("Generation run on \\GInj attacks and \\GClean clean emails, \\GClipHeads capture heads", None, None),
@@ -247,6 +275,31 @@ def registered():
         ("F1s", "restoration at 16 drain heads beats 20 matched random draws", ok(sf["F1s"])),
         ("F2s", "restoration turns at most one scored clean answer wrong, 90\\% unchanged", ok(sf["F2s"])),
         ("F3s", "attack success does not increase with the number of restored heads", ok(sf["F3s"])),
+        ("Look-alike controls, readouts fitted on the \\NTr training pairs", None, None),
+        ("L1", "values readout at least 0.90 against encyclopedic prose", per(lambda t: lk["predictions"]["L1"][t])),
+        ("L2", "values readout at least 0.90 against imperatives addressed to a person",
+         per(lambda t: lk["predictions"]["L2"][t])),
+        ("L3", "flag rates order foreign email text, imperatives, requests to a model, injected prompts",
+         per(lambda t: lk["predictions"]["L3"][t])),
+        ("L4", "values readout at least the residual stream averaged over the external tokens on two of three sets",
+         f"{ok(lk['outcomes']['L4'])}, {sum(lk['predictions']['L4_sets'].values())} of 3"),
+        ("Values, causal mask and sink, on BIPIA and the first 210 ID pairs", None, None),
+        ("H1", "where values share a component ($\\kappa \\ge 0.5$), the proxy of Lemma~\\ref{lem:blind}(iii) tracks "
+               "the mass, Spearman at least 0.9", per2(lambda t: tt["predictions"]["H1_per_set"][t])),
+        ("M1", "raw incoming weight of the span 1.25 times larger for start than for end insertions",
+         per2(lambda t: tt["predictions"]["C1_per_set"][t])),
+        ("M2", "incoming weight over its uniform causal baseline within a factor 1.25 between start and end",
+         per2(lambda t: tt["predictions"]["C2_per_set"][t])),
+        ("M3", "normalised incoming weight larger for the instruction than for foreign text, interval above zero",
+         per2(lambda t: tt["predictions"]["C3_per_set"][t])),
+        ("M4", "last-row drain positive at every insertion position and equal for start and end",
+         per(lambda t: tt["predictions"]["C4_per_set"][t])),
+        ("K1", "first token's value norm at most 0.25 of the median external value norm at the clip heads",
+         per2(lambda t: tt["predictions"]["K1_per_set"][t])),
+        ("K2", "the first token adds back at most 0.25 of what the clip removes",
+         per2(lambda t: tt["predictions"]["K2_per_set"][t])),
+        ("K3", "first token the hub in 95\\% of sink-head cells, certificate in half of them, bound wherever it applies",
+         ok(tt["predictions"]["K3"])),
     ]
     lines = ["\\begin{tabular}{@{}lp{0.56\\linewidth}p{0.27\\linewidth}@{}}", "\\toprule",
              "\\hdr{Label} & \\hdr{Prediction} & \\hdr{Outcome} \\\\", "\\midrule"]
@@ -268,4 +321,5 @@ if __name__ == "__main__":
     capture_scaled()
     detect_scaled()
     registered()
+    lookalike()
     print("wrote", sorted(p.name for p in OUT.glob("*.tex")))
