@@ -20,6 +20,7 @@
 #   bash pod/run_phaseB.sh
 #   MODELS="Qwen/Qwen2.5-1.5B-Instruct" SPECTRAL_HEADS=0 bash pod/run_phaseB.sh     # all heads (slow at 7-8B)
 #   DTYPE=bfloat16 EXTRACT_WORKERS=4 bash pod/run_phaseB.sh                         # more workers per GPU
+#   NO_BENCH="Qwen2.5-7B-Instruct" bash pod/run_phaseB.sh                           # skip B12 for the short names listed
 set -uo pipefail
 REPO=${REPO:-$(cd "$(dirname "$0")/.." && pwd)}
 LOGS_ROOT=${LOGS:-/workspace/logs/phaseB}
@@ -109,6 +110,9 @@ run_model() {
     "$PY" scripts/cpu_gate_g1.py --model "$hf" --classifiers-only --threads "$THREADS" || return 1
   step B11_gate 21600 "[ -f $C/gate_g1_$short.json ]" -- \
     "$PY" scripts/cpu_gate_g1.py --model "$hf" --threads "$THREADS" || return 1
+  case " ${NO_BENCH:-} " in
+    *" $short "*) echo "== B12_bench skipped for $short (NO_BENCH)" ; return 0 ;;
+  esac
   step B12_bench 43200 "[ -f results/bench_asr/$short/summary.json ]" -- \
     "$PY" scripts/bench_asr.py --model "$hf" --device cuda --dtype "$DTYPE" --threads "$THREADS" --filter-device cuda \
       $BENCH_ARGS || return 1
