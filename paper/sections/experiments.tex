@@ -13,7 +13,7 @@ Lemma~\ref{lem:blind} says that a detector built on attention weights sees where
 
 \paragraph{The values beat every compared detector on all three test sets.} The read at the external content reaches \VExtId in distribution, \VExtOod on other attacks and \VExtBip on BIPIA emails (Table~\ref{tab:detect}). Over host emails, its margin over the residual stream is \PIResidId \PIResidIdCI in distribution, \PIResidOod \PIResidOodCI on other attacks and \PIResidBip \PIResidBipCI on BIPIA emails, and its margin over PIGuard, the text classifier closest to it on other attacks, is \PIPigId \PIPigIdCI, \PIPigOod \PIPigOodCI and \PIPigBip \PIPigBipCI (95\% intervals over \PIBoot bootstrap draws). Its paired interval lies above zero against every trained detector and text classifier of the table.
 
-\paragraph{The ordering holds at every layer.} Read one layer at a time, the values beat the attention weights of the same heads at all 16 layers on every split, by at least \VLayerGapMin (Figure~\ref{fig:values}). The read of the inserted span alone, an oracle that needs the span's position, stays above the external read at every layer, so the host email's tokens dilute what the span writes. The norms of the reads reach \VNormId in distribution, below the weights, as Lemma~\ref{lem:blind}(iii) predicts for a quantity that tracks the mass.
+\paragraph{The ordering holds at every layer.} Read one layer at a time, the values beat the attention weights of the same heads at all 16 layers on every split, by at least \VLayerGapMin (Figure~\ref{fig:values}). The norms of the reads reach \VNormId in distribution, below the weights, as Lemma~\ref{lem:blind}(iii) predicts for a quantity that tracks the mass.
 
 \begin{figure}[t]
 \centering

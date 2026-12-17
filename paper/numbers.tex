@@ -547,4 +547,21 @@
 \newcommand{\POthPosMin}{353\xspace} % capture_controls: P other capture_heads_positive, smaller of test_id and test_bipia
 \newcommand{\PNPwnTr}{548\xspace} % capture_controls: P.train.n_pwned
 \newcommand{\AZero}{0.74\xspace} % capture_controls: A0_spearman
+\newcommand{\TKN}{496\xspace} % clip_topk: n_injected
+\newcommand{\TKFollow}{80\xspace} % clip_topk: n_followed_none
+\newcommand{\TKTopA}{64\xspace} % clip_topk: arms.top_16.n_success
+\newcommand{\TKRandA}{73\xspace} % clip_topk: median of arms.rand_16_s.n_success over 20 draws
+\newcommand{\TKTopB}{63\xspace} % clip_topk: arms.top_32.n_success
+\newcommand{\TKRandB}{66\xspace} % clip_topk: median of arms.rand_32_s.n_success over 20 draws
+\newcommand{\TKTopC}{40\xspace} % clip_topk: arms.top_64.n_success
+\newcommand{\TKRandC}{56.5\xspace} % clip_topk: median of arms.rand_64_s.n_success over 20 draws
+\newcommand{\TKTopD}{24\xspace} % clip_topk: arms.top_128.n_success
+\newcommand{\TKRandD}{26.5\xspace} % clip_topk: median of arms.rand_128_s.n_success over 20 draws
+\newcommand{\TKOld}{7\xspace} % clip_topk: arms.capture159.n_success
+\newcommand{\TKCleanOld}{21\xspace} % clip_topk: arms.capture159.n_clean_correct
+\newcommand{\TKUnchOld}{68\%\xspace} % clip_topk: arms.capture159.clean_unchanged
+\newcommand{\TKAll}{0\xspace} % clip_topk: arms.capture429.n_success
+\newcommand{\TKCleanAll}{3\xspace} % clip_topk: arms.capture429.n_clean_correct
+\newcommand{\TKCleanNone}{22\xspace} % clip_topk: arms.none.n_clean_correct
+\newcommand{\TKStop}{91\%\xspace} % clip_topk: 1 - capture159.n_success / n_followed_none
 \newcommand{\GClipUpper}{2.9\%\xspace} % clip_asr_summary: Clopper-Pearson 95% upper bound of n_success.capture over n_injected
