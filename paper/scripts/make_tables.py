@@ -149,7 +149,8 @@ def detect_scaled():
             ("", "whole head outputs", G("whole_outputs@all")),
             ("", "residual stream, every layer", G("resid@all")),
             ("", "residual probe, one layer", G("residual_probe")),
-            ("", "TaskTracker, authors' prompts", G("tasktracker_faithful")),
+            ("", "TaskTracker, as published", G("tasktracker_faithful_authors")),
+            ("", "TaskTracker, authors' prompts, our fit", G("tasktracker_faithful")),
             ("", "TaskTracker, our prompt", G("tasktracker_pipeline")),
             ("", "attention weights, every head", G("anchored@all")),
             ("", "attention-graph spectra, top heads", G("spectral_global@attribution"))]),
@@ -159,7 +160,7 @@ def detect_scaled():
             ("", "ProtectAI DeBERTa, as released", G("protectai")),
             ("ctrl", "bag of words, trained", G("bag_of_words"))]),
         ("no training on injections", [
-            ("", "Attention Tracker", [de[s]["attention_tracker"]["I_vs_F"]["auroc"] for s in sets]),
+            ("", "Attention Tracker, authors' code", G("attention_tracker_faithful")),
             ("", "windowed perplexity", [de[s]["windowed_perplexity"]["I_vs_F"]["auroc"] for s in sets])]),
     ]
     allv = [r[2] for _, rs in groups for r in rs]
