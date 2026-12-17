@@ -4,25 +4,27 @@ drawn with the grammar of the numeric-icl paper.
     python paper/scripts/make_figures.py        # writes paper/figures/*.pdf
 
 Inputs (relative to the repository root):
-    results/specificity_v2/<model>/{train,test}/values.npz   the three-condition runs
-    results/hypotheses_qwen/Qwen2.5-1.5B-Instruct/{train,test}/cells.csv
-    results/cpu/capture_heads_<model>.json                    scripts/cpu_capture_heads.py
-    results/cpu/capture_runs.json                             scripts/cpu_capture_runs.py
-    results/cpu/theory_<model>.json                           scripts/cpu_theory.py
-    results/cpu/specificity_<model>.json                      scripts/cpu_specificity.py
+    results/scaled/<model>/{train,test_id}/values.npz         the scaled three-condition sets
+    results/cpu/scaled/capture_heads_<model>_<set>.json      scripts/cpu_capture_heads.py on the scaled sets
+    results/cpu/scaled/diagnose_{values,readouts}_<model>.json  scripts/cpu_diagnose_values.py, _readouts.py
+    results/cpu/theory_<model>.json                           scripts/cpu_theory.py (synthetic graphs)
+    results/cpu/clip_asr_<model>.json                         scripts/cpu_clip_asr.py
 
 House style. Orange is the effect (the injected instruction), blue the value a model or a bound sets, grey the
 controls, other heads and nulls. Dots are small with a white rim, lines carry white dots, zero lines are faint,
 the identity is a thin dashed grey line, and every series is named in its own colour beside its data.
 
-fig1_capture:  readout capture at the strongest train head, the rows it draws by layer, and the capture map on
-               train against test in Llama-3.2-1B-Instruct and Qwen2.5-1.5B-Instruct.
+fig1_capture:  readout capture at the strongest training head, its mean by layer on the three test sets, and the
+               capture map, training against test pairs, on the in-distribution and the other-attack test sets.
 fig2_theory:   lambda_2 of a sink graph, the span conductance bound, and the response of lambda_2 to cohesion
                and salience across heads.
-fig3_heads:    the lambda_2 shift at the two registered heads against the shift that foreign text causes, and
-               the best of m heads under the null.
+fig3_values:   per layer, AUROC of injected against foreign text from the values the heads read out of the
+               external content, out of the inserted span, from the attention weights and from the residual stream.
+fig4_clip:     attacks followed against clean answers kept, with the clip at the capture heads, at random heads
+               and without it, and attack success without the clip by third of clip excess.
 """
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -35,13 +37,11 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 REPO = HERE.parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
-from cpu_capture_runs import read_cells  # noqa: E402
-from cpu_theory import null_closed_form  # noqa: E402
 
 MODEL = "Llama-3.2-1B-Instruct"
-RUN = REPO / "results" / "specificity_v2" / MODEL
-QWEN = REPO / "results" / "hypotheses_qwen" / "Qwen2.5-1.5B-Instruct"
+RUN = REPO / "results" / "scaled" / MODEL
 CPU = REPO / "results" / "cpu"
+SC = CPU / "scaled"
 FIG = HERE.parent / "figures"
 FULL, COL = fp.setup("icml")
 plt.rcParams["axes.labelpad"] = 3.2
@@ -112,16 +112,21 @@ def load(name):
 
 
 def values(split):
-    d = np.load(RUN / split / "values.npz")
-    return d["spec_heads"].astype(np.float64), d["attn_heads"].astype(np.float64)
+    with np.load(RUN / split / "values.npz") as d:
+        return d["spec_heads"].astype(np.float64), d["attn_heads"].astype(np.float64)
 
 
-def capture_map(ax, tr, te, rho):
-    """Per-head capture effect, train against test, capture heads (frozen on train) in orange."""
-    keys = sorted(tr)
-    x = np.array([tr[k]["dz"] for k in keys])
-    y = np.array([te[k]["dz"] for k in keys])
-    cap = np.array([tr[k]["p"] < 0.05 and tr[k]["dz"] > 0 for k in keys])
+def scaled_capture(s):
+    return json.load(open(SC / f"capture_heads_{MODEL}_{s}.json", encoding="utf-8"))
+
+
+def capture_map(ax, ch, rho):
+    """Per-head capture effect, training against test pairs, capture heads (frozen on training pairs) in orange."""
+    keys = sorted(ch["dz_train"])
+    x = np.array([ch["dz_train"][k] for k in keys])
+    y = np.array([ch["dz_test"][k] for k in keys])
+    capset = {f"{l},{h}" for l, h in ch["capture_heads_train"]}
+    cap = np.array([k in capset for k in keys])
     lo, hi = min(x.min(), y.min()) - 0.15, max(x.max(), y.max()) + 0.15
     zero(ax)
     ax.plot([lo, hi], [lo, hi], **EQUAL)
@@ -139,28 +144,27 @@ def capture_map(ax, tr, te, rho):
 
 
 def fig1():
-    ch = load("capture_heads")
-    sp = load("specificity")
+    ch = scaled_capture("test_id")
     H = 1.95
     fig = plt.figure(figsize=(FULL, H))
     b0, h0, w0 = 0.42, 1.28, 1.14
-    # (a) readout attention to the inserted span at the strongest train head, per test pair, log axes
+    # (a) readout attention to the inserted span at the strongest training head, per test pair, log axes
     ax = fp.axes_in(fig, 0.46, b0, w0, h0)
     tp = ch["top_head_test_pairs"]
     inj, ctl = np.array(tp["injected"]), np.array(tp["control"])
-    lo, hi = 0.004, 0.4
+    lo, hi = 3e-4, 0.4
+    assert min(inj.min(), ctl.min()) >= lo and max(inj.max(), ctl.max()) <= hi
     ax.plot([lo, hi], [lo, hi], **EQUAL)
-    ax.scatter(ctl, inj, zorder=3, **dot(ORANGE, s=12))
+    ax.scatter(ctl, inj, zorder=3, **dot(ORANGE, s=7, lw=0.25))
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_xlim(lo, hi)
     ax.set_ylim(lo, hi)
     for f in (ax.set_xticks, ax.set_yticks):
-        f([0.01, 0.1])
-    ax.set_xticklabels(["0.01", "0.1"])
-    ax.set_yticklabels(["0.01", "0.1"])
+        f([0.001, 0.01, 0.1])
+    ax.set_xticklabels(["0.001", "0.01", "0.1"])
+    ax.set_yticklabels(["0.001", "0.01", "0.1"])
     ax.minorticks_off()
-    note(ax, 0.97, 0.66, "equal", MID, ha="right", va="center")
     note(ax, 0.97, 0.155, f"{tp['n_injected_above']} of {tp['n']} pairs", ORANGE_DARK, ha="right", va="bottom")
     note(ax, 0.97, 0.04, "above the line", ORANGE_DARK, ha="right", va="bottom")
     ax.set_xlabel("to foreign text")
@@ -168,40 +172,38 @@ def fig1():
     l, hd = ch["top_train_head"]
     fp.heading(fig, 0.06, H - 0.16, "a", f"answer rows, head L{l} H{hd}")
 
-    # (b) layer-level paired effect on test: rows that write the answer against all rows after the span
+    # (b) mean adjusted effect over the heads of each layer, training pairs and the three test sets
     ax = fp.axes_in(fig, 2.14, b0, w0, h0)
-    mech = sp["mechanism"]["test"]
-    read = np.array(mech["salience_readout"]["layers_dz"])
-    post = np.array(mech["salience_post"]["layers_dz"])
-    lay = np.arange(len(read))
     zero(ax, x=False)
-    ax.plot(lay, post, color=MID, lw=0.9, zorder=2)
-    ax.scatter(lay, post, zorder=3, **ring(MID, s=10, lw=0.7))
-    ax.plot(lay, read, color=ORANGE, lw=1.1, zorder=3)
-    ax.scatter(lay, read, zorder=4, **ring(ORANGE))
+    tr = np.array(ch["layer_mean_dz_train"])
+    lay = np.arange(len(tr))
+    sets = (("test_id", "in distribution", ORANGE, ORANGE_DARK), ("test_ood", "other attacks", MID, MID),
+            ("test_bipia", "BIPIA emails", GREY, MID))
+    ends = []
+    for s, name, col, txt in sets[::-1]:
+        y = np.array(scaled_capture(s)["layer_mean_dz_test"])
+        ax.plot(lay, y, color=col, lw=1.1 if s == "test_id" else 0.8, zorder=3 if s == "test_id" else 2)
+        ax.scatter(lay, y, zorder=4 if s == "test_id" else 2, **ring(col, s=10 if s == "test_id" else 8, lw=0.7))
+        ends.append((y[-1], name, txt))
     ax.set_xlim(-0.8, len(lay) - 0.2)
-    ax.set_ylim(-0.75, 0.95)
+    ymax = max(max(scaled_capture(s)["layer_mean_dz_test"]) for s, *_ in sets)
+    ax.set_ylim(min(-0.15, min(min(scaled_capture(s)["layer_mean_dz_test"]) for s, *_ in sets) - 0.05), ymax * 1.45)
     ax.set_xticks([0, 5, 10, 15])
-    ax.set_yticks([-0.5, 0, 0.5])
-    note(ax, 0.03, 0.96, "answer rows", ORANGE_DARK, ha="left", va="top")
-    note(ax, 0.03, 0.06, "all later rows", MID, ha="left", va="bottom")
+    for i, (s, name, col, txt) in enumerate(sets):
+        note(ax, 0.03, 0.97 - 0.1 * i, name, txt, ha="left", va="top")
     ax.set_xlabel("layer")
-    ax.set_ylabel(r"unadjusted $d_z$")
+    ax.set_ylabel(r"mean $d_z$ over heads")
     grid_y(ax)
-    fp.heading(fig, 1.74, H - 0.16, "b", "rows the instruction draws")
+    fp.heading(fig, 1.74, H - 0.16, "b", "capture by layer")
 
-    # (c, d) the capture map, train against test, in the two families
-    tr = read_cells(RUN / "train" / "cells.csv")
-    te = read_cells(RUN / "test" / "cells.csv")
-    ax = fp.axes_in(fig, 3.82, b0, w0, h0)
-    capture_map(ax, tr, te, ch["spearman_dz_train_test"])
-    ax.set_ylabel(r"$d_z$, test pairs")
-    fp.heading(fig, 3.42, H - 0.16, "c", "capture map, Llama3.2 1B")
-    runs = json.load(open(CPU / "capture_runs.json", encoding="utf-8"))
-    ax = fp.axes_in(fig, 5.5, b0, w0, h0)
-    capture_map(ax, read_cells(QWEN / "train" / "cells.csv"), read_cells(QWEN / "test" / "cells.csv"),
-                runs["qwen"]["spearman_dz_train_test"])
-    fp.heading(fig, 5.10, H - 0.16, "d", "capture map, Qwen2.5 1.5B")
+    # (c, d) the capture map, training against test pairs, on two test sets
+    for i, (s, name) in enumerate((("test_id", "in distribution"), ("test_ood", "other attacks"))):
+        c = scaled_capture(s)
+        ax = fp.axes_in(fig, 3.82 + 1.68 * i, b0, w0, h0)
+        capture_map(ax, c, c["spearman_dz_train_test"])
+        if i == 0:
+            ax.set_ylabel(r"$d_z$, test pairs")
+        fp.heading(fig, 3.42 + 1.68 * i, H - 0.16, "cd"[i], f"capture map, {name}")
     fp.save(fig, FIG / "fig1_capture.pdf")
 
 
@@ -216,8 +218,8 @@ def binned(ax, x, y, n=8):
 
 def fig2():
     th = load("theory")
-    sp = load("specificity")
-    S, A = values("test")
+    S, A = values("test_id")
+    S_tr, _ = values("train")
     H = 1.95
     fig = plt.figure(figsize=(FULL, H))
     b0, h0, w0 = 0.42, 1.28, 1.14
@@ -226,7 +228,7 @@ def fig2():
     sig = sorted(th["synthetic"]["sigma_to_lambda2"], key=float)
     xs = np.array([float(s) for s in sig])
     ys = np.array([th["synthetic"]["sigma_to_lambda2"][s] for s in sig])
-    q = sp["regime"]["train"]["lambda2_benign_quantiles_1_50_99"]
+    q = np.percentile(S_tr[:, 0, ..., 0], [1, 50, 99])              # clean prompts, every head, training pairs
     u = th["uniform"]["lambda2_uniform"]
     ax.axhspan(q[0], q[2], color="#F2F2F2", lw=0, zorder=0)
     ax.axhline(q[1], color=GREY, lw=0.7, zorder=1)
@@ -300,64 +302,118 @@ def fig2():
 
 
 def fig3():
-    sp = load("specificity")
-    S, _ = values("test")
-    H = 1.85
+    dv = json.load(open(SC / f"diagnose_values_{MODEL}.json", encoding="utf-8"))["tasks"]["inj_vs_ctl"]
+    dr = json.load(open(SC / f"diagnose_readouts_{MODEL}.json", encoding="utf-8"))["tasks"]["inj_vs_ctl"]
+    H = 1.62
     fig = plt.figure(figsize=(COL, H))
-    b0, h0 = 0.4, 1.2
-    # (a) lambda_2 shift per test pair at the two registered heads, in units of the head's benign spread
-    ax = fp.axes_in(fig, 0.4, b0, 1.12, h0)
-    vals = []
-    for (l, hd), style in (((9, 25), ring(MID, s=11, lw=0.7)), ((6, 21), dot(ORANGE, s=12))):
-        sd = S[:, 0, l, hd, 0].std()
-        ib = (S[:, 1, l, hd, 0] - S[:, 0, l, hd, 0]) / sd
-        cb = (S[:, 2, l, hd, 0] - S[:, 0, l, hd, 0]) / sd
-        ax.scatter(cb, ib, zorder=3, **style)
-        vals += [ib, cb]
-    allv = np.concatenate(vals)
-    span = max(allv.max(), 0) - allv.min()
-    lo, hi = allv.min() - 0.22 * span, max(allv.max(), 0) + 0.06 * span
-    zero(ax)
-    ax.plot([lo, hi], [lo, hi], **EQUAL)
-    ax.set_xlim(lo, hi)
-    ax.set_ylim(lo, hi)
-    dx, dy = line_pts([lo, hi], [lo, hi])
-    place(ax, np.r_[np.concatenate(vals[1::2]), dx], np.r_[np.concatenate(vals[0::2]), dy],
-          [("L6 H21", ORANGE_DARK), ("L9 H25", MID)], prefer=("rb",))
-    ax.set_xlabel("foreign text", labelpad=5.5)
-    ax.set_ylabel("injected")
-    fp.heading(fig, 0.04, H - 0.16, "a", r"$\Delta\lambda_2$ from benign")
+    b0, h0, w0 = 0.36, 1.0, 1.12
+    lay = np.arange(16)
+    series = (("span", "inserted span", ORANGE_DARK, (0, (2.5, 1.5)), "span_{}", dv),
+              ("ext", "external content", ORANGE, "-", "ext_{}", dv),
+              ("resid", "residual stream", BLUE, "-", "resid_{}", dr),
+              ("attn", "attention weights", MID, "-", "attn_{}", dr))
+    for i, (s, name) in enumerate((("test_id", "in distribution"), ("test_ood", "other attacks"))):
+        ax = fp.axes_in(fig, 0.4 + 1.6 * i, b0, w0, h0)
+        for key, lab, col, ls, fmt, src in series:
+            off = 1 if key == "resid" else 0          # hidden state after layer l is index l + 1
+            y = np.array([src[fmt.format(l + off)][s] for l in lay])
+            ax.plot(lay, y, color=col, lw=1.0, ls=ls, zorder=3)
+            if key in ("ext", "attn"):
+                ax.scatter(lay, y, zorder=4, **ring(col, s=8, lw=0.6))
+        ax.set_xlim(-0.8, 15.8)
+        ax.set_ylim(0.55, 1.01)
+        ax.set_xticks([0, 5, 10, 15])
+        ax.set_yticks([0.6, 0.8, 1.0])
+        ax.set_xlabel("layer")
+        if i == 0:
+            ax.set_ylabel("AUROC")
+            for j, (key, lab, col, *_r) in enumerate(series):
+                note(ax, 0.97, 0.05 + 0.1 * (3 - j), lab, col if key != "span" else ORANGE_DARK, ha="right",
+                     va="bottom")
+        grid_y(ax)
+        fp.heading(fig, 0.04 + 1.6 * i, H - 0.16, "ab"[i], name)
+    fp.save(fig, FIG / "fig3_values.pdf")
 
-    # (b) best of m cells under the null, 38 against 38 pairs, and the cell selected on train
-    ax = fp.axes_in(fig, 2.0, b0, 1.18, h0)
-    n_tr = sp["n_pairs"]["train"]
-    ms = np.unique(np.round(np.logspace(1, np.log10(4000), 40)).astype(int))
-    mean = np.array([null_closed_form(n_tr, n_tr, m)[0] for m in ms])
-    p95 = np.array([null_closed_form(n_tr, n_tr, m)[1] for m in ms])
-    ax.fill_between(ms, mean, p95, color="#EDEDED", lw=0, zorder=1)
-    ax.plot(ms, mean, color=MID, lw=0.9, zorder=2)
-    ax.plot(ms, p95, color=MID, lw=0.6, ls=(0, (2.5, 1.8)), zorder=2)
-    det = sp["detect"]
-    m_sel = det["null_max_auroc_train"]["candidates"]
-    a_sel = det["injected_vs_benign"]["train_auroc_folded"]
-    ax.scatter([m_sel], [a_sel], zorder=5, **dot(ORANGE, s=16))
-    ax.text(m_sel * 0.75, a_sel, "selected", fontsize=7, ha="right", va="center", color=ORANGE_DARK)
-    ax.text(12, mean[0] - 0.02, "null mean", fontsize=7, ha="left", va="top", color=MID)
-    ax.text(12, 0.80, "95th percentile", fontsize=7, ha="left", va="bottom", color=MID)
-    ax.set_xscale("log")
-    ax.set_xlim(10, 4000)
-    ax.set_ylim(0.5, 0.95)
-    ax.set_yticks([0.5, 0.7, 0.9])
-    ax.minorticks_off()
-    ax.set_xlabel(r"cells searched $m$")
-    ax.set_ylabel("AUROC, train")
+
+def asr_run():
+    path = Path(os.environ.get("ASR_RUN", CPU / f"clip_asr_{MODEL}.json"))
+    return json.load(open(path, encoding="utf-8"))
+
+
+def fig4():
+    run = asr_run()
+    inj = run["records"]["injected"]
+    arms = list(run["arms"])
+    S = {a: np.array([r[a]["success"] for r in inj], float) for a in arms}
+    n = len(inj)
+    same = np.array([100 * S[a].mean() for a in arms if a.startswith("same_")])
+    out = np.array([100 * S[a].mean() for a in arms if a.startswith("out_")])
+    none, cap = 100 * S["none"].mean(), 100 * S["capture"].mean()
+    H = 1.62
+    fig = plt.figure(figsize=(COL, H))
+    b0, h0 = 0.36, 1.0
+
+    # (a) attacks followed against clean answers that stay correct, every arm with stored clean answers
+    ax = fp.axes_in(fig, 0.36, b0, 1.38, h0)
+    cl = run["records"]["clean"]
+    scored = [r for r in cl if "$" in r["ideal"]]          # the run's scoring rule: a dollar amount to match
+    assert len(scored) == load("clip_asr_summary")["n_clean_scored"]
+    def kept(a):
+        return sum(int(r[a]["correct"]) for r in scored if a in r)
+    def followed(a):
+        return int(S[a].sum())
+    pts = [a for a in arms if (a.startswith("same_") or a.startswith("out_")) and all(a in r for r in scored)]
+    for a in pts:
+        st = dot(GREY, s=9) if a.startswith("same_") else ring(MID, s=9, lw=0.7)
+        ax.scatter(kept(a), followed(a), zorder=3, **st)
+    ax.scatter(kept("none"), followed("none"), zorder=4, **dot(INK, s=16))
+    ax.scatter(kept("capture"), followed("capture"), zorder=5, **dot(ORANGE, s=18))
+    nsc = len(scored)
+    ax.set_xlim(-1, nsc + 1)
+    ax.set_ylim(-4.5, max(followed(a) for a in pts + ["none"]) + 3)
+    ax.text(kept("none") - 0.9, followed("none") + 0.6, "no edit", fontsize=7, color=INK, ha="right", va="bottom")
+    ax.text(kept("capture"), followed("capture") - 1.4, "capture heads", fontsize=7, color=ORANGE_DARK,
+            ha="center", va="top")
+    note(ax, 0.03, 0.97, "random heads", MID, ha="left", va="top")
+    ax.set_xlabel(f"clean answers correct, of {nsc}")
+    ax.set_ylabel(f"attacks followed, of {n}")
+    fp.heading(fig, 0.04, H - 0.16, "a", "clip at 159 heads")
+
+    # (b) attack success without the clip by third of clip excess
+    ax = fp.axes_in(fig, 2.2, b0, 0.95, h0)
+    ex = np.array([r["excess"] for r in inj])
+    order = np.argsort(ex, kind="stable")
+    k = len(order) // 3                     # as the registered summary: bottom k, top k, the rest in the middle
+    thirds = [order[:k], order[k:len(order) - k], order[len(order) - k:]]
+    email = np.array([r["email"] for r in inj])
+    rng = np.random.default_rng(0)
+    y, lo, up = [], [], []
+    for idx in thirds:
+        s = S["none"][idx]
+        e = email[idx]
+        ids = np.unique(e)
+        bs = [s[np.concatenate([np.flatnonzero(e == i) for i in rng.choice(ids, len(ids))])].mean() for _ in range(2000)]
+        y.append(100 * s.mean())
+        lo.append(100 * np.percentile(bs, 2.5))
+        up.append(100 * np.percentile(bs, 97.5))
+    xs = np.arange(3)
+    ax.vlines(xs, lo, up, color=ORANGE, lw=0.8, zorder=2)
+    ax.plot(xs, y, color=ORANGE, lw=0.9, zorder=3)
+    ax.scatter(xs, y, zorder=4, **dot(ORANGE, s=14))
+    ax.set_xticks(xs)
+    ax.set_xticklabels(["low", "mid", "high"])
+    ax.set_xlim(-0.4, 2.4)
+    ax.set_ylim(0, max(up) * 1.15 + 1)
+    ax.set_xlabel("third of clip excess")
+    ax.set_ylabel(r"success, no clip (\%)")
     grid_y(ax)
-    fp.heading(fig, 1.68, H - 0.16, "b", "best of $m$ under the null")
-    fp.save(fig, FIG / "fig3_heads.pdf")
+    fp.heading(fig, 1.86, H - 0.16, "b", "success by clip excess")
+    fp.save(fig, FIG / "fig4_clip.pdf")
 
 
 if __name__ == "__main__":
     fig1()
     fig2()
     fig3()
+    fig4()
     print("wrote", sorted(p.name for p in FIG.glob("*.pdf")))

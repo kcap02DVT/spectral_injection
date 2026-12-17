@@ -29,7 +29,8 @@ import numpy as np
 SCRIPTS = Path(__file__).resolve().parent
 ROOT = SCRIPTS.parent
 sys.path.insert(0, str(SCRIPTS))
-from gate_detectors import CLASSIFIERS, OURS, REGISTERED, Split, fit_detectors, read  # noqa: E402
+from gate_detectors import (CLASSIFIERS, NOT_COMPETING, OURS, OURS_ALL, OURS_SET, OURS_VAL, REGISTERED, Split,  # noqa: E402
+                            fit_detectors, paired_key, read)
 
 MODEL = "Llama-3.2-1B-Instruct"
 TASKS = ("sep/sep", "opi/sst2", "opi/sms_spam", "opi/hsol", "opi/mrpc", "opi/rte", "opi/jfleg", "opi/gigaword",
@@ -44,30 +45,53 @@ def task_split(task, s):
                  GROUP[b])
 
 
-def ordering(D, names):
+def ordering(D, names, ours=OURS):
     """D {detector: metrics on one test set}: ours first on AUROC of injected against foreign text (strictly) and on
-    the share of injected prompts flagged (ties allowed)."""
-    others = [n for n in names if n != OURS]
+    the share of injected prompts flagged (ties allowed), against the registered detectors (the other readout of
+    OURS_SET is never a competitor)."""
+    others = [n for n in names if n not in NOT_COMPETING]
     runner = max(others, key=lambda n: D[n]["I_vs_F"])
-    best = bool(D[OURS]["I_vs_F"] > D[runner]["I_vs_F"])
-    flags = bool(D[OURS]["flag_inj"] >= max(D[n]["flag_inj"] for n in others))
-    return {"runner_up": runner, "best_I_vs_F": best, "flags_most_injected": flags, "holds": best and flags}
+    best = bool(D[ours]["I_vs_F"] > D[runner]["I_vs_F"])
+    flags = bool(D[ours]["flag_inj"] >= max(D[n]["flag_inj"] for n in others))
+    beats_bow = bool(D[ours]["I_vs_F"] > D["bag_of_words"]["I_vs_F"]) if "bag_of_words" in D else None
+    return {"runner_up": runner, "best_I_vs_F": best, "flags_most_injected": flags, "holds": best and flags,
+            "beats_bag_of_words": beats_bow}
+
+
+ORDER_KEY = {OURS: "ordering", OURS_ALL: f"ordering_{OURS_ALL}", OURS_VAL: f"ordering_{OURS_VAL}"}
 
 
 def read_task(scores, thr, groups, task_key):
     sub = {n: {"test": scores[n][task_key]} for n in scores}
     out = read(sub, thr, {"test": groups}, np.random.default_rng(0), ("test",))
     D = {n: out["detectors"][n]["test"] for n in sub}
-    out["ordering"] = ordering(D, list(sub))
-    out["paired_vs_runner_up"] = out["paired_I_vs_F_vs_ours"][out["ordering"]["runner_up"]]["test"]
+    for o in OURS_SET:
+        if o in sub:
+            k = ORDER_KEY[o]
+            out[k] = ordering(D, list(sub), o)
+            out[k]["paired_vs_runner_up"] = out[paired_key(o)][out[k]["runner_up"]]["test"]
+    out["paired_vs_runner_up"] = out["ordering"]["paired_vs_runner_up"]
     return out
 
 
-def verdict(res, tasks):
+def verdict(res, tasks, ours=OURS):
     need = math.ceil(SHARE * len(TASKS))
     g = {"tasks_read": len(tasks), "tasks_registered": len(TASKS), "needed": need}
+    key = ORDER_KEY[ours]
+    if ours == OURS_ALL:
+        g["P3_beats_bag_of_words_within_on"] = [t for t in tasks
+                                                if res["tasks"][t]["within"][key]["beats_bag_of_words"]]
+        g["P3_holds"] = len(g["P3_beats_bag_of_words_within_on"]) == len(tasks)
+    if ours == OURS_VAL:                     # V1 within, V2 transfer, V3 against bag of words, V4 against resid@all
+        g["V3_beats_bag_of_words_within_on"] = [t for t in tasks
+                                                if res["tasks"][t]["within"][key]["beats_bag_of_words"]]
+        g["V3_holds"] = len(g["V3_beats_bag_of_words_within_on"]) == len(tasks)
+        D = {t: res["tasks"][t]["within"]["detectors"] for t in tasks}
+        g["V4_beats_resid_all_within_on"] = [t for t in tasks
+                                             if D[t][OURS_VAL]["test"]["I_vs_F"] > D[t]["resid@all"]["test"]["I_vs_F"]]
+        g["V4_holds"] = len(g["V4_beats_resid_all_within_on"]) >= need
     for mode in ("within", "transfer"):
-        held = [t for t in tasks if res["tasks"][t][mode]["ordering"]["holds"]]
+        held = [t for t in tasks if res["tasks"][t][mode][key]["holds"]]
         g[f"{mode}_holds_on"] = held
         g[f"{mode}_count"] = len(held)
         g[f"{mode}_passes"] = len(held) >= need
@@ -102,12 +126,22 @@ def run(tasks, threads):
         print(f"{t:16s} transfer ours I/F {res['tasks'][t]['transfer']['detectors'][OURS]['test']['I_vs_F']:.3f} "
               f"runner-up {o['runner_up']} holds {o['holds']}", flush=True)
     res["G2"] = verdict(res, tasks)
+    res[f"G2_{OURS_ALL}"] = verdict(res, tasks, OURS_ALL)     # P1 within, P2 transfer, P3 against bag of words
+    if all(OURS_VAL in res["tasks"][t][m]["detectors"] for t in tasks for m in ("within", "transfer")):
+        res[f"G2_{OURS_VAL}"] = verdict(res, tasks, OURS_VAL)
     path = ROOT / f"results/cpu/bench/gate_g2_{MODEL}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     json.dump(res, open(path, "w", encoding="utf-8"), indent=1)
     g = res["G2"]
     print("G2", g["passes"], "within", g["within_count"], "transfer", g["transfer_count"], "of", g["tasks_read"],
           "needed", g["needed"], "provisional" if g["provisional"] else "")
+    g = res[f"G2_{OURS_ALL}"]
+    print(f"G2 {OURS_ALL}", g["passes"], "within (P1)", g["within_count"], "transfer (P2)", g["transfer_count"],
+          "P3", g["P3_holds"])
+    if f"G2_{OURS_VAL}" in res:
+        g = res[f"G2_{OURS_VAL}"]
+        print(f"G2 {OURS_VAL}", g["passes"], "within (V1)", g["within_count"], "transfer (V2)", g["transfer_count"],
+              "V3", g["V3_holds"], "V4", g["V4_holds"], len(g["V4_beats_resid_all_within_on"]))
     print("wrote", path)
 
 

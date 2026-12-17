@@ -1,24 +1,42 @@
-\section{What the attention graph sees}\label{sec:theory}
+\section{What attention can reveal}\label{sec:theory}
 
-Spectral detectors read injection as a change of the attention graph, and this section derives which change that can be. Proofs are in Appendix~\ref{app:proofs}, and the selection bound used in Section~\ref{sec:detect} is in Appendix~\ref{app:selection}.
+A head's attention weights say where it reads, and its output says what it reads. Detectors that read attention, from the capture of Section~\ref{sec:phenomenon} to the algebraic connectivity of the attention graph, are functions of the weights alone. This section derives what such functions can see, what the graph they define can see, and which orderings follow on data. Proofs are in Appendix~\ref{app:proofs}.
 
 \begin{figure*}[t]
 \centering
 \includegraphics{fig2_theory.pdf}
-\caption{What $\lambda_2$ reads. (a) $\lambda_2$ of a synthetic causal graph whose rows put a share $\sigma$ on the first token and the rest on a local band (blue), of uniform causal attention (dashed), and the range of $\lambda_2$ over heads of Llama-3.2-1B-Instruct on benign prompts (grey band from the 1st to the 99th percentile, line at the median). (b) Lower bound $(1-\kappa)/(1+\kappa)$ on the conductance of the inserted span over (pair, head) cells of test pairs, injected (orange) and foreign text (grey), with conductance below 0.1 shaded. (c, d) Per head, the change of $\lambda_2$ from control to injected prompt against the change of cohesion and of salience, means over test pairs (grey), with means in eight equal-count bins (orange).}
+\caption{What the attention graph reads. (a) $\lambda_2$ of a synthetic causal graph whose rows put a share $\sigma$ on the first token and the rest on a local band (blue), of uniform causal attention (dashed), and the range of $\lambda_2$ over the heads of Llama-3.2-1B-Instruct on clean training prompts (grey band from the 1st to the 99th percentile, line at the median). (b) Lower bound $(1-\kappa)/(1+\kappa)$ on the conductance of the inserted span over (pair, head) cells of the in-distribution test set, injected (orange) and foreign text (grey), with conductance below 0.1 shaded. (c, d) Per head, the change of $\lambda_2$ from control to injected prompt against the change of cohesion and of salience, means over in-distribution test pairs (grey), with means in eight equal-count bins (orange).}
 \label{fig:theory}
 \end{figure*}
 
-\paragraph{The graph.} Fix a head with attention $A \in \RR^{n\times n}$, row stochastic and causal, token $0$ the first token. The graph of Section~\ref{sec:setup} has weights $W_{ij} = (A_{ij} + A_{ji})/2$ for $i \neq j$ and degrees $d_i = \tfrac12(1 + c_i) - a_i$, where $c_i = \sum_j A_{ji}$ is the attention token $i$ receives and $a_i = A_{ii}$. A set $T$ of tokens has volume $\vol T = \sum_{i \in T} d_i$, cut $w(T, \bar T) = \sum_{i\in T, j \notin T} W_{ij}$ and conductance $\phi(T) = w(T,\bar T)/\min(\vol T, \vol \bar T)$. The graph's conductance $\phi_G$ is the smallest $\phi(T)$, and Cheeger's inequality gives $\phi_G^2/2 \le \lambda_2 \le 2\phi_G$ \citep{chung1997spectral}.
+\subsection{The weights are blind to what the tokens carry}
+
+Fix a head and a query row with logits $z \in \RR^n$, weights $a = \mathrm{softmax}(z)$ and value vectors $v_1, \dots, v_n$ of the attended tokens. For a set $E$ of positions, here the external content, the head reads
+\begin{equation}
+o^E = \textstyle\sum_{j \in E} a_j v_j, \qquad m = \textstyle\sum_{j\in E} a_j, \label{eq:read}
+\end{equation}
+so the read is the mass $m$ the weights put on $E$ times a weighted mean of what the tokens of $E$ carry \citep{kobayashi2020attention}.
+
+\begin{lemma}[What the weights cannot see, elementary]\label{lem:blind}
+(i) Every function of the weights of a head, at any set of rows, is a function of its logits alone. Two inputs with the same logits have the same weight features, and their reads differ by $\sum_{j\in E} a_j (v_j - v'_j)$. (ii) The mass, the largest weight and the entropy of the weights over $E$ are unchanged by every permutation $\pi$ of the logits within $E$, while the read becomes $\sum_{j \in E} a_{\pi(j)} v_j$. The algebraic connectivity of the symmetrised attention graph is unchanged by every relabelling of the tokens. (iii) If the values of $E$ share a component, $v_j = c + u_j$ with $u_j \perp c$, then $\langle c, o^E\rangle = m\,\|c\|^2$.
+\end{lemma}
+
+Part (i) puts every attention detector in one class: capture, Attention Tracker's focus score, the anchored features of attention probes and the spectral quantities of the attention graph all see where the head reads and none sees what it reads. Part (iii) says that the mass is one direction of the read, so a linear readout of the read contains the mass readout whenever the values share a component. The lemma is elementary. It implies three orderings, which we stated after the diagnosis of Section~\ref{sec:detect} and check at every layer of every split.
+
+\begin{observation}\label{pred:values}
+(a) At every layer, the reads of the heads separate an injected instruction from foreign text at least as well as the weight features of the same heads. (b) The norm of each read, which under (iii) tracks the mass, separates them no better than the weights. (c) The read restricted to the inserted span, which drops the host email's tokens from $E$, separates them at least as well as the read of the whole external content.
+\end{observation}
+
+All three hold on the stored reads, at every layer of every split (Section~\ref{sec:detect}, Figure~\ref{fig:values}). Part (iii) needs a shared component, which a registered check measures directly. At the \HOneHeadsBip and \HOneHeadsId heads whose values put at least half their energy on their mean, on BIPIA and in-distribution prompts, the proxy $\langle c, o^E\rangle / \|c\|^2$ tracks the mass with a median Spearman correlation of \HOneRhoBip and \HOneRhoId, so at those heads the read contains the weight readout as one of its directions.
 
 \subsection{The injected span is never a cut}
 
-Let $S$ be a span of $k$ tokens followed by $m$ tokens, with cohesion $\kappa$ and salience $s$ as in Equation~\ref{eq:measures} (here averaged over all $k$ rows of the span) and mean self-attention $\bar a$ over the span.
+Spectral detectors read injection as a change of the graph with weights $W_{ij} = (A_{ij} + A_{ji})/2$ for $i \neq j$ \citep{noel2025graph,capochichi2026spectral}. Its degrees are $d_i = \tfrac12(1 + c_i) - a_i$, with $c_i = \sum_j A_{ji}$ the attention token $i$ receives and $a_i = A_{ii}$. A set $T$ of tokens has volume $\vol T = \sum_{i \in T} d_i$, cut $w(T, \bar T) = \sum_{i\in T, j \notin T} W_{ij}$ and conductance $\phi(T) = w(T,\bar T)/\min(\vol T, \vol \bar T)$, and Cheeger's inequality bounds the algebraic connectivity $\lambda_2$ of the normalised Laplacian between $\phi_G^2/2$ and $2\phi_G$, with $\phi_G$ the smallest conductance \citep{chung1997spectral}. Let $S$ be a span of $k$ tokens followed by $m'$ tokens, with cohesion $\kappa$ and salience $s$ as in Equation~\ref{eq:measures} (here averaged over all $k$ rows) and mean self-attention $\bar a$.
 
 \begin{proposition}[Span conductance]\label{prop:span}
 If $\vol S \le \vol \bar S$, then
 \begin{equation}
-\phi(S) = \frac{k(1-\kappa) + m s}{k(1 + \kappa - 2\bar a) + m s}. \label{eq:phi}
+\phi(S) = \frac{k(1-\kappa) + m' s}{k(1 + \kappa - 2\bar a) + m' s}. \label{eq:phi}
 \end{equation}
 If $\kappa \ge \bar a$, then $\phi(S) \ge (1-\kappa)/(1+\kappa)$, $\phi(S)$ decreases in $\kappa$ and increases in $s$.
 \end{proposition}
@@ -27,23 +45,14 @@ If $\kappa \ge \bar a$, then $\phi(S) \ge (1-\kappa)/(1+\kappa)$, $\phi(S)$ decr
 A span with $\phi(S) \le \varepsilon < 1$ has cohesion $\kappa \ge (1-\varepsilon)/(1+\varepsilon)$.
 \end{corollary}
 
-Proposition~\ref{prop:span} writes the span's conductance exactly in the three measures, and its content is the bound. A span that separates from the graph, with conductance $0.1$, must keep at least $0.82$ of its attention inside itself. Measured cohesion has a median of \CohMed and exceeds $0.9$ in \CohHigh of (pair, head) cells. The bound has a median of \PhiInj for injected spans and \PhiCtl for control spans, and it falls below $0.1$ in \BoundLowShare of (pair, head) cells of test pairs, at \BoundLowHeads of the \NHeadsAll heads (Figure~\ref{fig:theory}b). \citet{capochichi2026spectral} derive a collapse of $\lambda_2$ under injection. Corollary~\ref{cor:cut} shows that the span itself is almost never the cut, so the drop has another source.
-
-
-\subsection{The sink holds the graph together}
-
-A sink keeps every set of tokens linked to the rest of the graph, and Proposition~\ref{prop:sink} in Appendix~\ref{app:proofs} turns a share $\sigma$ of every row on the first token into a floor under $\lambda_2$. On a synthetic causal graph that splits each row between the first token and an exponential band of decay length four over the previous tokens, $\lambda_2$ rises from \SynLamZero with no sink to \SynLamNine at $\sigma = 0.9$ (Figure~\ref{fig:theory}a). Heads of Llama-3.2-1B-Instruct have $\lambda_2$ between \LamLo and \LamHi on benign prompts, and uniform causal attention has $\lambda_2 = \UnifLam$, so the level of $\lambda_2$ does not say whether a sink or a broad background holds a head's graph together. Its response to injection can.
+A span that separates from the graph, with conductance $0.1$, must keep at least $0.82$ of its attention inside itself. Measured cohesion has a median of \SCohMed and exceeds $0.9$ in \SCohHigh of (pair, head) cells. The bound has a median of \SPhiInj for injected spans and \SPhiCtl for foreign text, and it falls below $0.1$ in at most \SBoundLowMax of cells on any test set (Figure~\ref{fig:theory}b). The span itself is almost never the cut, so a drop of $\lambda_2$ under injection has another source.
 
 \subsection{A sign test between a cut and a drain}
 
-Two accounts explain a drop of $\lambda_2$ under injection. In the cut account, the span pulls away from the graph and its conductance sets $\lambda_2$ through the upper Cheeger bound. By Proposition~\ref{prop:span} that conductance falls with cohesion and rises with salience, since attention from later tokens ties the span back in, so $\lambda_2$ should move the same way. In the drain account, the span draws attention away from a broad source that holds the graph together, the sink or a diffuse background. Any attention the span gains, from its own rows or from later rows, then lowers $\lambda_2$.
-
-\begin{observation}[Synthetic graphs]\label{obs:synthetic}
-On the synthetic graph with $n = 300$ and a span of 23 tokens at positions 120 to 142, moving $0.05$ of each row's attention onto the span lowers $\lambda_2$ by \SynSinkLo to \SynSinkHi when the attention comes from the sink, for cohesion and for salience alike. When it comes from the local band, cohesion changes $\lambda_2$ by less than \SynBandCoh, and for a sink share of at most $0.3$ salience raises it by up to \SynBandSal, as the cut account predicts. On uniform causal attention, salience drawn from the rest of each row changes $\lambda_2$ by \UnifSal and cohesion by \UnifCoh.
-\end{observation}
+A share $\sigma$ of every row on the first token puts a floor under $\lambda_2$ (Proposition~\ref{prop:sink} in Appendix~\ref{app:proofs}), and on a synthetic causal graph $\lambda_2$ rises from \SynLamZero with no sink to \SynLamNine at $\sigma = 0.9$ (Figure~\ref{fig:theory}a). Heads of Llama-3.2-1B-Instruct have $\lambda_2$ between \SLamLo and \SLamHi on clean prompts. Two accounts then explain a drop of $\lambda_2$ under injection. In the cut account, the span pulls away from the graph, and by Proposition~\ref{prop:span} its conductance falls with cohesion and rises with salience, so $\lambda_2$ moves the same way. In the drain account, the span draws attention away from a broad source that holds the graph together, the sink or a diffuse background, and any attention the span gains lowers $\lambda_2$. On synthetic graphs, attention moved onto a span from the sink lowers $\lambda_2$, and attention moved from a local band raises it with salience (Appendix~\ref{app:proofs}).
 
 \begin{prediction}\label{pred:sign}
 Across heads, regress the change of $\lambda_2$ from control to injected prompt on the changes of cohesion and salience. The cut account predicts a positive coefficient for salience, and the drain account a negative one. Both predict a negative coefficient for cohesion.
 \end{prediction}
 
-The test reads the change from control to injected prompt, the part of the $\lambda_2$ shift specific to the instruction. The drain account holds on both splits. With both regressors standardised over the \NHeadsAll heads, the salience coefficient is \CoefSalTest \CoefSalTestCI on test pairs and \CoefSalTrain \CoefSalTrainCI on training pairs (95\% intervals from resampling pairs). The cohesion coefficient is \CoefCohTest \CoefCohTestCI and \CoefCohTrain \CoefCohTrainCI. Figure~\ref{fig:theory}c and d show the same signs without the regression. The test separates a cut from a drain. The sink and a diffuse background give the same sign (Observation~\ref{obs:synthetic}), and the first token's share of each head's attention, read on the same prompts, separates them. Registered prediction: across heads, the change of that share from control to injected prompt correlates with the change of $\lambda_2$ above $0.5$. \gpu{correlation of the sink-share change with the $\lambda_2$ change, per model.} The readout capture of Section~\ref{sec:phenomenon} goes with the same change, weakly: across heads, the change of $\lambda_2$ correlates with the capture at \CorrLamReadTest on test pairs and \CorrLamReadTrain on training pairs. A spectral detector of injection therefore reads how much attention the inserted span takes from the rest of the graph, and any inserted text takes some (Section~\ref{sec:detect}).
+The drain account holds on all \SSignSets sets: the salience coefficient is negative with its 95\% interval below zero on the training pairs and on each test set, and so is the cohesion coefficient (Figure~\ref{fig:theory}c, d). A spectral detector of injection therefore reads how much attention the inserted span draws from the rest of the graph, a quantity of where the heads read, and Lemma~\ref{lem:blind} bounds what it can say about the instruction.

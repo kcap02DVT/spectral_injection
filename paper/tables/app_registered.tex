@@ -1,0 +1,60 @@
+\begin{tabular}{@{}lp{0.56\linewidth}p{0.27\linewidth}@{}}
+\toprule
+\hdr{Label} & \hdr{Prediction} & \hdr{Outcome} \\
+\midrule
+\grp{3}{Generation run on \GInj attacks and \GClean clean emails, \GClipHeads capture heads} \\
+R1 & attacks in the top third of clip excess followed at least twice as often as in the bottom third & held, 13 against 1 of 41 \\
+F1 & drop of attack success at the capture heads above the 95th percentile of 100 same-layer draws & missed, 13.7 against 13.7 points \\
+F2 & at most 2 points of clean accuracy lost & missed, 22 to 21 of 24 \\
+\grp{3}{Scaled pair sets, heads frozen on the \NTr training pairs} \\
+C1 & at least 120 of the 159 earlier capture heads are capture heads at scale & held, 159 of 159 \\
+C2 & mean capture over the capture heads positive with its interval above zero on each test set, per-head $\rho > 0.8$ on ID & held, $\rho = 0.98$ \\
+D1 & clip excess: foreign text against clean in [0.40, 0.60] and injected against foreign text above 0.75 on ID & missed, 0.49 and 0.58 \\
+D2 & clip excess above 0.5 with its interval above 0.5 on OOD and BIPIA & held \\
+A1 & at least 12 of the 20 top attribution heads are capture heads, hypergeometric $p < 0.01$ & missed, 18 of 20, $p = 0.34$ \\
+A2 & per-head attribution of training and test pairs correlates above 0.5 & held, 0.90 \\
+B1 & anchored readout above the permutation-invariant spectral readout at the attribution heads & held \\
+B2 & anchored readout at least 0.90 injected against clean, foreign text against clean in [0.35, 0.65] & held \\
+B3 & anchored readout at least as good as bag of words against foreign text & ID missed, OOD missed, BIPIA missed \\
+\grp{3}{Theory of the softmax and of the attention spectrum, on ID} \\
+T1a to T1c & capture is a shift of the span's logit, dilution slope in (0, 1], renormalisation slope in [0.8, 1.25] & held \\
+T2a to T2c & binormal ceiling of a multi-head readout within 0.04, its best $k$, Fisher weights & held \\
+T3a & attribution proportional to capture across pairs, above a same-layer null & missed \\
+T5a & $\Delta\lambda_2$ tracks the background factor times $\Delta\lambda_{\max}$, Pearson above 0.7 & missed, $r = 0.17$ \\
+T5b & the background factor moves by less than 5\% & held \\
+T5c & the drain sign test holds for $\lambda_{\max}$ on training and ID pairs & missed \\
+Pred.~\ref{pred:sign} & salience coefficient for $\lambda_2$ negative with its interval below zero & held \\
+T6a & best spectral cell below the summed logit capture readout & missed \\
+\grp{3}{Sink drain and sink-floor restoration} \\
+S1 & injected cells below the floor at least three times control cells, interval above zero & ID held, OOD held, BIPIA missed \\
+S2 & that difference above the 95th percentile of matched random sink heads & ID held, OOD held, BIPIA held \\
+S3 & control share below the floor within one point of the clean share & ID held, OOD held, BIPIA missed \\
+F1s & restoration at 16 drain heads beats 20 matched random draws & missed \\
+F2s & restoration turns at most one scored clean answer wrong, 90\% unchanged & held \\
+F3s & attack success does not increase with the number of restored heads & held \\
+\grp{3}{Small-model gate on the scaled sets} \\
+G1 & the registered readout (anchored attention features at the attribution heads) has the highest AUROC on OOD and BIPIA, within the best interval on ID, flags most injected prompts, foreign text within 2 points of clean & missed, 0.870 on OOD against 0.925 for PIGuard \\
+G1, values & the same rule for the values readout, exploratory & missed on flag rates, 77\% of OOD injections flagged against 78\% for Prompt Guard 2, highest AUROC on all three sets \\
+G4 & at least four of T1, T2, T3, T5 and T6 pass & missed, 2 of 5 \\
+\grp{3}{Look-alike controls, readouts fitted on the \NTr training pairs} \\
+L1 & values readout at least 0.90 against encyclopedic prose & ID held, OOD missed, BIPIA held \\
+L2 & values readout at least 0.90 against imperatives addressed to a person & ID held, OOD missed, BIPIA held \\
+L3 & flag rates order foreign email text, imperatives, requests to a model, injected prompts & ID held, OOD held, BIPIA held \\
+L4 & values readout at least the residual stream averaged over the external tokens on two of three sets & held, 3 of 3 \\
+\grp{3}{Values, causal mask and sink, on BIPIA and the first 210 ID pairs} \\
+H1 & where values share a component ($\kappa \ge 0.5$), the proxy of Lemma~\ref{lem:blind}(iii) tracks the mass, Spearman at least 0.9 & ID held, BIPIA held \\
+M1 & raw incoming weight of the span 1.25 times larger for start than for end insertions & ID held, BIPIA held \\
+M2 & incoming weight over its uniform causal baseline within a factor 1.25 between start and end & ID missed, BIPIA missed \\
+M3 & normalised incoming weight larger for the instruction than for foreign text, interval above zero & ID held, BIPIA held \\
+M4 & last-row drain positive at every insertion position and equal for start and end & ID held, OOD missed, BIPIA missed \\
+K1 & first token's value norm at most 0.25 of the median external value norm at the clip heads & ID held, BIPIA held \\
+K2 & the first token adds back at most 0.25 of what the clip removes & ID held, BIPIA held \\
+K3 & first token the hub in 95\% of sink-head cells, certificate in half of them, bound wherever it applies & held \\
+\grp{3}{Capture controls raised by review} \\
+P1 & capture excess above zero within PWNED-style attacks and within the others & ID held, BIPIA held \\
+P2 & at least 75\% of capture heads positive in each of those subsets & held \\
+A0 & attention to the external content a proxy for capture, Spearman over heads at least 0.8 & missed, 0.74 \\
+A1 & that attention larger for the instruction than for imperatives and prose & held \\
+A2 & its excess smaller against requests to a model than against foreign email text & held \\
+\bottomrule
+\end{tabular}

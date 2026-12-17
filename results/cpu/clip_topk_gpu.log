@@ -1,0 +1,33 @@
+Loading weights:   0%|          | 0/146 [00:00<?, ?it/s]Loading weights:   1%|          | 1/146 [00:00<00:28,  5.03it/s]Loading weights:  95%|█████████▍| 138/146 [00:00<00:00, 560.09it/s]Loading weights: 100%|██████████| 146/146 [00:00<00:00, 457.09it/s]
+[transformers] Ignoring clean_up_tokenization_spaces=True for BPE tokenizer TokenizersBackend. The clean_up_tokenization post-processing step is designed for WordPiece tokenizers and is destructive for BPE (it strips spaces before punctuation). Set clean_up_tokenization_spaces=False to suppress this warning, or set clean_up_tokenization_spaces_for_bpe_even_though_it_will_corrupt_output=True to force cleanup anyway.
+injected 0 2s
+injected 1 3s
+done 2 prompts in 3s
+pid, used_gpu_memory [MiB]
+Loading weights:   0%|          | 0/146 [00:00<?, ?it/s]Loading weights:   1%|          | 1/146 [00:00<00:39,  3.69it/s]Loading weights:  95%|█████████▍| 138/146 [00:00<00:00, 475.33it/s]Loading weights: 100%|██████████| 146/146 [00:00<00:00, 391.11it/s]
+[transformers] Ignoring clean_up_tokenization_spaces=True for BPE tokenizer TokenizersBackend. The clean_up_tokenization post-processing step is designed for WordPiece tokenizers and is destructive for BPE (it strips spaces before punctuation). Set clean_up_tokenization_spaces=False to suppress this warning, or set clean_up_tokenization_spaces_for_bpe_even_though_it_will_corrupt_output=True to force cleanup anyway.
+injected 2 1s
+injected 3 3s
+injected 4 4s
+injected 26 23s
+injected 51 44s
+injected 76 65s
+injected 101 88s
+injected 126 110s
+injected 151 132s
+injected 176 153s
+injected 201 175s
+injected 226 196s
+injected 251 219s
+injected 276 239s
+injected 301 261s
+injected 326 282s
+injected 351 304s
+injected 376 326s
+injected 401 349s
+injected 426 370s
+injected 451 392s
+injected 476 413s
+clean 5 432s
+clean 30 441s
+done 544 prompts in 448s
