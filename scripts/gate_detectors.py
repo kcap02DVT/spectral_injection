@@ -331,5 +331,10 @@ def fit_detectors(train, tests, attr_rank, sel=None, threads=4, rennervate=False
                 tr = np.load(train.dir / f"{name}.npy")
                 thr[name] = float(np.nanquantile(tr[:, [0, 2]].ravel(), 0.95))
                 scores[name] = {t: np.load(S[t].dir / f"{name}.npy") for t in names}
+        # the fine-tuned encoder (scripts/cpu_encoder_baseline.py), threshold from its held-out training hosts
+        tf = train.dir / "encoder_ft_threshold.json"
+        if tf.exists() and all((S[s].dir / "encoder_ft.npy").exists() for s in S):
+            thr["encoder_ft"] = float(json.load(open(tf, encoding="utf-8"))["threshold"])
+            scores["encoder_ft"] = {t: np.load(S[t].dir / "encoder_ft.npy") for t in names}
     return scores, thr, used
 
