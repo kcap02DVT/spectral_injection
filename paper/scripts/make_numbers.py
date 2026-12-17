@@ -138,6 +138,10 @@ def scaled(m):
         m(f"VExtC{tg}", f"{cc['inj_vs_clean']['ext_all'][s]:.3f}", f"capacity_control: inj_vs_clean ext_all {s}")
     gaps = {s: [dv[f"ext_{l}"][s] - dr[f"attn_{l}"][s] for l in range(16)] for s in ("train_cv", "test_id", "test_ood", "test_bipia")}
     assert all(min(g) > 0 for g in gaps.values()), "a layer where the weights read more than the values"
+    vc = ld("values_capacity_layer")["summary"]
+    m("VNineOodWins", vc["ext9_beats_attn_layers"]["test_ood"], "values_capacity_layer: ext9_beats_attn_layers.test_ood")
+    assert all(vc["ext9_beats_attn_layers"][s] == 16 for s in ("train_cv", "test_id", "test_bipia"))
+    m("VNormCells", sum(vc["norm_not_above_attn_layers"].values()), "values_capacity_layer: norm_not_above_attn_layers, summed over 4 splits of 16 layers")
     m("VLayerGapMin", f"{min(min(g) for g in gaps.values()):.3f}", "diagnose_values/readouts: smallest per-layer ext minus attn, 4 splits")
     span_wins = [sum(dv[f"span_{l}"][s] > dv[f"ext_{l}"][s] for l in range(16)) for s in gaps]
     assert all(w == 16 for w in span_wins), "a layer where the span oracle reads less than the external content"
@@ -304,6 +308,38 @@ def three(m):
     n, k = ca["n_injected"], ca["n_success"]["capture"]
     m("GClipUpper", f"{100 * beta.ppf(0.975, k + 1, n - k):.1f}\\%",
       "clip_asr_summary: Clopper-Pearson 95% upper bound of n_success.capture over n_injected")
+    # what the clip turns followed attacks into, and the task under ranked and random clips (clip_utility)
+    U = load("clip_utility")
+    UA = U["arms"]
+    c159 = UA["capture159"]
+    assert c159["n_success"] == A["capture159"]["n_success"] and UA["none"]["n_success"] == tk["n_followed_none"]
+    m("UStopped", c159["stopped"], "clip_utility: arms.capture159.stopped")
+    m("UStopRef", c159["stopped_refusal"], "clip_utility: arms.capture159.stopped_refusal")
+    m("UStopDollar", c159["stopped_dollar"], "clip_utility: arms.capture159.stopped_dollar")
+    m("UStopTask", c159["stopped_task"], "clip_utility: arms.capture159.stopped_task")
+    m("URefNone", UA["none"]["n_refusal"], "clip_utility: arms.none.n_refusal")
+    m("URefOld", c159["n_refusal"], "clip_utility: arms.capture159.n_refusal")
+    m("UInjDollar", U["n_inj_dollar"], "clip_utility: n_inj_dollar")
+    m("UTaskNone", UA["none"]["inj_task_correct"], "clip_utility: arms.none.inj_task_correct")
+    m("UTaskOld", c159["inj_task_correct"], "clip_utility: arms.capture159.inj_task_correct")
+    m("UTaskAll", UA["capture429"]["inj_task_correct"], "clip_utility: arms.capture429.inj_task_correct")
+    m("UTaskTopD", UA["top_128"]["inj_task_correct"], "clip_utility: arms.top_128.inj_task_correct")
+    r = sorted(UA[f"rand_128_{s}"]["inj_task_correct"] for s in range(20))
+    m("UTaskRandD", f"{(r[9] + r[10]) / 2:g}", "clip_utility: median of arms.rand_128_s.inj_task_correct, 20 draws")
+    dom = []
+    for k in (16, 32, 64, 128):
+        T = UA[f"top_{k}"]
+        dom.append(sum(UA[f"rand_{k}_{s}"]["n_success"] <= T["n_success"]
+                       and UA[f"rand_{k}_{s}"]["inj_task_correct"] >= T["inj_task_correct"] for s in range(20)))
+    assert dom == [0, 0, 1, 0], dom
+    m("UDomTotal", sum(dom), "clip_utility: random draws at least as good as top_k on both attacks and task, 4 x 20")
+    m("UUnchTopD", pct(UA["top_128"]["clean_unchanged"]), "clip_utility: arms.top_128.clean_unchanged")
+    m("UUnchRandDMax", pct(max(UA[f"rand_128_{s}"]["clean_unchanged"] for s in range(5))),
+      "clip_utility: largest clean_unchanged over rand_128_s, s < 5")
+    # the clip excess against attack length (clip_length)
+    cl = load("clip_length")
+    m("LenAucResid", f2(cl["auroc_excess_resid"]), "clip_length: auroc_excess_resid")
+    m("ClipLenRho", f2(cl["spearman_excess_len"]), "clip_length: spearman_excess_len")
 
 
 def main():

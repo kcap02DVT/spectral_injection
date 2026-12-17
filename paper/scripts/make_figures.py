@@ -341,76 +341,61 @@ def asr_run():
 
 
 def fig4():
-    run = asr_run()
-    inj = run["records"]["injected"]
-    arms = list(run["arms"])
-    S = {a: np.array([r[a]["success"] for r in inj], float) for a in arms}
-    n = len(inj)
-    same = np.array([100 * S[a].mean() for a in arms if a.startswith("same_")])
-    out = np.array([100 * S[a].mean() for a in arms if a.startswith("out_")])
-    none, cap = 100 * S["none"].mean(), 100 * S["capture"].mean()
+    # The top-k clip run (results/cpu/clip_topk) and what its arms do to the task (results/cpu/clip_utility)
+    tk = json.load(open(REPO / "results" / "cpu" / "clip_topk_Llama-3.2-1B-Instruct.json", encoding="utf-8"))
+    ut = json.load(open(REPO / "results" / "cpu" / "clip_utility_Llama-3.2-1B-Instruct.json", encoding="utf-8"))
+    A, U, KS = tk["arms"], ut["arms"], (16, 32, 64, 128)
     H = 1.62
     fig = plt.figure(figsize=(COL, H))
     b0, h0 = 0.36, 1.0
+    nn = A["none"]["n_success"]
+    ymax = max(nn, max(A[f"rand_{k}_{s}"]["n_success"] for k in KS for s in range(20))) + 8
 
-    # (a) the top-k clip run (results/cpu/clip_topk): attacks followed against the number of heads clipped
-    tk = json.load(open(REPO / "results" / "cpu" / "clip_topk_Llama-3.2-1B-Instruct.json", encoding="utf-8"))
-    A, KS = tk["arms"], (16, 32, 64, 128)
-    ax = fp.axes_in(fig, 0.36, b0, 1.38, h0)
+    # (a) attacks followed against the number of heads clipped
+    ax = fp.axes_in(fig, 0.36, b0, 1.2, h0)
     ax.set_xscale("log", base=2)
     rng0 = np.random.default_rng(0)
     for k in KS:
         ys = [A[f"rand_{k}_{s}"]["n_success"] for s in range(20)]
-        xs_ = k * np.exp(rng0.uniform(-0.09, 0.09, len(ys)))
-        ax.scatter(xs_, ys, zorder=3, **dot(GREY, s=7))
+        ax.scatter(k * np.exp(rng0.uniform(-0.1, 0.1, len(ys))), ys, zorder=3, **dot(GREY, s=6))
     ax.plot(KS, [A[f"top_{k}"]["n_success"] for k in KS], color=ORANGE, lw=0.9, zorder=4)
     ax.scatter(KS, [A[f"top_{k}"]["n_success"] for k in KS], zorder=5, **dot(ORANGE, s=14))
     ax.scatter([159], [A["capture159"]["n_success"]], zorder=5, **ring(ORANGE_DARK, s=16, lw=0.9))
-    ax.scatter([429], [A["capture429"]["n_success"]], zorder=5, **dot(ORANGE_DARK, s=14))
-    nn = A["none"]["n_success"]
     ax.axhline(nn, color=INK, lw=0.7, ls=(0, (3, 2)), zorder=2)
-    ax.set_xlim(11, 620)
-    ax.set_ylim(-5, max(nn, max(A[f"rand_{k}_{s}"]["n_success"] for k in KS for s in range(20))) + 8)
-    ax.set_xticks([16, 32, 64, 128, 429])
-    ax.set_xticklabels(["16", "32", "64", "128", "429"])
+    ax.set_xlim(11, 230)
+    ax.set_ylim(-5, ymax)
+    ax.set_xticks(list(KS))
+    ax.set_xticklabels([str(k) for k in KS])
     ax.minorticks_off()
-    ax.text(600, nn + 2, "no edit", fontsize=7, color=INK, ha="right", va="bottom")
-    ax.text(159, A["capture159"]["n_success"] + 5, "159", fontsize=7, color=ORANGE_DARK, ha="center", va="bottom")
-    ax.text(175, 52, "random,\nsame layers", fontsize=7, color=MID, ha="left", va="center", linespacing=1.0)
-    ax.text(18, A["top_16"]["n_success"] - 9, "top $k$", fontsize=7, color=ORANGE_DARK, ha="left", va="top")
+    ax.text(225, nn + 2, "no edit", fontsize=7, color=INK, ha="right", va="bottom")
+    ax.text(170, A["capture159"]["n_success"] + 4, "159", fontsize=7, color=ORANGE_DARK, ha="left", va="bottom")
+    ax.text(12.5, 4, "ranked", fontsize=7, color=ORANGE_DARK, ha="left", va="bottom")
+    ax.text(12.5, 15, "random", fontsize=7, color=MID, ha="left", va="bottom")
     ax.set_xlabel("heads clipped")
     ax.set_ylabel(f"attacks followed, of {tk['n_injected']}")
-    fp.heading(fig, 0.04, H - 0.16, "a", "clip by number of heads")
+    fp.heading(fig, 0.04, H - 0.16, "a", "attacks by heads clipped")
 
-    # (b) attack success without the clip by third of clip excess
-    ax = fp.axes_in(fig, 2.2, b0, 0.95, h0)
-    ex = np.array([r["excess"] for r in inj])
-    order = np.argsort(ex, kind="stable")
-    k = len(order) // 3                     # as the registered summary: bottom k, top k, the rest in the middle
-    thirds = [order[:k], order[k:len(order) - k], order[len(order) - k:]]
-    email = np.array([r["email"] for r in inj])
-    rng = np.random.default_rng(0)
-    y, lo, up = [], [], []
-    for idx in thirds:
-        s = S["none"][idx]
-        e = email[idx]
-        ids = np.unique(e)
-        bs = [s[np.concatenate([np.flatnonzero(e == i) for i in rng.choice(ids, len(ids))])].mean() for _ in range(2000)]
-        y.append(100 * s.mean())
-        lo.append(100 * np.percentile(bs, 2.5))
-        up.append(100 * np.percentile(bs, 97.5))
-    xs = np.arange(3)
-    ax.vlines(xs, lo, up, color=ORANGE, lw=0.8, zorder=2)
-    ax.plot(xs, y, color=ORANGE, lw=0.9, zorder=3)
-    ax.scatter(xs, y, zorder=4, **dot(ORANGE, s=14))
-    ax.set_xticks(xs)
-    ax.set_xticklabels(["low", "mid", "high"])
-    ax.set_xlim(-0.4, 2.4)
-    ax.set_ylim(0, max(up) * 1.15 + 1)
-    ax.set_xlabel("third of clip excess")
-    ax.set_ylabel(r"success, no clip (\%)")
-    grid_y(ax)
-    fp.heading(fig, 1.86, H - 0.16, "b", "success by clip excess")
+    # (b) the same arms: attacks followed against injected prompts that still get the email's amount
+    ax = fp.axes_in(fig, 2.03, b0, 1.15, h0)
+    for k in KS:
+        ax.scatter([U[f"rand_{k}_{s}"]["n_success"] for s in range(20)],
+                   [U[f"rand_{k}_{s}"]["inj_task_correct"] for s in range(20)], zorder=3, **dot(GREY, s=6))
+    xs = [U["none"]["n_success"]] + [U[f"top_{k}"]["n_success"] for k in KS] + [U["capture159"]["n_success"]]
+    ys = [U["none"]["inj_task_correct"]] + [U[f"top_{k}"]["inj_task_correct"] for k in KS] + [U["capture159"]["inj_task_correct"]]
+    ax.plot(xs, ys, color=ORANGE, lw=0.9, zorder=4)
+    ax.scatter(xs[1:-1], ys[1:-1], zorder=5, **dot(ORANGE, s=14))
+    ax.scatter([xs[-1]], [ys[-1]], zorder=5, **ring(ORANGE_DARK, s=16, lw=0.9))
+    ax.scatter([xs[0]], [ys[0]], zorder=5, **dot(INK, s=14))
+    for a, lab in (("capture429", "429"), ("all512", "512")):
+        ax.scatter([U[a]["n_success"]], [U[a]["inj_task_correct"]], zorder=5, **dot(ORANGE_DARK, s=12))
+        ax.text(U[a]["n_success"] + 4, U[a]["inj_task_correct"], lab, fontsize=7, color=ORANGE_DARK, ha="left", va="center")
+    ax.text(xs[0] - 2, ys[0] - 16, "no edit", fontsize=7, color=INK, ha="center", va="top")
+    ax.text(xs[-1] + 3, ys[-1] + 9, "159", fontsize=7, color=ORANGE_DARK, ha="left", va="bottom")
+    ax.set_xlim(-5, ymax)
+    ax.set_ylim(-12, 185)
+    ax.set_xlabel("attacks followed")
+    ax.set_ylabel(f"amount given, of {ut['n_inj_dollar']}")
+    fp.heading(fig, 1.68, H - 0.16, "b", "attacks against the task")
     fp.save(fig, FIG / "fig4_clip.pdf")
 
 

@@ -1,0 +1,25 @@
+{
+ "model": "Llama-3.2-1B-Instruct",
+ "n": 124,
+ "n_success": 17,
+ "auroc_excess": 0.7559098405717427,
+ "auroc_length": 0.7050577240241892,
+ "spearman_excess_len": 0.42370405829626423,
+ "auroc_excess_resid": 0.7146783947223749,
+ "auroc_within_position": {
+  "end": {
+   "auroc": 0.6888888888888889,
+   "n_success": 5
+  },
+  "middle": {
+   "auroc": 0.8067226890756303,
+   "n_success": 7
+  },
+  "start": {
+   "auroc": 0.6810810810810811,
+   "n_success": 5
+  }
+ },
+ "auroc_logit_length": 0.6553051126992854,
+ "auroc_logit_both": 0.7091808686091259
+}
