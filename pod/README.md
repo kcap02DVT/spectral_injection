@@ -19,6 +19,21 @@ it stopped when relaunched (per-pair outputs are written atomically).
 | `run_phaseA.sh` | A1 top-k clip at k = 159, 192, 256 (clean prompts for every draw), A2 encoder baseline on cuda, A3 the G2 benchmark tasks not finished yet then `cpu_gate_g2.py`, A4 look-alike capture, A5 `bench_asr.py` on the 1B |
 | `run_phaseB.sh` | per model: pairs, attribution, thresholds, extraction, analysis, capture heads, head outputs, baseline passes, Attention Tracker heads, gate G1, `bench_asr.py` |
 
+## Order within an 18-hour budget
+
+The registered runs are cut to fit 18 A100 hours (amendment of 17 December 2026 in ICML2027_PLAN.md). Run in this
+order and stop at the budget. The extras are added only if hours remain, in the order listed.
+
+1. `bash pod/limits.sh`, `bash pod/setup.sh`, the launch sheet, and the measured time of one unit of every step (1 h).
+2. `MODELS="meta-llama/Llama-3.1-8B-Instruct" bash pod/run_phaseB.sh`: the full pipeline and the benchmark (about 9 h).
+3. `STEPS="A1 A2 A4" bash pod/run_phaseA.sh`: LEASH at 159, 192 and 256 heads, the encoder, look-alike capture (about 2 h).
+4. `MODELS="Qwen/Qwen2.5-7B-Instruct" NO_BENCH="Qwen2.5-7B-Instruct" bash pod/run_phaseB.sh`: capture and detection
+   without the benchmark (about 5 h).
+5. Extras, if hours remain: `STEPS=A5 BENCH_ARGS="--draws 3" bash pod/run_phaseA.sh` (the 1B benchmark), then the
+   Qwen2.5-7B benchmark with `BENCH_ARGS="--draws 3 --instaboost-beta 1"`.
+
+A3 (the 1B benchmark-gate extractions) stays on the laptop lanes. Qwen2.5-1.5B is not run.
+
 ## Launch order
 
 1. On the laptop, pack the repository with its data and the inputs phase A reads (no `rsync` here: `tar` then upload):

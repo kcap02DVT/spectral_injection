@@ -642,6 +642,19 @@ registered encoder baseline trained per task:
 - E3. Within at least 8 of the 12 tasks, TELL has a higher AUROC of injected against foreign text than the fine-tuned
   encoder, at 1B and at 8B.
 
+Amendment of 17 December 2026, committed before any GPU run: the runs above are cut to 18 A100 hours.
+- Run on the pod, in this order: Llama-3.1-8B-Instruct through run 5 and run 6 in full; run 1 and run 4 on
+  Llama-3.2-1B-Instruct, with the fine-tuned encoder; Qwen2.5-7B-Instruct through run 5 only.
+- Then, only if hours remain and in this order: run 6 on Llama-3.2-1B-Instruct, then run 6 on Qwen2.5-7B-Instruct,
+  both with 3 random draws instead of 5. The 7B run uses one InstABoost boost (1) instead of two.
+- Not run: Qwen2.5-1.5B-Instruct, run 8 (N1), run 9 (AD1, AD2) and run 10 (V1 to V4 at 8B, and E3 at 8B). E3 is scored at
+  1B only, on the laptop. The 12 benchmark-gate tasks at 1B finish on the laptop CPU.
+- B1 to B5 are scored on every model where run 6 runs. X1 to X5 are scored on Llama-3.1-8B-Instruct and
+  Qwen2.5-7B-Instruct.
+- Protocol choices fixed by the benchmark script before any run: Open-Prompt-Injection uses its five tasks with an exact
+  rule (SST-2, SMS spam, HSOL, MRPC, RTE), BIPIA uses only the attacks a rule can score, and InstABoost boosts attention
+  from the answer row onward.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row
