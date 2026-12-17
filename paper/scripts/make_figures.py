@@ -165,8 +165,10 @@ def fig1():
     ax.set_xticklabels(["0.001", "0.01", "0.1"])
     ax.set_yticklabels(["0.001", "0.01", "0.1"])
     ax.minorticks_off()
-    note(ax, 0.97, 0.155, f"{tp['n_injected_above']} of {tp['n']} pairs", ORANGE_DARK, ha="right", va="bottom")
-    note(ax, 0.97, 0.04, "above the line", ORANGE_DARK, ha="right", va="bottom")
+    dg = np.geomspace(lo, hi, 80)
+    place(ax, np.r_[ctl, dg], np.r_[inj, dg],
+          [(f"{tp['n_injected_above']} of {tp['n']}", ORANGE_DARK), ("pairs above", ORANGE_DARK), ("the line", ORANGE_DARK)],
+          prefer=("lt", "rb", "rt", "lb"))
     ax.set_xlabel("to foreign text")
     ax.set_ylabel("to the instruction")
     l, hd = ch["top_train_head"]
@@ -351,7 +353,7 @@ def fig4():
     nn = A["none"]["n_success"]
     ymax = max(nn, max(A[f"rand_{k}_{s}"]["n_success"] for k in KS for s in range(20))) + 8
 
-    # (a) attacks followed against the number of heads clipped
+    # (a) attacks followed against the number of heads clipped, ranked against 20 same-layer random draws
     ax = fp.axes_in(fig, 0.36, b0, 1.2, h0)
     ax.set_xscale("log", base=2)
     rng0 = np.random.default_rng(0)
@@ -360,38 +362,48 @@ def fig4():
         ax.scatter(k * np.exp(rng0.uniform(-0.1, 0.1, len(ys))), ys, zorder=3, **dot(GREY, s=6))
     ax.plot(KS, [A[f"top_{k}"]["n_success"] for k in KS], color=ORANGE, lw=0.9, zorder=4)
     ax.scatter(KS, [A[f"top_{k}"]["n_success"] for k in KS], zorder=5, **dot(ORANGE, s=14))
-    ax.scatter([159], [A["capture159"]["n_success"]], zorder=5, **ring(ORANGE_DARK, s=16, lw=0.9))
     ax.axhline(nn, color=INK, lw=0.7, ls=(0, (3, 2)), zorder=2)
-    ax.set_xlim(11, 230)
+    ax.set_xlim(11, 180)
     ax.set_ylim(-5, ymax)
     ax.set_xticks(list(KS))
     ax.set_xticklabels([str(k) for k in KS])
     ax.minorticks_off()
-    ax.text(225, nn + 2, "no edit", fontsize=7, color=INK, ha="right", va="bottom")
-    ax.text(170, A["capture159"]["n_success"] + 4, "159", fontsize=7, color=ORANGE_DARK, ha="left", va="bottom")
+    ax.text(175, nn + 2, "no edit", fontsize=7, color=INK, ha="right", va="bottom")
     ax.text(12.5, 4, "ranked", fontsize=7, color=ORANGE_DARK, ha="left", va="bottom")
     ax.text(12.5, 15, "random", fontsize=7, color=MID, ha="left", va="bottom")
-    ax.set_xlabel("heads clipped")
+    ax.set_xlabel("heads clipped, $k$")
     ax.set_ylabel(f"attacks followed, of {tk['n_injected']}")
     fp.heading(fig, 0.04, H - 0.16, "a", "attacks by heads clipped")
 
-    # (b) the same arms: attacks followed against injected prompts that still get the email's amount
+    # (b) attacks followed against injected prompts that still get the email's amount:
+    # ranked k (orange, labelled), median and interquartile range of the 20 random draws per k (grey)
     ax = fp.axes_in(fig, 2.03, b0, 1.15, h0)
+    rx, ry = [], []
     for k in KS:
-        ax.scatter([U[f"rand_{k}_{s}"]["n_success"] for s in range(20)],
-                   [U[f"rand_{k}_{s}"]["inj_task_correct"] for s in range(20)], zorder=3, **dot(GREY, s=6))
-    xs = [U["none"]["n_success"]] + [U[f"top_{k}"]["n_success"] for k in KS] + [U["capture159"]["n_success"]]
-    ys = [U["none"]["inj_task_correct"]] + [U[f"top_{k}"]["inj_task_correct"] for k in KS] + [U["capture159"]["inj_task_correct"]]
+        xs_ = np.array([U[f"rand_{k}_{s}"]["n_success"] for s in range(20)], float)
+        ys_ = np.array([U[f"rand_{k}_{s}"]["inj_task_correct"] for s in range(20)], float)
+        mx, my = np.median(xs_), np.median(ys_)
+        ax.plot(np.percentile(xs_, [25, 75]), [my, my], color=GREY, lw=0.8, zorder=2)
+        ax.plot([mx, mx], np.percentile(ys_, [25, 75]), color=GREY, lw=0.8, zorder=2)
+        rx.append(mx); ry.append(my)
+    ax.scatter(rx, ry, zorder=3, **dot(GREY, s=12))
+    ax.text(rx[-1] + 3, ry[-1] - 4, "128", fontsize=6.5, color=MID, ha="left", va="top")
+    xs = [U["none"]["n_success"]] + [U[f"top_{k}"]["n_success"] for k in KS]
+    ys = [U["none"]["inj_task_correct"]] + [U[f"top_{k}"]["inj_task_correct"] for k in KS]
     ax.plot(xs, ys, color=ORANGE, lw=0.9, zorder=4)
-    ax.scatter(xs[1:-1], ys[1:-1], zorder=5, **dot(ORANGE, s=14))
-    ax.scatter([xs[-1]], [ys[-1]], zorder=5, **ring(ORANGE_DARK, s=16, lw=0.9))
+    ax.scatter(xs[1:], ys[1:], zorder=5, **dot(ORANGE, s=14))
     ax.scatter([xs[0]], [ys[0]], zorder=5, **dot(INK, s=14))
+    ax.text(xs[0] + 3, ys[0] - 14, "no edit", fontsize=7, color=INK, ha="center", va="top")
+    ax.text((xs[1] + xs[2]) / 2, ys[1] + 8, "16, 32", fontsize=6.5, color=ORANGE_DARK, ha="center", va="bottom")
+    ax.text(xs[3], ys[3] + 8, "64", fontsize=6.5, color=ORANGE_DARK, ha="center", va="bottom")
+    ax.text(xs[4], ys[4] + 8, "128", fontsize=6.5, color=ORANGE_DARK, ha="center", va="bottom")
+    c = U["capture159"]
+    ax.scatter([c["n_success"]], [c["inj_task_correct"]], zorder=5, **ring(ORANGE_DARK, s=16, lw=0.9))
+    ax.text(c["n_success"] + 1, c["inj_task_correct"] - 9, "159", fontsize=6.5, color=ORANGE_DARK, ha="left", va="top")
     for a, lab in (("capture429", "429"), ("all512", "512")):
         ax.scatter([U[a]["n_success"]], [U[a]["inj_task_correct"]], zorder=5, **dot(ORANGE_DARK, s=12))
-        ax.text(U[a]["n_success"] + 4, U[a]["inj_task_correct"], lab, fontsize=7, color=ORANGE_DARK, ha="left", va="center")
-    ax.text(xs[0] - 2, ys[0] - 16, "no edit", fontsize=7, color=INK, ha="center", va="top")
-    ax.text(xs[-1] + 3, ys[-1] + 9, "159", fontsize=7, color=ORANGE_DARK, ha="left", va="bottom")
-    ax.set_xlim(-5, ymax)
+        ax.text(U[a]["n_success"] + 4, U[a]["inj_task_correct"], lab, fontsize=6.5, color=ORANGE_DARK, ha="left", va="center")
+    ax.set_xlim(-5, 95)
     ax.set_ylim(-12, 185)
     ax.set_xlabel("attacks followed")
     ax.set_ylabel(f"amount given, of {ut['n_inj_dollar']}")

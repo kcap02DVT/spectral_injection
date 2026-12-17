@@ -162,6 +162,9 @@ def scaled(m):
             m(f"G{dt}FC{tg}", f"{D[det][s]['F_vs_C']:.3f}", f"gate_g1: detectors.{det}.{s}.F_vs_C")
         v = D["values@external"][s]
         m(f"GValFlag{tg}", pct(v["flag_inj"]), f"gate_g1: values@external.{s}.flag_inj")
+        m(f"GValFC{tg}", f"{v['F_vs_C']:.2f}", f"gate_g1: values@external.{s}.F_vs_C")
+        m(f"GValFlagC{tg}", f"{100 * v['flag_clean']:.1f}\\%", f"gate_g1: values@external.{s}.flag_clean")
+        m(f"GValFlagF{tg}", f"{100 * v['flag_ctl']:.1f}\\%", f"gate_g1: values@external.{s}.flag_ctl")
     nb = re.search(r"^N_BOOT = (\d+)", open(os.path.join(ROOT, "scripts", "gate_detectors.py"), encoding="utf-8").read(), re.M)
     m("PIBoot", f"{int(nb.group(1)):,}".replace(",", "{,}"), "scripts/gate_detectors.py: N_BOOT")
     assert all(PV[c][s]["ci95"][0] > 0 for c in PV for s, _ in SETS if c != "spectral_global@attribution"), \
@@ -285,6 +288,14 @@ def three(m):
       "capture_controls: P other capture_heads_positive, smaller of test_id and test_bipia")
     m("PNPwnTr", cc["P"]["train"]["n_pwned"], "capture_controls: P.train.n_pwned")
     m("AZero", f2(cc["A0_spearman"]), "capture_controls: A0_spearman")
+    # the earlier 159-head clip list against the ranking at scale
+    old_list = [tuple(h) for h in load("capture_heads")["capture_heads_train"]]
+    cap = json.load(open(os.path.join(ROOT, "results", "cpu", "scaled", f"capture_heads_{MODEL}_test_id.json"), encoding="utf-8"))
+    dzs = {tuple(map(int, k.split(","))): v for k, v in cap["dz_train"].items()}
+    rank = {h: i for i, h in enumerate(sorted((tuple(h) for h in cap["capture_heads_train"]), key=lambda h: -dzs[h]))}
+    assert len(old_list) == 159 and all(h in rank for h in old_list)
+    m("OldInTop", sum(rank[h] < len(old_list) for h in old_list),
+      "capture_heads (earlier list) against scaled capture_heads test_id dz_train ranking: heads within the top 159")
     tk = load("clip_topk")
     A = tk["arms"]
     m("TKN", tk["n_injected"], "clip_topk: n_injected")

@@ -149,7 +149,7 @@ def detect_scaled():
             ("", "whole head outputs", G("whole_outputs@all")),
             ("", "residual stream, every layer", G("resid@all")),
             ("", "residual probe, one layer", G("residual_probe")),
-            ("", "TaskTracker, as published", G("tasktracker_faithful_authors")),
+            ("", "TaskTracker, authors' objective", G("tasktracker_faithful_authors")),
             ("", "TaskTracker, authors' prompts, our fit", G("tasktracker_faithful")),
             ("", "TaskTracker, our prompt", G("tasktracker_pipeline")),
             ("", "attention weights, every head", G("anchored@all")),
@@ -188,7 +188,7 @@ def lookalike():
     lk = json.load(open(SC / f"lookalike_{MODEL}.json", encoding="utf-8"))
     T = ("test_id", "test_ood", "test_bipia")
     C = (("ctl", "Email"), ("human_imperative", "Imp."), ("offdomain_prose", "Prose"), ("benign_request", "Req."))
-    names = (("values@external", "Values at external content"), ("whole_outputs", "Whole head outputs"),
+    names = (("values@external", "TELL, values at external content"), ("whole_outputs", "Whole head outputs"),
              ("resid_all", "Residual stream, last token"), ("resid_ext_mean", "Residual stream, external mean"),
              ("anchored@all", "Attention weights, anchored"))
     val = {(n, t, c): lk["readouts"][n]["sets"][t][c]["auroc_inj_vs"] for n, _ in names for t in T for c, _ in C}
@@ -339,15 +339,19 @@ def registered():
         ("A1", "that attention larger for the instruction than for imperatives and prose", ok(cc["A1_holds"])),
         ("A2", "its excess smaller against requests to a model than against foreign email text", ok(cc["A2_holds"])),
     ]
-    lines = ["\\begin{tabular}{@{}lp{0.56\\linewidth}p{0.27\\linewidth}@{}}", "\\toprule",
-             "\\hdr{Label} & \\hdr{Prediction} & \\hdr{Outcome} \\\\", "\\midrule"]
-    for a, b, c in rows:
-        if b is None:
-            lines.append(f"\\grp{{3}}{{{a}}} \\\\")
-        else:
-            lines.append(f"{a} & {b} & {c} \\\\")
-    lines += ["\\bottomrule", "\\end{tabular}"]
-    (OUT / "app_registered.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    # two floats, split at the group heading nearest the middle, so neither runs off a page in two columns
+    heads = [i for i, (_, b, _) in enumerate(rows) if b is None]
+    cut = min(heads[1:], key=lambda i: abs(i - len(rows) / 2))
+    for part, name in ((rows[:cut], "app_registered.tex"), (rows[cut:], "app_registered_b.tex")):
+        lines = ["\\begin{tabular}{@{}lp{0.56\\linewidth}p{0.27\\linewidth}@{}}", "\\toprule",
+                 "\\hdr{Label} & \\hdr{Prediction} & \\hdr{Outcome} \\\\", "\\midrule"]
+        for a, b, c in part:
+            if b is None:
+                lines.append(f"\\grp{{3}}{{{a}}} \\\\")
+            else:
+                lines.append(f"{a} & {b} & {c} \\\\")
+        lines += ["\\bottomrule", "\\end{tabular}"]
+        (OUT / name).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
