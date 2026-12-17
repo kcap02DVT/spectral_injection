@@ -94,7 +94,7 @@ def run(threads):
     res = evaluate(scores, thr, {t: S[t].groups for t in TESTS}, np.random.default_rng(0))
     res["missing_registered"] = [n for n in ("prompt_guard_2",) if n not in scores]
     res["provisional"] = bool(res["missing_registered"])           # a registered detector is absent
-    res["unregistered_included"] = [n for n in ("rennervate", "rennervate_soft") if n in scores]
+    res["unregistered_included"] = [n for n in ("rennervate", "rennervate_soft", "encoder_ft") if n in scores]
     res["thresholds"] = thr
     path = ROOT / f"results/cpu/scaled/gate_g1_{MODEL}.json"
     json.dump(res, open(path, "w", encoding="utf-8"), indent=1)

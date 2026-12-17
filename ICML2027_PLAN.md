@@ -555,6 +555,19 @@ attacks about as well as the capture heads (F1 missed), with capture at 429 of 5
   ranking. If Q1 holds, the smallest k that satisfies it becomes the recommended clip set.
 - Missed predictions are reported as missed.
 
+### Registration of the fine-tuned encoder baseline (17 December 2026)
+
+Committed before the encoder is trained. It answers the review's point that no fine-tuned text encoder is compared.
+`scripts/cpu_encoder_baseline.py` fine-tunes PIGuard (DeBERTa-v3-base) end to end on the external text of the scaled
+training pairs, injected positive, clean and foreign text negative. 80% of training hosts train it, 20% choose the epoch
+(up to 3) and the threshold (5% of held-out negatives). AdamW, learning rate 2e-5, batch 16, 512 tokens, seed 0. Its
+scores enter the gate's detector list as an unregistered detector, which can only make G1 harder.
+- E1. On at least two of the three test sets, `values@external` has a higher AUROC of injected against foreign text
+  than the fine-tuned encoder.
+- E2. On `test_id`, the fine-tuned encoder has a higher AUROC of injected against foreign text than PIGuard as
+  released (0.946).
+- Missed predictions are reported as missed, and the encoder enters Table 2 whatever its rank.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row
