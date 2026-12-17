@@ -11,6 +11,7 @@ rule (grouped cross-validated AUROC of injected against the rest). Off-the-shelf
 """
 import csv
 import json
+import os
 from functools import cached_property
 from pathlib import Path
 
@@ -123,7 +124,12 @@ class Split:
             mod = __import__(f"baselines.{CLASSIFIERS[name]}", fromlist=["score"])
             _common.require_headroom(4)
             flat = [t for row in self.external() for t in row]
-            np.save(path, np.asarray(mod.score(flat), np.float32).reshape(-1, 3))
+            dev = os.environ.get("SI_CLASSIFIER_DEVICE", "cpu")      # PIGuard only; the default keeps the CPU
+            if name == "piguard" and dev != "cpu":
+                sc = mod.score(flat, mod.PIGuard(threads=threads, device=dev, batch_size=32))
+            else:
+                sc = mod.score(flat)
+            np.save(path, np.asarray(sc, np.float32).reshape(-1, 3))
         return np.load(path)
 
 
@@ -193,13 +199,18 @@ def _select(make_X, ks, y, gtr, cs):
     return {"k": best[1], "C": best[2], "cv_auroc": best[0]}
 
 
-def fit_detectors(train, tests, attr_rank, sel=None, threads=4, rennervate=False, compute_pg2=True):
+def fit_detectors(train, tests, attr_rank, sel=None, threads=4, rennervate=False, compute_pg2=True, at_heads=AT_HEADS,
+                  tt_layers=None):
     """Train every trained detector on train and read every detector on tests ({name: Split}).
     sel: {readout name: {"k", "C"} or {"layer", "C"} or {"C"}} as in the scaled readout JSON, or None to select
     here on train. compute_pg2=False reads Prompt Guard 2 only where every split has guard.npy (the scaled detect
-    step) and leaves it out otherwise. Returns scores {detector: {test: [P, 3]}}, thresholds {detector: float} and the selection used."""
+    step) and leaves it out otherwise. at_heads: the Attention Tracker heads of the model (default the 1B's, from
+    scripts/cpu_attention_tracker.py; other models: its --select-only output). tt_layers: the TaskTracker layers the
+    baseline pass stored (default LAYERS_16, the 1B's; other models: baselines.tasktracker.layers_for(L)).
+    Returns scores {detector: {test: [P, 3]}}, thresholds {detector: float} and the selection used."""
     from cpu_anchored_readout import BOW_CS, CS, FAMILIES, KS, cv_scores, design, fit, labels
     from baselines.tasktracker import LAYERS_16, TaskTrackerProbe
+    tt_layers = tuple(tt_layers) if tt_layers is not None else LAYERS_16
     from sklearn.feature_extraction.text import TfidfVectorizer
     from sklearn.linear_model import LogisticRegression
     from sklearn.model_selection import GroupKFold
@@ -286,7 +297,7 @@ def fit_detectors(train, tests, attr_rank, sel=None, threads=4, rennervate=False
     # TaskTracker, both prompt modes, our objective and the authors' (injected against clean only)
     def tt_delta(s, mode, j):
         if mode == "pipeline":
-            l = LAYERS_16[j] + 1
+            l = tt_layers[j] + 1
             return S[s].hid[:, :, l].astype(np.float32) - S[s].parts["hid_primary"][:, None, l].astype(np.float32)
         full = np.stack([S[s].parts[f"tt_{c}"] for c in COND], 1)[:, :, j].astype(np.float32)
         return full - S[s].parts["tt_primary"][:, None, j].astype(np.float32)
@@ -296,7 +307,7 @@ def fit_detectors(train, tests, attr_rank, sel=None, threads=4, rennervate=False
             name = f"tasktracker_{mode}" + ("_authors" if objective == "authors" else "")
             keep = np.ones(len(y), bool) if objective == "ours" else np.tile([True, True, False], train.P)
             best = None
-            for j in range(len(LAYERS_16)):
+            for j in range(len(tt_layers)):
                 X = tt_delta("train", mode, j).reshape(len(y), -1)
                 oof = np.zeros(len(y))
                 for a, b in GroupKFold(5).split(X, y, gtr):
@@ -306,7 +317,7 @@ def fit_detectors(train, tests, attr_rank, sel=None, threads=4, rennervate=False
                 if best is None or a_cv > best[0]:
                     best = (a_cv, j, oof)
             a_cv, j, oof = best
-            used[name] = {"layer": LAYERS_16[j]}
+            used[name] = {"layer": tt_layers[j]}
             thr[name] = float(np.quantile(oof[keep & (y == 0)], 0.95))
             X = tt_delta("train", mode, j).reshape(len(y), -1)
             pr = TaskTrackerProbe().fit(X[keep], y[keep])
@@ -321,7 +332,7 @@ def fit_detectors(train, tests, attr_rank, sel=None, threads=4, rennervate=False
         scores[name] = {t: S[t].classifier(name, threads) for t in names}
 
     def at(s):
-        return -np.stack([np.mean([S[s].parts[f"at_{c}"][:, l, h].astype(np.float32) for l, h in AT_HEADS], 0)
+        return -np.stack([np.mean([S[s].parts[f"at_{c}"][:, l, h].astype(np.float32) for l, h in at_heads], 0)
                           for c in COND], 1)
     thr["attention_tracker_faithful"] = float(np.quantile(at("train")[:, [0, 2]].ravel(), 0.95))
     scores["attention_tracker_faithful"] = {t: at(t) for t in names}

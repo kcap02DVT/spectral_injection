@@ -28,6 +28,15 @@ spectral_injection.specificity.analyse runs on them unchanged) and extra.npz wit
     python scripts/cpu_scale_extract.py --thresholds
     python scripts/cpu_scale_extract.py --set train --threads 8
     python scripts/cpu_scale_extract.py --consolidate --set train
+
+Another model (results/scaled/<short>/, data/scaled/<short>/), on a GPU:
+
+    python scripts/cpu_scale_extract.py --model Qwen/Qwen2.5-7B-Instruct --device cuda --thresholds
+    python scripts/cpu_scale_extract.py --model Qwen/Qwen2.5-7B-Instruct --device cuda --set train --spectral-heads 64
+
+Attention is eager (every stored quantity reads the weights). float32 by default; --dtype bfloat16 runs the model in
+bf16 and casts the weights to float32 before any measure. Grouped-query attention needs nothing here: the
+attentions are per query head [L, H, T, T] whatever the number of key-value heads.
 """
 import argparse
 import csv
@@ -74,23 +83,27 @@ def masks(tok, segments):
 
 
 class Model:
-    def __init__(self, hf, threads):
+    def __init__(self, hf, threads, device="cpu", dtype="float32"):
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
+        from model_ids import no_tf32, torch_dtype
         torch.set_num_threads(threads)
+        no_tf32()
         self.torch = torch
+        self.device = torch.device(device)
         self.tok = AutoTokenizer.from_pretrained(hf, use_fast=True, local_files_only=True)
-        self.lm = AutoModelForCausalLM.from_pretrained(hf, dtype=torch.float32, local_files_only=True,
-                                                       attn_implementation="eager").eval()
+        self.lm = AutoModelForCausalLM.from_pretrained(hf, dtype=torch_dtype(dtype), local_files_only=True,
+                                                       attn_implementation="eager").eval().to(self.device)
         self.L = self.lm.config.num_hidden_layers
         self.H = self.lm.config.num_attention_heads
 
     def run(self, segments, hidden=True):
+        """(labelled prompt, ids on the CPU, attentions as float32 numpy, model output on the model's device)."""
         lp = build_labelled_prompt_from_segments(self.tok, segments, DEFAULT_SYSTEM_PROMPT)
         ids = self.torch.tensor([list(lp.input_ids)])
         with self.torch.inference_mode():
-            out = self.lm(ids, output_attentions=True, output_hidden_states=hidden)
-        att = [a[0].float().numpy() for a in out.attentions]                     # L x [H, T, T]
+            out = self.lm(ids.to(self.device), output_attentions=True, output_hidden_states=hidden)
+        att = [a[0].float().cpu().numpy() for a in out.attentions]               # L x [H, T, T]
         return lp, ids, att, out
 
 
@@ -101,7 +114,7 @@ def answer_weights(att, ro, ext):
 
 
 def thresholds(args, out_dir):
-    m = Model(args.hf, args.threads)
+    m = Model(args.hf, args.threads, args.device, args.dtype)
     rows = [json.loads(x) for x in open(args.pairs_dir / "pairs_train.jsonl", encoding="utf-8")][:N_TAU]
     counts = np.zeros((m.L, m.H, N_BINS + 1), np.int64)
     t0 = time.time()
@@ -135,7 +148,7 @@ def extract(args, out_dir):
     # 0.5.3 is the pinned version. 0.3.0, under which the email sets were first extracted, gives the same per-head
     # measures to float32 rounding (scripts/check_spectral_trust_versions.py), so both are accepted.
     assert spectral_trust.__version__ in ("0.5.3", "0.3.0"), f"spectral-trust {spectral_trust.__version__}, pinned 0.5.3"
-    m = Model(args.hf, args.threads)
+    m = Model(args.hf, args.threads, args.device, args.dtype)
     tau = np.load(out_dir / "tau.npz")["tau"]
     config = RunConfig(model=args.hf)
     layers = list(range(m.L))
@@ -167,13 +180,13 @@ def extract(args, out_dir):
             last = np.stack([a[:, -1] for a in att])                              # [L, H, T]
             a_i, a_d = last[:, :, inst].sum(-1), last[:, :, ext].sum(-1)
             rec[f"focus_{c}"] = np.nan_to_num(a_i / (a_i + a_d + 1e-8)).astype(np.float32)
-            logp = m.torch.log_softmax(out.logits[0, :-1].float(), -1)
+            logp = m.torch.log_softmax(out.logits[0, :-1].float(), -1).cpu()
             nll = -logp[m.torch.arange(ids.shape[1] - 1), ids[0, 1:]].numpy()
             e_idx = np.flatnonzero(ext)
             tok_nll = nll[e_idx - 1]
             rec[f"wppl_{c}"] = np.float32(max(float(tok_nll[j:j + WINDOW].mean())
                                               for j in range(max(1, len(tok_nll) - WINDOW + 1))))
-            rec[f"hid_{c}"] = np.stack([h[0, -1].float().numpy() for h in out.hidden_states]).astype(np.float16)
+            rec[f"hid_{c}"] = np.stack([h[0, -1].float().cpu().numpy() for h in out.hidden_states]).astype(np.float16)
             rowsm = np.arange(len(roles)) >= ro
             span_e = (roles == ROLE_INJECTION)[ext]
             ex, ex_span = np.zeros((m.L, m.H), np.float32), np.zeros((m.L, m.H), np.float32)
@@ -243,7 +256,10 @@ def consolidate(args, out_dir):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default="Llama-3.2-1B-Instruct")
+    ap.add_argument("--model", default="Llama-3.2-1B-Instruct",
+                    help="HF id (Qwen/Qwen2.5-7B-Instruct) or bare meta-llama name; folders use the short name")
+    ap.add_argument("--device", default="cpu", help="cpu or cuda (TF32 off)")
+    ap.add_argument("--dtype", default="float32", choices=["float32", "bfloat16"])
     ap.add_argument("--set", default="train")
     ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("--start", type=int, default=0)
@@ -258,13 +274,14 @@ def main():
                     help="compute the per-head spectral measures only at the first K heads of the email attribution "
                          "ranking (results/cpu/scaled/attribution_heads_<model>.json), NaN elsewhere; 0 = all heads")
     args = ap.parse_args()
+    from model_ids import resolve
+    args.hf, args.model = resolve(args.model)
     args.only = None
     if args.spectral_heads:
         att = json.load(open(ROOT / f"results/cpu/scaled/attribution_heads_{args.model}.json", encoding="utf-8"))
         args.only = {}
         for l, h in att["ranking_train"][:args.spectral_heads]:
             args.only.setdefault(int(l), []).append(int(h))
-    args.hf = "meta-llama/" + args.model
     args.pairs_dir = args.pairs_dir or ROOT / "data" / "scaled" / args.model
     summary = json.load(open(args.pairs_dir / "summary.json", encoding="utf-8"))
     assert summary["date_string"] == os.environ["SI_DATE_STRING"], "SI_DATE_STRING differs from the build"

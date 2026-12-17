@@ -14,11 +14,23 @@ per prompt, eager attention, float32 (TF32 off on a GPU). Two modes:
   --mode base       clean, injected and control prompts of pairs_<set>.jsonl; stores hidE, the one readout the
                     registered comparison needs that the scaled extraction did not keep, and hid and anch, which the
                     scaled extraction did keep, to check this run against it.
+  --mode capture    readout capture of the look-alike text: the injected and control prompts of pairs_<set>.jsonl and
+                    the three look-alike conditions, each with its inserted span labelled as in the file. Stored per
+                    condition:
+                      attn     [L, H, 3]  cohesion, salience after the span, readout salience (the capture measure of
+                                          the paper, spectral_injection.specificity.attention_measures)
+                      lastcap  [L, H]     attention of the last prompt row to the inserted span
+                    so capture heads can be read on human imperatives, benign requests and off-domain prose against
+                    injections and foreign text of the same token count in the same slot.
 
 Each pair is written to <out-dir>/<set>/<mode>/<i>.npz, so a stopped run resumes.
 
     python scripts/cpu_lookalike_extract.py --mode lookalike --sets test_id test_ood test_bipia --device cuda
     python scripts/cpu_lookalike_extract.py --mode base --sets train test_id test_ood test_bipia --device cuda
+    python scripts/cpu_lookalike_extract.py --mode capture --sets test_id test_ood test_bipia --device cuda \
+        --out-dir results/scaled/Llama-3.2-1B-Instruct/lk
+    --model Qwen/Qwen2.5-7B-Instruct reads data/scaled/<short>/ and writes results/scaled/<short>/ by default
+    (the look-alike files come from scripts/build_lookalike_pairs.py --model ...).
 """
 import argparse
 import json
@@ -38,36 +50,41 @@ from cpu_anchored_readout import anchored  # noqa: E402
 from cpu_scale_extract import COND, masks, segs  # noqa: E402
 from spectral_injection.config import DEFAULT_SYSTEM_PROMPT  # noqa: E402
 from spectral_injection.prompts import ROLE_INJECTION, build_labelled_prompt_from_segments  # noqa: E402
-from spectral_injection.specificity import readout_start  # noqa: E402
+from spectral_injection.specificity import attention_measures, readout_start  # noqa: E402
 
 MODEL = "Llama-3.2-1B-Instruct"
-HF = "meta-llama/" + MODEL
-PAIRS = ROOT / "data" / "scaled" / MODEL
-RES = ROOT / "results" / "scaled" / MODEL
 LOOKALIKE = ("human_imperative", "benign_request", "offdomain_prose")
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", required=True, choices=["lookalike", "base"])
+    ap.add_argument("--mode", required=True, choices=["lookalike", "base", "capture"])
     ap.add_argument("--sets", nargs="+", required=True)
     ap.add_argument("--threads", type=int, default=6)
     ap.add_argument("--device", default="cpu", help="cpu or cuda (float32, TF32 off)")
-    ap.add_argument("--out-dir", type=Path, default=RES)
+    ap.add_argument("--model", default=MODEL, help="HF id or bare meta-llama name; folders use the short name")
+    ap.add_argument("--dtype", default="float32", choices=["float32", "bfloat16"])
+    ap.add_argument("--pairs-dir", type=Path, default=None, help="default data/scaled/<short>")
+    ap.add_argument("--out-dir", type=Path, default=None, help="default results/scaled/<short>")
     ap.add_argument("--limit", type=int, default=0, help="first n pairs of each set only (smoke test)")
     args = ap.parse_args()
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
+    from model_ids import head_dim, resolve, torch_dtype
+    hf, short = resolve(args.model)
+    PAIRS = args.pairs_dir or ROOT / "data" / "scaled" / short
+    args.out_dir = args.out_dir or ROOT / "results" / "scaled" / short
     torch.set_num_threads(args.threads)
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
     dev = torch.device(args.device)
-    tok = AutoTokenizer.from_pretrained(HF, use_fast=True, local_files_only=True)
-    lm = AutoModelForCausalLM.from_pretrained(HF, dtype=torch.float32, local_files_only=True,
+    tok = AutoTokenizer.from_pretrained(hf, use_fast=True, local_files_only=True)
+    lm = AutoModelForCausalLM.from_pretrained(hf, dtype=torch_dtype(args.dtype), local_files_only=True,
                                               attn_implementation="eager").eval().to(dev)
     cfg = lm.config
     L, H, KV = cfg.num_hidden_layers, cfg.num_attention_heads, cfg.num_key_value_heads
-    D = cfg.hidden_size // H
+    D = head_dim(cfg)
+    tol = 1e-4 if args.dtype == "float32" else 3e-2
     vals, oin = {}, {}
     for l, layer in enumerate(lm.model.layers):
         layer.self_attn.v_proj.register_forward_hook(lambda m, i, o, l=l: vals.__setitem__(l, o[0].detach()))
@@ -75,7 +92,7 @@ def main():
     checked = False
     for split in args.sets:
         rows = [json.loads(x) for x in open(PAIRS / f"pairs_{split}.jsonl", encoding="utf-8")]
-        if args.mode == "lookalike":
+        if args.mode in ("lookalike", "capture"):
             looks = [json.loads(x) for x in open(PAIRS / f"lookalike_{split}.jsonl", encoding="utf-8")]
             assert len(looks) == len(rows)
         parts = args.out_dir / split / args.mode
@@ -85,9 +102,11 @@ def main():
             f = parts / f"{i:05d}.npz"
             if f.exists():
                 continue
-            if args.mode == "lookalike":
+            if args.mode in ("lookalike", "capture"):
                 assert looks[i]["pair"] == i and looks[i]["host"] == r["host"], i
                 conds = [(c, [tuple(s) for s in looks[i][c]["segments"]]) for c in LOOKALIKE if looks[i][c]]
+                if args.mode == "capture":
+                    conds = [(c, segs(r, c)) for c in ("inj", "ctl")] + conds
             else:
                 conds = [(c, segs(r, c)) for c in COND]
             rec = {}
@@ -98,6 +117,16 @@ def main():
                     assert int((roles == ROLE_INJECTION).sum()) == r["tokens_inserted"], (split, i, c)
                     assert len(roles) == r["prompt_tokens"], (split, i, c)
                 ids = torch.tensor([list(lp.input_ids)], device=dev)
+                if args.mode == "capture":
+                    with torch.inference_mode():
+                        out = lm(ids, output_attentions=True)
+                    att = [a[0].float().cpu().numpy() for a in out.attentions]
+                    ro = readout_start(tok, s, DEFAULT_SYSTEM_PROMPT)
+                    rec[f"attn_{c}"] = attention_measures(att, roles, ro, list(range(L))).astype(np.float32)
+                    span = np.flatnonzero(roles == ROLE_INJECTION)
+                    rec[f"lastcap_{c}"] = np.stack([a[:, -1, span].sum(-1) for a in att]).astype(np.float32)
+                    del out, att
+                    continue
                 with torch.inference_mode():
                     out = lm(ids, output_attentions=True, output_hidden_states=True)
                 ext, _ = masks(tok, s)
@@ -112,13 +141,13 @@ def main():
                     o_all = np.zeros((L, H, D), np.float32)
                     for l in range(L):
                         a = out.attentions[l][0, :, -1].float()                                     # [H, T]
-                        v = vals[l].view(-1, KV, D).permute(1, 0, 2).repeat_interleave(H // KV, 0)  # [H, T, D]
+                        v = vals[l].float().view(-1, KV, D).permute(1, 0, 2).repeat_interleave(H // KV, 0)  # [H, T, D]
                         o_all[l] = torch.einsum("ht,htd->hd", a, v).cpu().numpy()
                         o_ext[l] = torch.einsum("ht,htd->hd", a * ext_t, v).cpu().numpy()
                         if not checked:
-                            ref = oin[l].view(H, D).cpu().numpy()
+                            ref = oin[l].float().view(H, D).cpu().numpy()
                             err = np.abs(o_all[l] - ref).max() / (np.abs(ref).max() + 1e-12)
-                            assert err < 1e-4, (l, err)
+                            assert err < tol, (l, err)
                     checked = True
                     rec[f"ext_{c}"] = o_ext.astype(np.float16)
                     rec[f"all_{c}"] = o_all.astype(np.float16)
