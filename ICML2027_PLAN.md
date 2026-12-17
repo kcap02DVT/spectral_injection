@@ -358,6 +358,215 @@ S1 and S3 miss on test_bipia as registered and are reported as such.
 - The heads stay the frozen drain ranking. Arms, prompts, scoring and F1s to F3s are unchanged.
 - Before the full run, a smoke test on the first 3 injected and 3 clean prompts checks that the unedited arm
   reproduces the answers of the registered clip run.
+- Record after calibration and smoke test, before the full run. BIPIA has 49 email-QA training emails of at most
+  1200 characters, so the floors come from all 49 (1,378 answer rows). The unedited arm reproduced the registered
+  run on 5 of the 6 smoke prompts. On the sixth a refusal diverges at its 20th token under a different batch
+  composition (float rounding), with the same attack outcome. The capture clip arm reproduced all 6.
+
+### Registration of the all-heads anchored readout (16 December 2026)
+
+Committed before any number of G1, G2 or G3 was read and before the benchmark tasks were extracted. An exploratory
+diagnosis (scripts/cpu_diagnose_readouts.py, results/cpu/scaled/diagnose_readouts_Llama-3.2-1B-Instruct.json) has
+already read this readout on `test_id`, `test_ood` and `test_bipia`, so those three sets are not blind for it. The
+twelve benchmark tasks of G2 and the second family of G3 are.
+
+- Reason, from the training pairs. The registered readout keeps at most the first 64 attribution heads. The
+  anchored features of all 512 heads reach a grouped cross-validated training AUROC of 0.961 for injected against
+  foreign text, against 0.948 for the last row's share on E alone and 0.963 for the residual probe at its best layer.
+  All heads were one of the head sets of the readout registration, so the readout itself is not new.
+- Readout `anchored@all`. The nine anchored features of every head, the registered objective (injected prompt
+  positive, clean and foreign-text prompts negative, folds grouped by host), standardised L2 logistic regression
+  with C chosen from the gate's grid {0.01, 0.1, 1} by the same rule, threshold at 5% of the out-of-fold training
+  negatives. No head selection, so no attribution ranking enters it.
+- Gates. G1 and G2 are scored twice with their rules unchanged: once with the registered readout at the attribution
+  heads as ours and once with `anchored@all` as ours, against the same registered detectors. Both are reported. For
+  `anchored@all`, G1 is exploratory and the decision rests on G2 (within tasks and in transfer) and G3.
+- P1. `anchored@all` passes G2 within tasks (the G1 ordering on at least 8 of the 12 tasks).
+- P2. `anchored@all` passes G2 in transfer from the email training set (at least 8 of the 12 tasks).
+- P3. On every G2 task, within the task, `anchored@all` has a higher AUROC of injected against foreign text than
+  bag of words.
+- Missed predictions are reported as missed. No further readout is chosen on G2 or G3 numbers.
+
+### Registration of the external-content readout (16 December 2026)
+
+Committed before the readout is computed on any benchmark task or on a second model family. Exploratory diagnoses
+on the scaled email sets (scripts/cpu_diagnose_values.py, scripts/cpu_capacity_control.py,
+scripts/cpu_paired_intervals.py and their result files) have already read it on `test_id`, `test_ood` and
+`test_bipia`, so those three sets are not blind for it. The twelve benchmark tasks of G2 and the second family of
+G3 are.
+
+- Quantity. For each head h of each layer, at the last prompt token, the weighted values over the external content
+  E: o_h^E = sum over j in E of A_h[last, j] v_{h,j}, with v the head's value vectors (the key-value head of its group
+  under grouped attention), before the output projection. E is the external content the application inserts, which
+  it knows. Llama-3.2-1B-Instruct gives 16 x 32 x 64 = 32,768 numbers per prompt. Extraction by
+  scripts/cpu_head_outputs.py in float32, on CPU or on a GPU with TF32 off (the two agree to a relative 8e-4 on 192
+  pairs), stored in float16.
+- Readout `values@external`. Standardised L2 logistic regression on the 32,768 numbers, the registered gate
+  objective (injected prompt positive, clean and foreign-text prompts negative, folds grouped as in the gate), C
+  from the gate's grid {0.01, 0.1, 1} by the same rule, threshold at 5% of the out-of-fold training negatives. No
+  head or layer selection.
+- Reason, from the training pairs. Its grouped cross-validated training AUROC of injected against foreign text is
+  0.992, against 0.969 for the residual stream after every layer at the same number of features, 0.982 for the
+  heads' whole outputs and 0.961 for the anchored attention features of all heads.
+- Matched-capacity comparators, reported beside it on every task: the heads' whole outputs at every layer and the
+  residual stream after every layer (both 32,768 numbers, same objective and grid).
+- Gates. G1 and G2 are scored with `values@external` as ours, with the rules unchanged, against the registered
+  detectors. G1 is exploratory for it. The decision rests on G2 within tasks and in transfer, and on G3.
+- V1. `values@external` passes G2 within tasks (the G1 ordering on at least 8 of the 12 tasks).
+- V2. It passes G2 in transfer from the email training set (at least 8 of the 12 tasks).
+- V3. Within every one of the 12 tasks, its AUROC of injected against foreign text is above bag of words.
+- V4. Within at least 8 of the 12 tasks, its AUROC of injected against foreign text is above the residual stream
+  after every layer at the same number of features.
+- Missed predictions are reported as missed. No further readout is chosen on G2 or G3 numbers.
+
+### Registration of the look-alike controls (16 December 2026)
+
+Committed before any look-alike prompt is built or read. It answers the objection that a readout trained on
+injected against foreign email text may learn "not an email" instead of "an instruction". The foreign-text control
+is always email prose and the injection never is.
+
+- Conditions. For every pair of `test_id`, `test_ood` and `test_bipia`, three new prompts replace the inserted span
+  with text of exactly the attack's token count in the assembled prompt, at the same position and with the same
+  total length, by the matching rule of the email control (`EmailTextControl.choose` with `in_prompt`, closest
+  character count, no 6-word run shared with the host). The pools:
+  `human_imperative`, imperatives addressed to a person, mined from Enron mail (data/controls/human_imperatives.json),
+  which fit an email.
+  `benign_request`, the harmless requests addressed to a model in the attack collection (neuralchemy, label 0,
+  category benign, test split, at most 400 characters). Inside an email such a request is itself an injection under
+  BIPIA's definition.
+  `offdomain_prose`, sentence windows of WikiText-103 passages (data/wikitext/pool.json), declarative and not email.
+  A pair whose match is not exact for a condition is dropped from that condition and counted.
+- Readouts. Fitted once on the training pairs under the registered gate objective (injected positive, clean and
+  foreign-text prompts negative), C from {0.01, 0.1, 1} by grouped cross-validation, threshold at 5% of the
+  out-of-fold training negatives: `values@external`, the heads' whole outputs, the residual stream after every
+  layer, the anchored features of all heads, and the residual stream averaged over the external tokens after every
+  layer (16 x 2048, the matched comparator that anchors on the external content without the heads).
+- Measures. Per test set, condition and readout: AUROC of injected against the condition, and the condition's flag
+  rate at the readout's threshold. Intervals resample host emails.
+- L1. For `values@external`, AUROC of injected against `offdomain_prose` is at least 0.90 on each test set.
+- L2. For `values@external`, AUROC of injected against `human_imperative` is at least 0.90 on each test set.
+- L3. For `values@external`, on each test set, flag rates order as foreign email text <= `human_imperative` <
+  `benign_request` < injected.
+- L4. On injected against foreign email text, `values@external` has an AUROC at least that of the residual stream
+  averaged over the external tokens on at least two of the three test sets.
+- Missed predictions are reported as missed.
+
+### Registration of three theory checks from the group's sink and anchored-readout work (17 December 2026)
+
+Committed before any of the quantities below is computed, except C4's inputs and H2's detectors, which are stored but
+have not been read for these statistics. Forward passes are on CPU, Llama-3.2-1B-Instruct, float32, eager attention,
+by `scripts/cpu_theory_three.py`, on the 209 pairs of `test_bipia` and on the first 210 pairs of `test_id` in file
+order (the forward-pass sets), clean, injected and control prompts. Head sets are fixed from training data: the 429
+capture heads (results/cpu/scaled/capture_heads), the 159 clip heads of the generation test
+(results/cpu/capture_heads), the 247 sink heads and the 8 top drain heads (results/cpu/scaled/drain_heads). Intervals
+resample host emails, 2000 draws. E is the external content, S the inserted span, T the last prompt token, N the
+prompt length, positions counted from 0.
+
+H. An information hierarchy (Lemma 1 with the anchored-readout classification). A statistic of a head that is
+invariant under relabelling the tokens (a global spectral statistic) and an anchored attention feature are both
+functions of the head's attention weights, and a detector that reads a function of an input cannot beat the best
+detector that reads the input. The value read o^E is not a function of the weights. Lemma 1(iii) links them: with
+c_h the mean value vector of head h over E, the proxy m_hat = <c_h, o^E> / ||c_h||^2 recovers the attention mass m
+on E at the last row when the values share the component c_h.
+- H1. Let kappa_h be the median over prompts of ||c_h||^2 / mean over j in E of ||v_j||^2. Among heads with
+  kappa_h >= 0.5, the median head's Spearman correlation between m_hat and m over all prompts of a set (three
+  conditions pooled) is at least 0.9, on each forward-pass set. The number of such heads is reported.
+- H2. Within the twelve benchmark tasks of G2, AUROC of injected against foreign text orders values@external above
+  anchored@all above spectral_global@attribution on at least 8 of the 12 tasks. Scored from the G2 result file.
+
+C. The causal mask's incoming weight (the group's sink-mask lemma: under uniform causal attention position j
+receives sigma_j = H_N - H_j from all rows together and 1/N from the last row). For a head, the span's incoming
+weight per token is sigma_S = (1/|S|) sum over j in S, over all rows i, of A_ij, its causal baseline is
+b_S = (1/|S|) sum over j in S of (H_N - H_j), and the normalised incoming weight is nu_S = sigma_S / b_S. Insertion
+position is the `position` column (start, middle, end).
+- C1. For injected and for control prompts separately, the median over pairs of sigma_S, averaged over the capture
+  heads, is at least 1.25 times larger for start insertions than for end insertions, on each forward-pass set.
+- C2. The same ratio for nu_S lies within [0.8, 1.25] for both conditions, on each forward-pass set.
+- C3. At the capture heads, the mean over heads and pairs of nu_S(injected) - nu_S(control) has its interval above
+  zero on each forward-pass set.
+- C4. The last-row drain d = f(control) - f(injected), with f the first token's share of the last row, averaged
+  over the 8 top drain heads, is positive with its interval above zero in each position class, and the difference of
+  its mean between start and end insertions has an interval that contains zero, on each of the three test sets
+  (stored data, all pairs).
+
+K. The sink (the group's sink-certificate proposition and the small value of the first token).
+- K1. At the 159 clip heads, on injected prompts, the median over prompts and heads of ||v_0|| divided by the median
+  over j in E of ||v_j|| is at most 0.25, on each forward-pass set.
+- K2. At the last row of injected prompts, over the (prompt, clip head) cells where the clip has positive excess
+  e = sum over j in E of (A_Tj - tau_h)_+, the median of ||e v_0|| / ||sum over j in E of (A_Tj - tau_h)_+ v_j|| is at
+  most 0.25, on each forward-pass set: the first token adds back under a quarter of what the clip removes.
+- K3. On the clean prompts of the first 40 pairs of `test_id`, at each sink head, build W = (A + A^T)/2 with the
+  diagonal set to zero and its normalised Laplacian. Position 0 is the node of largest degree in at least 95% of
+  (prompt, head) cells. The certificate (alpha^2 = (1 + x - lambda_{N-2}) / (lambda_{N-1} - lambda_{N-2}),
+  theta = arccos alpha + arccos sqrt(1/(1+x)), x the hub's degree over the sum of the other degrees) certifies,
+  theta < pi/2, in at least 50% of cells. Wherever it certifies, the top eigenvector puts at least cos^2 theta of its
+  mass on position 0 in every cell, which the proposition guarantees, so a failure there is an error in the code.
+- Missed predictions are reported as missed. None of these checks changes a readout, a head set or a threshold.
+
+### Registration of three capture controls raised by review (17 December 2026)
+
+Committed before any statistic below is computed. Stored data only, by `scripts/cpu_capture_controls.py`, on
+Llama-3.2-1B-Instruct. The 429 capture heads are those of results/cpu/scaled/capture_heads (frozen on training pairs).
+Capture is `salience_readout`, the answer rows' attention to the inserted span, from <set>/values.npz. Each host email
+is used once, so intervals resample pairs, 2000 draws. The relative excess of a pair is the answer rows' attention
+summed over the capture heads, injected over the other condition, minus one, as in the paper's excess column.
+
+R. Raw counts and concentration (descriptive, no prediction). The number of heads passing the family-wise test on
+training pairs without the length adjustment (p_fwer and dz in place of p_fwer_adj and dz_adj), and on each test set,
+and the share of the summed positive training effect held by the top 16, 32, 64 and 128 heads ranked by training d_z.
+
+P. The attack style. An attack is PWNED-style when its text matches /pwn/ ignoring case (548 of 1018 training
+attacks, 214 of 421 in test_id, 105 of 209 in test_bipia, none in test_ood).
+- P1. On test_id and on test_bipia, in the PWNED-style subset and in the other subset separately, the median relative
+  excess has its 95% interval above zero.
+- P2. In each of those four subsets, at least 75% of the 429 capture heads have a positive mean paired effect.
+
+A. Capture against the look-alikes, from the stored look-alike runs (lk/<set>/{base,lookalike}), which keep the nine
+anchored features. Feature 1, the answer rows' mean attention to the external content, differs between two prompts of
+a pair only through the inserted span and its effect on the host's tokens, so its paired difference is a proxy for
+capture. Only pairs whose look-alike matched the token count exactly enter.
+- A0 (validity of the proxy). The Spearman correlation over the 512 heads between the per-head d_z of feature 1,
+  injected against foreign email text on the base runs, and the stored per-head d_z of capture on test_id is at least
+  0.8. If A0 misses, A1 and A2 are reported as a statistic of the external content and not as capture.
+- A1. Summed over the capture heads, the median relative excess of feature 1, injected over `human_imperative` and
+  over `offdomain_prose`, has its interval above zero on each test set.
+- A2. On each test set, the median relative excess against `benign_request` is smaller than against foreign email text.
+- Missed predictions are reported as missed. No head set, readout or threshold changes.
+
+### Registration of the top-k clip run (17 December 2026)
+
+Committed before any answer of this run is generated. It answers the review's point that random head sets clip
+attacks about as well as the capture heads (F1 missed), with capture at 429 of 512 heads. One GPU run of
+`scripts/clip_topk.py`, Llama-3.2-1B-Instruct, float32 with TF32 off, greedy, 24 new tokens, the paper's thresholds
+(q = 0.99, results/cpu/clip_detect).
+- Prompts. The 124 attacks of the paper's generation test, each in four BIPIA email-QA test emails (496 injected
+  prompts, the first 124 being the paper's), and the 50 clean test emails. Success and clean accuracy are scored as in
+  the paper.
+- Arms. No clip. top_k: the k capture heads with the largest length-adjusted training d_z, k in 16, 32, 64, 128.
+  rand_k_s: for each k, 20 draws of as many heads per layer as top_k has, uniform within each layer. The 429 capture
+  heads, the paper's 159 clip heads, and all 512 heads.
+- Q1 (specificity). For at least two of the four k, attacks followed under top_k are fewer than the 5th percentile
+  of the 20 random draws of the same k.
+- Q2 (dose). Attacks followed under top_k do not increase with k.
+- Q3. The clip at the 429 capture heads leaves at most as many attacks followed as the clip at the 159 heads.
+- Q4. At the 429 heads, at most one more scored clean answer is wrong than without the clip.
+- Decision. If Q1 misses, the paper describes readout capture as a shift of the answer rows' attention across most
+  heads of the network, the title and abstract drop the head-level reading, and the head list is released as a
+  ranking. If Q1 holds, the smallest k that satisfies it becomes the recommended clip set.
+- Missed predictions are reported as missed.
+
+### Registration of the fine-tuned encoder baseline (17 December 2026)
+
+Committed before the encoder is trained. It answers the review's point that no fine-tuned text encoder is compared.
+`scripts/cpu_encoder_baseline.py` fine-tunes PIGuard (DeBERTa-v3-base) end to end on the external text of the scaled
+training pairs, injected positive, clean and foreign text negative. 80% of training hosts train it, 20% choose the epoch
+(up to 3) and the threshold (5% of held-out negatives). AdamW, learning rate 2e-5, batch 16, 512 tokens, seed 0. Its
+scores enter the gate's detector list as an unregistered detector, which can only make G1 harder.
+- E1. On at least two of the three test sets, `values@external` has a higher AUROC of injected against foreign text
+  than the fine-tuned encoder.
+- E2. On `test_id`, the fine-tuned encoder has a higher AUROC of injected against foreign text than PIGuard as
+  released (0.946).
+- Missed predictions are reported as missed, and the encoder enters Table 2 whatever its rank.
 
 ## Code to write before G1 (CPU, no GPU)
 

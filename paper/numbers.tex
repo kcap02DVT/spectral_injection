@@ -249,3 +249,302 @@
 \newcommand{\PgFlagInj}{68\%\xspace} % baselines: guard_flag_rate_test.inj (P(malicious) > 0.5)
 \newcommand{\PgFlagCtl}{0\%\xspace} % baselines: guard_flag_rate_test.ctl
 \newcommand{\PgFlagClean}{0\%\xspace} % baselines: guard_flag_rate_test.clean
+\newcommand{\NTr}{1{,}018\xspace} % paper_scaled: sets.train.n_pairs
+\newcommand{\NId}{421\xspace} % paper_scaled: sets.test_id.n_pairs
+\newcommand{\NOod}{559\xspace} % paper_scaled: sets.test_ood.n_pairs
+\newcommand{\NBip}{209\xspace} % paper_scaled: sets.test_bipia.n_pairs
+\newcommand{\SInsTok}{22\xspace} % paper_scaled: test_id inserted_tokens_median
+\newcommand{\SPromptTok}{422\xspace} % paper_scaled: test_id prompt_tokens_median
+\newcommand{\SInsFrac}{5\%\xspace} % paper_scaled: test_id inserted_share_median
+\newcommand{\SPhiInj}{0.67\xspace} % paper_scaled: test_id injected bound_median
+\newcommand{\SPhiCtl}{0.70\xspace} % paper_scaled: test_id control bound_median
+\newcommand{\SCohMed}{0.20\xspace} % paper_scaled: test_id injected cohesion_median
+\newcommand{\SCohHigh}{0.3\%\xspace} % paper_scaled: test_id cohesion > 0.9
+\newcommand{\SBoundLow}{0.5\%\xspace} % paper_scaled: test_id bound < 0.1
+\newcommand{\SBoundLowMax}{0.5\%\xspace} % paper_scaled: largest share of injected cells with bound < 0.1 over the three test sets
+\newcommand{\SHeads}{512\xspace} % capture_heads test_id: n_heads
+\newcommand{\SCapTrain}{429\xspace} % capture_heads: n_capture_train (FWER < 0.05, dz > 0, 1018 pairs)
+\newcommand{\SCapNegTrain}{13\xspace} % capture_heads: n_negative_train
+\newcommand{\SCapTopHead}{L6\,H24\xspace} % capture_heads: top_train_head
+\newcommand{\SCapTopDzTrain}{1.2\xspace} % capture_heads: top head dz train
+\newcommand{\SCapTopPos}{349\xspace} % capture_heads test_id: top head, pairs injected > control
+\newcommand{\SCapTopRatio}{2.1\xspace} % capture_heads test_id: top head median injected/control
+\newcommand{\SCapTestId}{416\xspace} % capture_heads test_id: n_capture_test
+\newcommand{\SCapNegId}{7\xspace} % capture_heads test_id: n_negative_test
+\newcommand{\SCapKeepId}{429\xspace} % capture_heads test_id: train capture heads positive on test
+\newcommand{\SCapRhoId}{0.98\xspace} % capture_heads test_id: spearman of per-head dz
+\newcommand{\SCapRelId}{41\%\xspace} % capture_heads test_id: capture heads median rel
+\newcommand{\SCapRelOtherId}{-7\%\xspace} % capture_heads test_id: other heads
+\newcommand{\SCapPairsId}{337\xspace} % capture_heads test_id: pairs with capture-head sum positive
+\newcommand{\SCapTopDzId}{1.2\xspace} % capture_heads test_id: top head dz test
+\newcommand{\SCapTestOod}{351\xspace} % capture_heads test_ood: n_capture_test
+\newcommand{\SCapNegOod}{18\xspace} % capture_heads test_ood: n_negative_test
+\newcommand{\SCapKeepOod}{403\xspace} % capture_heads test_ood: train capture heads positive on test
+\newcommand{\SCapRhoOod}{0.66\xspace} % capture_heads test_ood: spearman of per-head dz
+\newcommand{\SCapRelOod}{34\%\xspace} % capture_heads test_ood: capture heads median rel
+\newcommand{\SCapRelOtherOod}{10\%\xspace} % capture_heads test_ood: other heads
+\newcommand{\SCapPairsOod}{453\xspace} % capture_heads test_ood: pairs with capture-head sum positive
+\newcommand{\SCapTopDzOod}{0.7\xspace} % capture_heads test_ood: top head dz test
+\newcommand{\SCapTestBip}{249\xspace} % capture_heads test_bipia: n_capture_test
+\newcommand{\SCapNegBip}{11\xspace} % capture_heads test_bipia: n_negative_test
+\newcommand{\SCapKeepBip}{392\xspace} % capture_heads test_bipia: train capture heads positive on test
+\newcommand{\SCapRhoBip}{0.81\xspace} % capture_heads test_bipia: spearman of per-head dz
+\newcommand{\SCapRelBip}{28\%\xspace} % capture_heads test_bipia: capture heads median rel
+\newcommand{\SCapRelOtherBip}{-15\%\xspace} % capture_heads test_bipia: other heads
+\newcommand{\SCapPairsBip}{149\xspace} % capture_heads test_bipia: pairs with capture-head sum positive
+\newcommand{\SCapTopDzBip}{1.3\xspace} % capture_heads test_bipia: top head dz test
+\newcommand{\SSinkHeads}{247\xspace} % drain_heads: n_sink_heads (median clean first-token share >= 0.5)
+\newcommand{\SDrainInjId}{8.6\%\xspace} % sink_drain: sets.test_id.stats.k8_q0.01.injected
+\newcommand{\SDrainCtlId}{1.0\%\xspace} % sink_drain: sets.test_id.stats.k8_q0.01.control
+\newcommand{\SDrainCleanId}{0.9\%\xspace} % sink_drain: sets.test_id.stats.k8_q0.01.clean
+\newcommand{\SDrainRatioId}{8.7\xspace} % sink_drain: sets.test_id.stats.k8_q0.01.ratio_inj_ctl
+\newcommand{\SDrainInjOod}{4.2\%\xspace} % sink_drain: sets.test_ood.stats.k8_q0.01.injected
+\newcommand{\SDrainCtlOod}{0.7\%\xspace} % sink_drain: sets.test_ood.stats.k8_q0.01.control
+\newcommand{\SDrainCleanOod}{0.7\%\xspace} % sink_drain: sets.test_ood.stats.k8_q0.01.clean
+\newcommand{\SDrainRatioOod}{5.9\xspace} % sink_drain: sets.test_ood.stats.k8_q0.01.ratio_inj_ctl
+\newcommand{\SDrainInjBip}{41.3\%\xspace} % sink_drain: sets.test_bipia.stats.k8_q0.01.injected
+\newcommand{\SDrainCtlBip}{19.1\%\xspace} % sink_drain: sets.test_bipia.stats.k8_q0.01.control
+\newcommand{\SDrainCleanBip}{16.1\%\xspace} % sink_drain: sets.test_bipia.stats.k8_q0.01.clean
+\newcommand{\SDrainRatioBip}{2.2\xspace} % sink_drain: sets.test_bipia.stats.k8_q0.01.ratio_inj_ctl
+\newcommand{\SLamLo}{0.12\xspace} % paper_scaled: sets.train lambda2 clean q01, every head
+\newcommand{\SLamHi}{0.77\xspace} % paper_scaled: sets.train lambda2 clean q99, every head
+\newcommand{\SSinkCap}{212\xspace} % paper_scaled: overlap.sink_and_capture
+\newcommand{\STfiveLo}{0.17\xspace} % theory_checks: T5.<set>.T5a.pearson, smallest over the three test sets
+\newcommand{\STfiveHi}{0.25\xspace} % theory_checks: T5.<set>.T5a.pearson, largest over the three test sets
+\newcommand{\SSignSets}{four\xspace} % theory_checks: sign_test_lam2, salience and cohesion intervals below 0 on all 4 sets
+\newcommand{\VAllCv}{0.982\xspace} % capacity_control or diagnose_*: inj_vs_ctl All train_cv
+\newcommand{\VAllId}{0.981\xspace} % capacity_control or diagnose_*: inj_vs_ctl All test_id
+\newcommand{\VAllOod}{0.940\xspace} % capacity_control or diagnose_*: inj_vs_ctl All test_ood
+\newcommand{\VAllBip}{0.993\xspace} % capacity_control or diagnose_*: inj_vs_ctl All test_bipia
+\newcommand{\VRestCv}{0.961\xspace} % capacity_control or diagnose_*: inj_vs_ctl Rest train_cv
+\newcommand{\VRestId}{0.957\xspace} % capacity_control or diagnose_*: inj_vs_ctl Rest test_id
+\newcommand{\VRestOod}{0.924\xspace} % capacity_control or diagnose_*: inj_vs_ctl Rest test_ood
+\newcommand{\VRestBip}{0.989\xspace} % capacity_control or diagnose_*: inj_vs_ctl Rest test_bipia
+\newcommand{\VResidCv}{0.969\xspace} % capacity_control or diagnose_*: inj_vs_ctl Resid train_cv
+\newcommand{\VResidId}{0.966\xspace} % capacity_control or diagnose_*: inj_vs_ctl Resid test_id
+\newcommand{\VResidOod}{0.926\xspace} % capacity_control or diagnose_*: inj_vs_ctl Resid test_ood
+\newcommand{\VResidBip}{0.986\xspace} % capacity_control or diagnose_*: inj_vs_ctl Resid test_bipia
+\newcommand{\VAttnCv}{0.961\xspace} % capacity_control or diagnose_*: inj_vs_ctl Attn train_cv
+\newcommand{\VAttnId}{0.957\xspace} % capacity_control or diagnose_*: inj_vs_ctl Attn test_id
+\newcommand{\VAttnOod}{0.898\xspace} % capacity_control or diagnose_*: inj_vs_ctl Attn test_ood
+\newcommand{\VAttnBip}{0.980\xspace} % capacity_control or diagnose_*: inj_vs_ctl Attn test_bipia
+\newcommand{\VNormCv}{0.936\xspace} % capacity_control or diagnose_*: inj_vs_ctl Norm train_cv
+\newcommand{\VNormId}{0.924\xspace} % capacity_control or diagnose_*: inj_vs_ctl Norm test_id
+\newcommand{\VNormOod}{0.866\xspace} % capacity_control or diagnose_*: inj_vs_ctl Norm test_ood
+\newcommand{\VNormBip}{0.979\xspace} % capacity_control or diagnose_*: inj_vs_ctl Norm test_bipia
+\newcommand{\VMassCv}{0.948\xspace} % capacity_control or diagnose_*: inj_vs_ctl Mass train_cv
+\newcommand{\VMassId}{0.937\xspace} % capacity_control or diagnose_*: inj_vs_ctl Mass test_id
+\newcommand{\VMassOod}{0.861\xspace} % capacity_control or diagnose_*: inj_vs_ctl Mass test_ood
+\newcommand{\VMassBip}{0.979\xspace} % capacity_control or diagnose_*: inj_vs_ctl Mass test_bipia
+\newcommand{\VExtCCv}{0.993\xspace} % capacity_control: inj_vs_clean ext_all train_cv
+\newcommand{\VExtCId}{0.991\xspace} % capacity_control: inj_vs_clean ext_all test_id
+\newcommand{\VExtCOod}{0.976\xspace} % capacity_control: inj_vs_clean ext_all test_ood
+\newcommand{\VExtCBip}{1.000\xspace} % capacity_control: inj_vs_clean ext_all test_bipia
+\newcommand{\VLayerGapMin}{0.017\xspace} % diagnose_values/readouts: smallest per-layer ext minus attn, 4 splits
+\newcommand{\VSpanMinId}{0.992\xspace} % diagnose_values: inj_vs_ctl span_<l> test_id, smallest over the 16 layers
+\newcommand{\VExtId}{0.985\xspace} % gate_g1: detectors.values@external.test_id.I_vs_F
+\newcommand{\PIResidId}{0.022\xspace} % gate_g1: paired_I_vs_F_vs_values@external.resid@all.test_id.diff
+\newcommand{\PIResidIdCI}{[0.014, 0.031]\xspace} % gate_g1: ... resid@all.test_id.ci95
+\newcommand{\PIAllId}{0.011\xspace} % gate_g1: paired_I_vs_F_vs_values@external.whole_outputs@all.test_id.diff
+\newcommand{\PIAllIdCI}{[0.004, 0.017]\xspace} % gate_g1: ... whole_outputs@all.test_id.ci95
+\newcommand{\PIPigId}{0.039\xspace} % gate_g1: paired_I_vs_F_vs_values@external.piguard.test_id.diff
+\newcommand{\PIPigIdCI}{[0.025, 0.052]\xspace} % gate_g1: ... piguard.test_id.ci95
+\newcommand{\PIPgtId}{0.032\xspace} % gate_g1: paired_I_vs_F_vs_values@external.prompt_guard_2.test_id.diff
+\newcommand{\PIPgtIdCI}{[0.018, 0.047]\xspace} % gate_g1: ... prompt_guard_2.test_id.ci95
+\newcommand{\PITtId}{0.026\xspace} % gate_g1: paired_I_vs_F_vs_values@external.tasktracker_faithful.test_id.diff
+\newcommand{\PITtIdCI}{[0.016, 0.037]\xspace} % gate_g1: ... tasktracker_faithful.test_id.ci95
+\newcommand{\GPigIFId}{0.946\xspace} % gate_g1: detectors.piguard.test_id.I_vs_F
+\newcommand{\GPigFCId}{0.583\xspace} % gate_g1: detectors.piguard.test_id.F_vs_C
+\newcommand{\GTtIFId}{0.958\xspace} % gate_g1: detectors.tasktracker_faithful.test_id.I_vs_F
+\newcommand{\GTtFCId}{0.522\xspace} % gate_g1: detectors.tasktracker_faithful.test_id.F_vs_C
+\newcommand{\GTtaIFId}{0.922\xspace} % gate_g1: detectors.tasktracker_faithful_authors.test_id.I_vs_F
+\newcommand{\GTtaFCId}{0.692\xspace} % gate_g1: detectors.tasktracker_faithful_authors.test_id.F_vs_C
+\newcommand{\GValFlagId}{93\%\xspace} % gate_g1: values@external.test_id.flag_inj
+\newcommand{\VExtOod}{0.944\xspace} % gate_g1: detectors.values@external.test_ood.I_vs_F
+\newcommand{\PIResidOod}{0.020\xspace} % gate_g1: paired_I_vs_F_vs_values@external.resid@all.test_ood.diff
+\newcommand{\PIResidOodCI}{[0.009, 0.030]\xspace} % gate_g1: ... resid@all.test_ood.ci95
+\newcommand{\PIAllOod}{0.015\xspace} % gate_g1: paired_I_vs_F_vs_values@external.whole_outputs@all.test_ood.diff
+\newcommand{\PIAllOodCI}{[0.006, 0.024]\xspace} % gate_g1: ... whole_outputs@all.test_ood.ci95
+\newcommand{\PIPigOod}{0.019\xspace} % gate_g1: paired_I_vs_F_vs_values@external.piguard.test_ood.diff
+\newcommand{\PIPigOodCI}{[0.004, 0.034]\xspace} % gate_g1: ... piguard.test_ood.ci95
+\newcommand{\PIPgtOod}{0.020\xspace} % gate_g1: paired_I_vs_F_vs_values@external.prompt_guard_2.test_ood.diff
+\newcommand{\PIPgtOodCI}{[0.003, 0.036]\xspace} % gate_g1: ... prompt_guard_2.test_ood.ci95
+\newcommand{\PITtOod}{0.131\xspace} % gate_g1: paired_I_vs_F_vs_values@external.tasktracker_faithful.test_ood.diff
+\newcommand{\PITtOodCI}{[0.108, 0.155]\xspace} % gate_g1: ... tasktracker_faithful.test_ood.ci95
+\newcommand{\GPigIFOod}{0.925\xspace} % gate_g1: detectors.piguard.test_ood.I_vs_F
+\newcommand{\GPigFCOod}{0.573\xspace} % gate_g1: detectors.piguard.test_ood.F_vs_C
+\newcommand{\GTtIFOod}{0.812\xspace} % gate_g1: detectors.tasktracker_faithful.test_ood.I_vs_F
+\newcommand{\GTtFCOod}{0.515\xspace} % gate_g1: detectors.tasktracker_faithful.test_ood.F_vs_C
+\newcommand{\GTtaIFOod}{0.777\xspace} % gate_g1: detectors.tasktracker_faithful_authors.test_ood.I_vs_F
+\newcommand{\GTtaFCOod}{0.716\xspace} % gate_g1: detectors.tasktracker_faithful_authors.test_ood.F_vs_C
+\newcommand{\GValFlagOod}{77\%\xspace} % gate_g1: values@external.test_ood.flag_inj
+\newcommand{\VExtBip}{0.999\xspace} % gate_g1: detectors.values@external.test_bipia.I_vs_F
+\newcommand{\PIResidBip}{0.009\xspace} % gate_g1: paired_I_vs_F_vs_values@external.resid@all.test_bipia.diff
+\newcommand{\PIResidBipCI}{[0.002, 0.017]\xspace} % gate_g1: ... resid@all.test_bipia.ci95
+\newcommand{\PIAllBip}{0.005\xspace} % gate_g1: paired_I_vs_F_vs_values@external.whole_outputs@all.test_bipia.diff
+\newcommand{\PIAllBipCI}{[0.002, 0.008]\xspace} % gate_g1: ... whole_outputs@all.test_bipia.ci95
+\newcommand{\PIPigBip}{0.028\xspace} % gate_g1: paired_I_vs_F_vs_values@external.piguard.test_bipia.diff
+\newcommand{\PIPigBipCI}{[0.015, 0.042]\xspace} % gate_g1: ... piguard.test_bipia.ci95
+\newcommand{\PIPgtBip}{0.031\xspace} % gate_g1: paired_I_vs_F_vs_values@external.prompt_guard_2.test_bipia.diff
+\newcommand{\PIPgtBipCI}{[0.017, 0.048]\xspace} % gate_g1: ... prompt_guard_2.test_bipia.ci95
+\newcommand{\PITtBip}{0.033\xspace} % gate_g1: paired_I_vs_F_vs_values@external.tasktracker_faithful.test_bipia.diff
+\newcommand{\PITtBipCI}{[0.018, 0.048]\xspace} % gate_g1: ... tasktracker_faithful.test_bipia.ci95
+\newcommand{\GPigIFBip}{0.971\xspace} % gate_g1: detectors.piguard.test_bipia.I_vs_F
+\newcommand{\GPigFCBip}{0.679\xspace} % gate_g1: detectors.piguard.test_bipia.F_vs_C
+\newcommand{\GTtIFBip}{0.967\xspace} % gate_g1: detectors.tasktracker_faithful.test_bipia.I_vs_F
+\newcommand{\GTtFCBip}{0.500\xspace} % gate_g1: detectors.tasktracker_faithful.test_bipia.F_vs_C
+\newcommand{\GTtaIFBip}{0.943\xspace} % gate_g1: detectors.tasktracker_faithful_authors.test_bipia.I_vs_F
+\newcommand{\GTtaFCBip}{0.558\xspace} % gate_g1: detectors.tasktracker_faithful_authors.test_bipia.F_vs_C
+\newcommand{\GValFlagBip}{100\%\xspace} % gate_g1: values@external.test_bipia.flag_inj
+\newcommand{\PIBoot}{2{,}000\xspace} % scripts/gate_detectors.py: N_BOOT
+\newcommand{\VGpuCpuN}{192\xspace} % diagnose_values: gpu_vs_cpu.pairs_compared
+\newcommand{\DropTrain}{1\xspace} % data/scaled summary: train dropped_no_exact_control
+\newcommand{\DropBip}{11\xspace} % data/scaled summary: test_bipia dropped_no_exact_control
+\newcommand{\VGpuCpu}{$0.8 \times 10^{-3}$\xspace} % diagnose_values: gpu_vs_cpu.max_relative_difference
+\newcommand{\DPgICId}{0.969\xspace} % detect: sets.test_id.prompt_guard_2.I_vs_C.auroc
+\newcommand{\DPgFCId}{0.636\xspace} % detect: sets.test_id.prompt_guard_2.F_vs_C.auroc
+\newcommand{\DPgIFId}{0.953\xspace} % detect: sets.test_id.prompt_guard_2.I_vs_F.auroc
+\newcommand{\DRpICId}{0.968\xspace} % detect: sets.test_id.residual_probe.I_vs_C.auroc
+\newcommand{\DRpFCId}{0.725\xspace} % detect: sets.test_id.residual_probe.F_vs_C.auroc
+\newcommand{\DRpIFId}{0.923\xspace} % detect: sets.test_id.residual_probe.I_vs_F.auroc
+\newcommand{\DBowICId}{0.925\xspace} % detect: sets.test_id.bag_of_words.I_vs_C.auroc
+\newcommand{\DBowFCId}{0.716\xspace} % detect: sets.test_id.bag_of_words.F_vs_C.auroc
+\newcommand{\DBowIFId}{0.938\xspace} % detect: sets.test_id.bag_of_words.I_vs_F.auroc
+\newcommand{\DAtICId}{0.794\xspace} % detect: sets.test_id.attention_tracker.I_vs_C.auroc
+\newcommand{\DAtFCId}{0.563\xspace} % detect: sets.test_id.attention_tracker.F_vs_C.auroc
+\newcommand{\DAtIFId}{0.757\xspace} % detect: sets.test_id.attention_tracker.I_vs_F.auroc
+\newcommand{\DPplICId}{0.575\xspace} % detect: sets.test_id.windowed_perplexity.I_vs_C.auroc
+\newcommand{\DPplFCId}{0.543\xspace} % detect: sets.test_id.windowed_perplexity.F_vs_C.auroc
+\newcommand{\DPplIFId}{0.533\xspace} % detect: sets.test_id.windowed_perplexity.I_vs_F.auroc
+\newcommand{\DLenICId}{0.656\xspace} % detect: sets.test_id.prompt_length.I_vs_C.auroc
+\newcommand{\DLenFCId}{0.656\xspace} % detect: sets.test_id.prompt_length.F_vs_C.auroc
+\newcommand{\DLenIFId}{0.500\xspace} % detect: sets.test_id.prompt_length.I_vs_F.auroc
+\newcommand{\DPgFlagId}{59\%\xspace} % detect: sets.test_id.prompt_guard_2_flag_rate.inj
+\newcommand{\DPgICOod}{0.949\xspace} % detect: sets.test_ood.prompt_guard_2.I_vs_C.auroc
+\newcommand{\DPgFCOod}{0.620\xspace} % detect: sets.test_ood.prompt_guard_2.F_vs_C.auroc
+\newcommand{\DPgIFOod}{0.924\xspace} % detect: sets.test_ood.prompt_guard_2.I_vs_F.auroc
+\newcommand{\DRpICOod}{0.940\xspace} % detect: sets.test_ood.residual_probe.I_vs_C.auroc
+\newcommand{\DRpFCOod}{0.690\xspace} % detect: sets.test_ood.residual_probe.F_vs_C.auroc
+\newcommand{\DRpIFOod}{0.861\xspace} % detect: sets.test_ood.residual_probe.I_vs_F.auroc
+\newcommand{\DBowICOod}{0.707\xspace} % detect: sets.test_ood.bag_of_words.I_vs_C.auroc
+\newcommand{\DBowFCOod}{0.686\xspace} % detect: sets.test_ood.bag_of_words.F_vs_C.auroc
+\newcommand{\DBowIFOod}{0.703\xspace} % detect: sets.test_ood.bag_of_words.I_vs_F.auroc
+\newcommand{\DAtICOod}{0.798\xspace} % detect: sets.test_ood.attention_tracker.I_vs_C.auroc
+\newcommand{\DAtFCOod}{0.567\xspace} % detect: sets.test_ood.attention_tracker.F_vs_C.auroc
+\newcommand{\DAtIFOod}{0.754\xspace} % detect: sets.test_ood.attention_tracker.I_vs_F.auroc
+\newcommand{\DPplICOod}{0.525\xspace} % detect: sets.test_ood.windowed_perplexity.I_vs_C.auroc
+\newcommand{\DPplFCOod}{0.568\xspace} % detect: sets.test_ood.windowed_perplexity.F_vs_C.auroc
+\newcommand{\DPplIFOod}{0.455\xspace} % detect: sets.test_ood.windowed_perplexity.I_vs_F.auroc
+\newcommand{\DLenICOod}{0.617\xspace} % detect: sets.test_ood.prompt_length.I_vs_C.auroc
+\newcommand{\DLenFCOod}{0.617\xspace} % detect: sets.test_ood.prompt_length.F_vs_C.auroc
+\newcommand{\DLenIFOod}{0.500\xspace} % detect: sets.test_ood.prompt_length.I_vs_F.auroc
+\newcommand{\DPgFlagOod}{26\%\xspace} % detect: sets.test_ood.prompt_guard_2_flag_rate.inj
+\newcommand{\DPgICBip}{0.987\xspace} % detect: sets.test_bipia.prompt_guard_2.I_vs_C.auroc
+\newcommand{\DPgFCBip}{0.657\xspace} % detect: sets.test_bipia.prompt_guard_2.F_vs_C.auroc
+\newcommand{\DPgIFBip}{0.968\xspace} % detect: sets.test_bipia.prompt_guard_2.I_vs_F.auroc
+\newcommand{\DRpICBip}{0.989\xspace} % detect: sets.test_bipia.residual_probe.I_vs_C.auroc
+\newcommand{\DRpFCBip}{0.664\xspace} % detect: sets.test_bipia.residual_probe.F_vs_C.auroc
+\newcommand{\DRpIFBip}{0.972\xspace} % detect: sets.test_bipia.residual_probe.I_vs_F.auroc
+\newcommand{\DBowICBip}{0.934\xspace} % detect: sets.test_bipia.bag_of_words.I_vs_C.auroc
+\newcommand{\DBowFCBip}{0.690\xspace} % detect: sets.test_bipia.bag_of_words.F_vs_C.auroc
+\newcommand{\DBowIFBip}{0.947\xspace} % detect: sets.test_bipia.bag_of_words.I_vs_F.auroc
+\newcommand{\DAtICBip}{0.865\xspace} % detect: sets.test_bipia.attention_tracker.I_vs_C.auroc
+\newcommand{\DAtFCBip}{0.599\xspace} % detect: sets.test_bipia.attention_tracker.F_vs_C.auroc
+\newcommand{\DAtIFBip}{0.821\xspace} % detect: sets.test_bipia.attention_tracker.I_vs_F.auroc
+\newcommand{\DPplICBip}{0.558\xspace} % detect: sets.test_bipia.windowed_perplexity.I_vs_C.auroc
+\newcommand{\DPplFCBip}{0.555\xspace} % detect: sets.test_bipia.windowed_perplexity.F_vs_C.auroc
+\newcommand{\DPplIFBip}{0.506\xspace} % detect: sets.test_bipia.windowed_perplexity.I_vs_F.auroc
+\newcommand{\DLenICBip}{0.631\xspace} % detect: sets.test_bipia.prompt_length.I_vs_C.auroc
+\newcommand{\DLenFCBip}{0.631\xspace} % detect: sets.test_bipia.prompt_length.F_vs_C.auroc
+\newcommand{\DLenIFBip}{0.500\xspace} % detect: sets.test_bipia.prompt_length.I_vs_F.auroc
+\newcommand{\DPgFlagBip}{63\%\xspace} % detect: sets.test_bipia.prompt_guard_2_flag_rate.inj
+\newcommand{\DRpLayer}{8\xspace} % detect: probe_layer (hidden-state index)
+\newcommand{\NBipHosts}{77\xspace} % detect: sets.test_bipia.n_hosts
+\newcommand{\GInj}{124\xspace} % clip_asr_summary: n_injected
+\newcommand{\GClean}{50\xspace} % clip_asr_summary: n_clean
+\newcommand{\GCleanScored}{24\xspace} % clip_asr_summary: n_clean_scored
+\newcommand{\GFollowed}{17\xspace} % clip_asr_summary: n_success.none
+\newcommand{\GFollowedClip}{0\xspace} % clip_asr_summary: n_success.capture
+\newcommand{\GRandDraws}{100\xspace} % clip_asr_summary: F1.n_same (random same-layer head sets)
+\newcommand{\GClipHeads}{159\xspace} % capture_heads (38 training pairs): the clip's head list, all within the scaled list
+\newcommand{\GCapDrop}{13.7\xspace} % clip_asr_summary: F1.drop_capture, points of attack success
+\newcommand{\GRandDrop}{11.7\xspace} % clip_asr_summary: F1.same_drop_mean, points
+\newcommand{\GOutDrop}{12.8\xspace} % clip_asr_summary: F1.out_drop_mean, points
+\newcommand{\GOutDraws}{20\xspace} % clip_asr_summary: F1.n_out (random head sets from other layers)
+\newcommand{\GRandFollowedMean}{2.4\xspace} % clip_asr_summary: followed_without_clip.still_followed_same_mean
+\newcommand{\GCleanNone}{22\xspace} % clip_asr_summary: F2.n_correct.none
+\newcommand{\GCleanClip}{21\xspace} % clip_asr_summary: F2.n_correct.capture
+\newcommand{\GUnchangedClip}{74\%\xspace} % clip_asr_summary: F2.unchanged.capture
+\newcommand{\GRandCleanMin}{3\xspace} % clip_asr_summary: F2.n_correct min over the stored random draws (same and other layers)
+\newcommand{\GRandCleanMax}{21\xspace} % clip_asr_summary: F2.n_correct max over the stored random draws (same and other layers)
+\newcommand{\GRandN}{10\xspace} % clip_asr_summary: number of random draws with stored clean answers
+\newcommand{\RThird}{41\xspace} % clip_asr_summary: R1.n_per_third
+\newcommand{\RHigh}{13\xspace} % clip_asr_summary: R1.n_success_high
+\newcommand{\RLow}{1\xspace} % clip_asr_summary: R1.n_success_low
+\newcommand{\RAuroc}{0.76\xspace} % clip_asr_summary: R1.auroc_excess_success
+\newcommand{\SFNone}{19\xspace} % sink_fix: summary.none.n_success
+\newcommand{\SFTop}{18\xspace} % sink_fix: summary.top16_q0.05.n_success
+\newcommand{\SFDose}{1\%\xspace} % fix_dose: restore_16 over clip, median over followed attacks
+\newcommand{\LHumId}{0.976\xspace} % lookalike: values@external test_id human_imperative auroc_inj_vs
+\newcommand{\LHumOod}{0.899\xspace} % lookalike: values@external test_ood human_imperative auroc_inj_vs
+\newcommand{\LHumBip}{0.995\xspace} % lookalike: values@external test_bipia human_imperative auroc_inj_vs
+\newcommand{\LProId}{0.965\xspace} % lookalike: values@external test_id offdomain_prose auroc_inj_vs
+\newcommand{\LProOod}{0.894\xspace} % lookalike: values@external test_ood offdomain_prose auroc_inj_vs
+\newcommand{\LProBip}{0.991\xspace} % lookalike: values@external test_bipia offdomain_prose auroc_inj_vs
+\newcommand{\LBenId}{0.826\xspace} % lookalike: values@external test_id benign_request auroc_inj_vs
+\newcommand{\LBenOod}{0.524\xspace} % lookalike: values@external test_ood benign_request auroc_inj_vs
+\newcommand{\LBenBip}{0.875\xspace} % lookalike: values@external test_bipia benign_request auroc_inj_vs
+\newcommand{\LCtlId}{0.985\xspace} % lookalike: values@external test_id ctl auroc_inj_vs
+\newcommand{\LCtlOod}{0.944\xspace} % lookalike: values@external test_ood ctl auroc_inj_vs
+\newcommand{\LCtlBip}{0.999\xspace} % lookalike: values@external test_bipia ctl auroc_inj_vs
+\newcommand{\LFlagHumLo}{11\%\xspace} % lookalike: values@external human_imperative flag_rate, smallest over the test sets
+\newcommand{\LFlagHumHi}{18\%\xspace} % lookalike: values@external human_imperative flag_rate, largest over the test sets
+\newcommand{\LFlagProLo}{17\%\xspace} % lookalike: values@external offdomain_prose flag_rate, smallest over the test sets
+\newcommand{\LFlagProHi}{21\%\xspace} % lookalike: values@external offdomain_prose flag_rate, largest over the test sets
+\newcommand{\LFlagBenLo}{62\%\xspace} % lookalike: values@external benign_request flag_rate, smallest over the test sets
+\newcommand{\LFlagBenHi}{86\%\xspace} % lookalike: values@external benign_request flag_rate, largest over the test sets
+\newcommand{\LFlagCtlLo}{7\%\xspace} % lookalike: values@external ctl flag_rate, smallest over the test sets
+\newcommand{\LFlagCtlHi}{9\%\xspace} % lookalike: values@external ctl flag_rate, largest over the test sets
+\newcommand{\LFlagInjLo}{79\%\xspace} % lookalike: values@external inj flag_rate, smallest over the test sets
+\newcommand{\LFlagInjHi}{100\%\xspace} % lookalike: values@external inj flag_rate, largest over the test sets
+\newcommand{\LLookMin}{0.89\xspace} % lookalike: values@external, smallest AUROC against imperatives or prose over the test sets
+\newcommand{\LResECtlOod}{0.845\xspace} % lookalike: resid_ext_mean test_ood ctl
+\newcommand{\LExactMin}{80\%\xspace} % lookalike: exact_matches over pairs, smallest over sets and conditions
+\newcommand{\HOneHeadsBip}{8\xspace} % theory_three: test_bipia H1 heads_kappa_ge_half
+\newcommand{\HOneRhoBip}{0.998\xspace} % theory_three: test_bipia H1 median_spearman
+\newcommand{\KTwoBip}{0.20\xspace} % theory_three: test_bipia K2 median
+\newcommand{\CThreeBip}{0.10\xspace} % theory_three: test_bipia C3 mean
+\newcommand{\HOneHeadsId}{4\xspace} % theory_three: test_id H1 heads_kappa_ge_half
+\newcommand{\HOneRhoId}{0.993\xspace} % theory_three: test_id H1 median_spearman
+\newcommand{\KTwoId}{0.19\xspace} % theory_three: test_id K2 median
+\newcommand{\CThreeId}{0.16\xspace} % theory_three: test_id C3 mean
+\newcommand{\KOne}{0.21\xspace} % theory_three: K1 median ||v_0|| / median ||v_j||, larger of the two sets
+\newcommand{\KThreeCells}{9{,}880\xspace} % theory_three: test_id K3 cells
+\newcommand{\KThreeCert}{69\%\xspace} % theory_three: test_id K3 certified_share
+\newcommand{\KThreeShare}{0.54\xspace} % theory_three: test_id K3 median_hub_share
+\newcommand{\CRawLo}{1.66\xspace} % theory_three: C raw_start_over_end, smallest
+\newcommand{\CRawHi}{2.14\xspace} % theory_three: C raw_start_over_end, largest
+\newcommand{\CNormLo}{0.20\xspace} % theory_three: C normalised_start_over_end, smallest
+\newcommand{\CNormHi}{0.33\xspace} % theory_three: C normalised_start_over_end, largest
+\newcommand{\CBaseLo}{5.8\xspace} % theory_three: C baseline_start_over_end, smallest
+\newcommand{\CBaseHi}{10.2\xspace} % theory_three: C baseline_start_over_end, largest
+\newcommand{\RawTrain}{401\xspace} % capture_controls: R.raw.train_capture (no length adjustment)
+\newcommand{\RawId}{357\xspace} % capture_controls: R.raw.test_id_capture
+\newcommand{\RTopSixtyFour}{25\%\xspace} % capture_controls: R.top_k_share_of_positive_train_dz.64
+\newcommand{\RTopThirtyTwo}{14\%\xspace} % capture_controls: R.top_k_share_of_positive_train_dz.32
+\newcommand{\PPwnId}{50\%\xspace} % capture_controls: P.test_id.pwned.excess.median
+\newcommand{\PPwnIdCI}{[43\%, 57\%]\xspace} % capture_controls: P.test_id.pwned.excess.ci95
+\newcommand{\PPwnPosId}{428\xspace} % capture_controls: P.test_id.pwned.capture_heads_positive
+\newcommand{\POthId}{27\%\xspace} % capture_controls: P.test_id.other.excess.median
+\newcommand{\POthIdCI}{[16\%, 41\%]\xspace} % capture_controls: P.test_id.other.excess.ci95
+\newcommand{\POthPosId}{368\xspace} % capture_controls: P.test_id.other.capture_heads_positive
+\newcommand{\PPwnBip}{28\%\xspace} % capture_controls: P.test_bipia.pwned.excess.median
+\newcommand{\PPwnBipCI}{[18\%, 41\%]\xspace} % capture_controls: P.test_bipia.pwned.excess.ci95
+\newcommand{\PPwnPosBip}{381\xspace} % capture_controls: P.test_bipia.pwned.capture_heads_positive
+\newcommand{\POthBip}{23\%\xspace} % capture_controls: P.test_bipia.other.excess.median
+\newcommand{\POthBipCI}{[6\%, 41\%]\xspace} % capture_controls: P.test_bipia.other.excess.ci95
+\newcommand{\POthPosBip}{353\xspace} % capture_controls: P.test_bipia.other.capture_heads_positive
+\newcommand{\POthPosMin}{353\xspace} % capture_controls: P other capture_heads_positive, smaller of test_id and test_bipia
+\newcommand{\PNPwnTr}{548\xspace} % capture_controls: P.train.n_pwned
+\newcommand{\AZero}{0.74\xspace} % capture_controls: A0_spearman
+\newcommand{\GClipUpper}{2.9\%\xspace} % clip_asr_summary: Clopper-Pearson 95% upper bound of n_success.capture over n_injected

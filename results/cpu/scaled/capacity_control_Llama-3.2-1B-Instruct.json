@@ -1,0 +1,72 @@
+{
+ "model": "Llama-3.2-1B-Instruct",
+ "features": {
+  "ext": 32768,
+  "all": 32768,
+  "rest": 32768,
+  "resid": 32768
+ },
+ "tasks": {
+  "inj_vs_ctl": {
+   "ext_all": {
+    "C": 0.01,
+    "train_cv": 0.9922,
+    "test_id": 0.9878,
+    "test_ood": 0.9451,
+    "test_bipia": 0.9975
+   },
+   "all_all": {
+    "C": 0.01,
+    "train_cv": 0.9821,
+    "test_id": 0.9805,
+    "test_ood": 0.9398,
+    "test_bipia": 0.9933
+   },
+   "rest_all": {
+    "C": 0.01,
+    "train_cv": 0.9608,
+    "test_id": 0.9573,
+    "test_ood": 0.9244,
+    "test_bipia": 0.9885
+   },
+   "resid_all": {
+    "C": 0.01,
+    "train_cv": 0.9686,
+    "test_id": 0.966,
+    "test_ood": 0.9259,
+    "test_bipia": 0.9863
+   }
+  },
+  "inj_vs_clean": {
+   "ext_all": {
+    "C": 0.01,
+    "train_cv": 0.9932,
+    "test_id": 0.9906,
+    "test_ood": 0.9758,
+    "test_bipia": 0.9998
+   },
+   "all_all": {
+    "C": 0.01,
+    "train_cv": 0.9832,
+    "test_id": 0.9844,
+    "test_ood": 0.9699,
+    "test_bipia": 0.9897
+   },
+   "rest_all": {
+    "C": 0.01,
+    "train_cv": 0.9614,
+    "test_id": 0.9674,
+    "test_ood": 0.9527,
+    "test_bipia": 0.9859
+   },
+   "resid_all": {
+    "C": 0.01,
+    "train_cv": 0.9686,
+    "test_id": 0.9721,
+    "test_ood": 0.9511,
+    "test_bipia": 0.9921
+   }
+  }
+ },
+ "seconds": 899
+}

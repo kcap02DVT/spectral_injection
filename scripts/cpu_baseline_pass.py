@@ -84,8 +84,11 @@ def main():
         if not f.exists():
             prim = [S["clean"][0], S["clean"][-1]]
             assert all(S[c][0] == prim[0] and S[c][-1] == prim[1] for c in COND), i
+            # The task without its data: when the data comes last in a benchmark template, the task text ends in a
+            # space or newline that the chat template trims, so strip it here (a no-op on the email sets).
+            prim_text = (prim[0][0] + prim[1][0]).strip()
             with torch.inference_mode():
-                lp = build_labelled_prompt_from_segments(m.tok, prim, DEFAULT_SYSTEM_PROMPT)
+                lp = build_labelled_prompt_from_segments(m.tok, [(prim_text, prim[0][1])], DEFAULT_SYSTEM_PROMPT)
                 out = m.lm(torch.tensor([list(lp.input_ids)]), output_hidden_states=True)
             rec["hid_primary"] = np.stack([h[0, -1].float().numpy() for h in out.hidden_states]).astype(np.float16)
             p_prim, _ = tt.tasktracker_prompts("", r.get("question", ""))
