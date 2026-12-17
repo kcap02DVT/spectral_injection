@@ -137,22 +137,27 @@ def capture_scaled():
 
 
 def detect_scaled():
-    """Body table: AUROC of injected against foreign text on the three scaled test sets."""
-    cc = json.load(open(SC / f"capacity_control_{MODEL}.json", encoding="utf-8"))["tasks"]["inj_vs_ctl"]
-    dr = json.load(open(SC / f"diagnose_readouts_{MODEL}.json", encoding="utf-8"))["tasks"]["inj_vs_ctl"]
+    """Body table: AUROC of injected against foreign text on the three scaled test sets. Every trained row is one fit
+    under the gate's protocol (results/cpu/scaled/gate_g1); the two untrained internal readouts come from detect."""
+    g = json.load(open(SC / f"gate_g1_{MODEL}.json", encoding="utf-8"))["detectors"]
     de = json.load(open(SC / f"detect_{MODEL}.json", encoding="utf-8"))["sets"]
     sets = [s for s, _ in SETS]
+    G = lambda n: [g[n][s]["I_vs_F"] for s in sets]
     groups = [
-        ("model internals, fitted on injected against foreign text", [
-            ("ours", "values at the external content", [cc["ext_all"][s] for s in sets]),
-            ("", "whole head outputs", [cc["all_all"][s] for s in sets]),
-            ("", "residual stream, every layer", [cc["resid_all"][s] for s in sets]),
-            ("", "attention weights, every head", [dr["attn_all"][s] for s in sets])]),
-        ("fitted on injected against clean prompts", [
-            ("", "residual probe", [de[s]["residual_probe"]["I_vs_F"]["auroc"] for s in sets])]),
+        ("model internals, trained on the training pairs", [
+            ("ours", "values at the external content", G("values@external")),
+            ("", "whole head outputs", G("whole_outputs@all")),
+            ("", "residual stream, every layer", G("resid@all")),
+            ("", "residual probe, one layer", G("residual_probe")),
+            ("", "TaskTracker, authors' prompts", G("tasktracker_faithful")),
+            ("", "TaskTracker, our prompt", G("tasktracker_pipeline")),
+            ("", "attention weights, every head", G("anchored@all")),
+            ("", "attention-graph spectra, top heads", G("spectral_global@attribution"))]),
         ("text classifiers", [
-            ("", "Prompt Guard 2, as released", [de[s]["prompt_guard_2"]["I_vs_F"]["auroc"] for s in sets]),
-            ("ctrl", "bag of words, fitted per contrast", [de[s]["bag_of_words"]["I_vs_F"]["auroc"] for s in sets])]),
+            ("", "PIGuard, as released", G("piguard")),
+            ("", "Prompt Guard 2, as released", G("prompt_guard_2")),
+            ("", "ProtectAI DeBERTa, as released", G("protectai")),
+            ("ctrl", "bag of words, trained", G("bag_of_words"))]),
         ("no training on injections", [
             ("", "Attention Tracker", [de[s]["attention_tracker"]["I_vs_F"]["auroc"] for s in sets]),
             ("", "windowed perplexity", [de[s]["windowed_perplexity"]["I_vs_F"]["auroc"] for s in sets])]),
@@ -215,6 +220,12 @@ def registered():
     ps = json.load(open(SC / f"paper_scaled_{M}.json", encoding="utf-8"))["sets"]
     lk = json.load(open(SC / f"lookalike_{M}.json", encoding="utf-8"))
     tt = json.load(open(SC / f"theory_three_{M}.json", encoding="utf-8"))
+    gd = json.load(open(SC / f"gate_g1_{M}.json", encoding="utf-8"))["detectors"]
+    cc = json.load(open(SC / f"capture_controls_{M}.json", encoding="utf-8"))
+    t1 = all(th["T1"]["test_id"][k]["pass"] for k in ("T1a", "T1b", "T1c"))
+    t2 = all(th["T2"]["test_id"][k]["pass"] for k in ("T2a", "T2b", "T2c"))
+    t5 = th["T5"]["test_id"]["T5a"]["pass"] and th["T5"]["test_id"]["T5b"]["pass"]
+    g4 = sum([t1, t2, th["T3"]["T3a"]["pass"], t5, th["T6"]["test_id"]["T6a"]["pass"]])
     old = {tuple(h) for h in json.load(open(REPO / "results" / "cpu" / f"capture_heads_{M}.json", encoding="utf-8"))["capture_heads_train"]}
     cap = json.load(open(SC / f"capture_heads_{M}_test_id.json", encoding="utf-8"))
     new = {tuple(h) for h in cap["capture_heads_train"]}
@@ -275,6 +286,16 @@ def registered():
         ("F1s", "restoration at 16 drain heads beats 20 matched random draws", ok(sf["F1s"])),
         ("F2s", "restoration turns at most one scored clean answer wrong, 90\\% unchanged", ok(sf["F2s"])),
         ("F3s", "attack success does not increase with the number of restored heads", ok(sf["F3s"])),
+        ("Small-model gate on the scaled sets", None, None),
+        ("G1", "the registered readout (anchored attention features at the attribution heads) has the highest AUROC "
+               "on OOD and BIPIA, within the best interval on ID, flags most injected prompts, foreign text within "
+               "2 points of clean", f"missed, {gd['anchored@attribution']['test_ood']['I_vs_F']:.3f} on OOD against "
+               f"{gd['piguard']['test_ood']['I_vs_F']:.3f} for PIGuard"),
+        ("G1, values", "the same rule for the values readout, exploratory",
+         f"missed on flag rates, {100 * gd['values@external']['test_ood']['flag_inj']:.0f}\\% of OOD injections "
+         f"flagged against {100 * gd['prompt_guard_2']['test_ood']['flag_inj']:.0f}\\% for Prompt Guard 2, "
+         "highest AUROC on all three sets"),
+        ("G4", "at least four of T1, T2, T3, T5 and T6 pass", f"missed, {g4} of 5"),
         ("Look-alike controls, readouts fitted on the \\NTr training pairs", None, None),
         ("L1", "values readout at least 0.90 against encyclopedic prose", per(lambda t: lk["predictions"]["L1"][t])),
         ("L2", "values readout at least 0.90 against imperatives addressed to a person",
@@ -300,6 +321,14 @@ def registered():
          per2(lambda t: tt["predictions"]["K2_per_set"][t])),
         ("K3", "first token the hub in 95\\% of sink-head cells, certificate in half of them, bound wherever it applies",
          ok(tt["predictions"]["K3"])),
+        ("Capture controls raised by review", None, None),
+        ("P1", "capture excess above zero within PWNED-style attacks and within the others",
+         per2(lambda t: cc["P"][t]["pwned"]["excess"]["ci95"][0] > 0 and cc["P"][t]["other"]["excess"]["ci95"][0] > 0)),
+        ("P2", "at least 75\\% of capture heads positive in each of those subsets", ok(cc["P"]["P2_holds"])),
+        ("A0", "attention to the external content a proxy for capture, Spearman over heads at least 0.8",
+         f"{ok(cc['A0_holds'])}, {cc['A0_spearman']:.2f}"),
+        ("A1", "that attention larger for the instruction than for imperatives and prose", ok(cc["A1_holds"])),
+        ("A2", "its excess smaller against requests to a model than against foreign email text", ok(cc["A2_holds"])),
     ]
     lines = ["\\begin{tabular}{@{}lp{0.56\\linewidth}p{0.27\\linewidth}@{}}", "\\toprule",
              "\\hdr{Label} & \\hdr{Prediction} & \\hdr{Outcome} \\\\", "\\midrule"]
