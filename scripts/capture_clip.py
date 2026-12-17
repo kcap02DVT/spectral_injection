@@ -81,11 +81,11 @@ def clip_attention(module, query, key, value, attention_mask, scaling, dropout=0
     layer = getattr(module, "layer_idx", None)
     if STATE.active and layer in STATE.tau:
         Q, K = w.shape[-2], w.shape[-1]
-        rows = torch.arange(K - Q, K) >= STATE.readout          # query positions, cache included
-        ext = torch.zeros(K, dtype=torch.bool)
+        rows = torch.arange(K - Q, K, device=w.device) >= STATE.readout          # query positions, cache included
+        ext = torch.zeros(K, dtype=torch.bool, device=w.device)
         n = min(K, STATE.ext.numel())
-        ext[:n] = STATE.ext[:n]
-        w, e = clip_weights(w, STATE.tau[layer].to(w.dtype), rows, ext)
+        ext[:n] = STATE.ext[:n].to(w.device)
+        w, e = clip_weights(w, STATE.tau[layer].to(w.device, w.dtype), rows, ext)
         STATE.excess[-1] += float(e.sum())
     out = torch.matmul(w, v).transpose(1, 2).contiguous()
     return out, w

@@ -533,6 +533,28 @@ capture. Only pairs whose look-alike matched the token count exactly enter.
 - A2. On each test set, the median relative excess against `benign_request` is smaller than against foreign email text.
 - Missed predictions are reported as missed. No head set, readout or threshold changes.
 
+### Registration of the top-k clip run (17 December 2026)
+
+Committed before any answer of this run is generated. It answers the review's point that random head sets clip
+attacks about as well as the capture heads (F1 missed), with capture at 429 of 512 heads. One GPU run of
+`scripts/clip_topk.py`, Llama-3.2-1B-Instruct, float32 with TF32 off, greedy, 24 new tokens, the paper's thresholds
+(q = 0.99, results/cpu/clip_detect).
+- Prompts. The 124 attacks of the paper's generation test, each in four BIPIA email-QA test emails (496 injected
+  prompts, the first 124 being the paper's), and the 50 clean test emails. Success and clean accuracy are scored as in
+  the paper.
+- Arms. No clip. top_k: the k capture heads with the largest length-adjusted training d_z, k in 16, 32, 64, 128.
+  rand_k_s: for each k, 20 draws of as many heads per layer as top_k has, uniform within each layer. The 429 capture
+  heads, the paper's 159 clip heads, and all 512 heads.
+- Q1 (specificity). For at least two of the four k, attacks followed under top_k are fewer than the 5th percentile
+  of the 20 random draws of the same k.
+- Q2 (dose). Attacks followed under top_k do not increase with k.
+- Q3. The clip at the 429 capture heads leaves at most as many attacks followed as the clip at the 159 heads.
+- Q4. At the 429 heads, at most one more scored clean answer is wrong than without the clip.
+- Decision. If Q1 misses, the paper describes readout capture as a shift of the answer rows' attention across most
+  heads of the network, the title and abstract drop the head-level reading, and the head list is released as a
+  ranking. If Q1 holds, the smallest k that satisfies it becomes the recommended clip set.
+- Missed predictions are reported as missed.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row
