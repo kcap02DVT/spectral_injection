@@ -145,7 +145,7 @@ def detect_scaled():
     G = lambda n: [g[n][s]["I_vs_F"] for s in sets]
     groups = [
         ("model internals, trained on the training pairs", [
-            ("ours", "values at the external content", G("values@external")),
+            ("ours", "TELL, external values", G("values@external")),
             ("", "whole head outputs", G("whole_outputs@all")),
             ("", "residual stream, every layer", G("resid@all")),
             ("", "residual probe, one layer", G("residual_probe")),
