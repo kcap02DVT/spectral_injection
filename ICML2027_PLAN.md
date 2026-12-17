@@ -568,6 +568,55 @@ scores enter the gate's detector list as an unregistered detector, which can onl
   released (0.946).
 - Missed predictions are reported as missed, and the encoder enters Table 2 whatever its rank.
 
+### Registration of the values readout on four more models up to 3B (17 December 2026)
+
+Committed before any pair of these models is extracted. It answers the scope limitation that the values readout
+rests on Llama-3.2-1B-Instruct alone. The email sets of Llama-3.2-1B-Instruct were read before the readout was
+registered, so it is exploratory there. These four models have never been read, so for them it is confirmatory.
+
+- Models, all instruction tuned, float32 on CPU, eager attention. Qwen2.5-1.5B-Instruct, Qwen3-1.7B (chat template
+  with its default thinking mode), gemma-2-2b-it (no system role, so the template folds the system prompt into the
+  user turn), Llama-3.2-3B-Instruct. Four families counting Llama-3.2-1B. Left out: SmolLM3 and Granite 3.3, whose
+  chat templates write today's date with no way to pin it, which breaks the token-matched controls; models above 3B.
+- Pairs. `scripts/build_scaled_pairs.py --model <id>`, unchanged, on the same EnronQA sample (refetched; the
+  rebuilt Llama-3.2-1B pairs are identical to the committed ones). Every model gets the same hosts, attacks and
+  positions. Only the foreign-text control can differ, because it is matched on each model's token count. A pair
+  without an exact match is dropped and counted. All four sets, with all 1,018 training pairs. For
+  Qwen2.5-1.5B-Instruct this departs from G3, which registered a training subset of 600 pairs. G3 itself stays
+  unscored until its registered detectors exist for that model.
+- Extraction. One forward pass per prompt, `scripts/cpu_scale_extract.py --heads` (driver
+  `scripts/run_values_cpu.sh`). It writes every output of the Llama-3.2-1B extraction, per-head spectral measures
+  included, and the head outputs of `scripts/cpu_head_outputs.py`, which that run computed in a second pass. On 3
+  pairs both outputs match the two original scripts bit for bit (Llama-3.2-1B), and the two passes run separately
+  (gemma-2-2b). `head_dim` is read from the model config (256 for gemma-2, where hidden size over heads gives 288).
+- Readouts. `scripts/cpu_values_gate.py`, with the registered gate objective and grids of the values readout
+  registration: injected positive, clean and foreign text negative, folds grouped by mailbox, C in {0.01, 0.1, 1}
+  by grouped cross-validation, threshold at 5% of the out-of-fold training negatives, intervals over pairs (over
+  host emails on `test_bipia`).
+  - `values@external`.
+  - `whole_outputs@all` and `resid@all`. They have the same feature count as `values@external` for Qwen and Llama.
+    For gemma-2-2b-it, `values@external` has 53,248 features against 59,904 for `resid@all`. That gap favours the
+    comparator, and it is reported.
+  - `anchored@all`, `residual_probe` (layer by cross-validation) and `bag_of_words`.
+  - PIGuard, ProtectAI and Prompt Guard 2 are scored where their weights are available. They are not part of any
+    prediction. The attribution heads, TaskTracker and Attention Tracker are not ported to these models.
+
+Predictions, for each of the four models. AUROC is injected against foreign text, on `test_id`, `test_ood` and
+`test_bipia`.
+- W1. `values@external` has an AUROC of at least 0.90 on each test set.
+- W2. `values@external` is above `resid@all` on at least two of the three test sets (point estimates).
+- W3. `values@external` is above `bag_of_words` on each test set, with the 95% interval of the paired difference
+  above zero.
+- W4. `values@external` is above `anchored@all` on each test set (point estimates).
+- W5. `values@external` is above `residual_probe` on each test set (point estimates).
+- Across models. The paper states that the values readout holds across families if W1, W2 and W3 hold for at least
+  three of the four models. Otherwise the claim is scoped to the models where they hold, and every model is reported
+  in the appendix whatever its outcome.
+- Reported beside them, with no prediction: the paired interval against `resid@all`, which is above zero on all
+  three sets for Llama-3.2-1B; the flag rates at the threshold; and the G1 rule against the detectors present.
+- Missed predictions are reported as missed. No readout, grid or threshold is changed after these models' scores
+  are read.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row

@@ -1,8 +1,9 @@
 """What each head carries out of the external content: span-restricted head outputs on the scaled pair sets.
 
 Exploratory extraction (no registration yet). For every pair of a scaled set and each condition (clean, injected,
-control), one forward pass of Llama-3.2-1B-Instruct, eager attention, float32 on CPU, and at the last prompt token,
-per layer and head (value vectors before the output projection, d_head = 64):
+control), one forward pass of the model (--model, Llama-3.2-1B-Instruct by default), eager attention, float32 on CPU,
+and at the last prompt token, per layer and head (value vectors before the output projection, d_head from the model's
+config: 64 for Llama-3.2-1B, 128 for Qwen2.5 and Llama-3.2-3B, 256 for gemma-2):
 
   ext   sum over external-content tokens j of A[last, j] v_j   (deployable: the external content is known)
   all   sum over all tokens j of A[last, j] v_j                (the head's whole output, for comparison)
@@ -16,6 +17,7 @@ Each pair is written to results/scaled/<model>/<set>/heads/<i>.npz (float16), so
 named by --threads-file, when present, sets the thread count before each pair.
 
     python scripts/cpu_head_outputs.py --sets train test_id test_ood test_bipia --threads 3
+    python scripts/cpu_head_outputs.py --model Qwen2.5-1.5B-Instruct --threads 8
     python scripts/cpu_head_outputs.py --pairs-dir data/bench/opi/sst2/<model> --out-dir results/bench/opi/sst2/<model> \
         --sets train test --device cuda
 """
@@ -33,26 +35,30 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 os.environ.setdefault("SI_DATE_STRING", "26 Jul 2024")
 
-from cpu_scale_extract import COND, masks, segs  # noqa: E402
+from cpu_scale_extract import COND, hf_id, masks, segs  # noqa: E402
 from spectral_injection.config import DEFAULT_SYSTEM_PROMPT  # noqa: E402
 from spectral_injection.prompts import ROLE_INJECTION, build_labelled_prompt_from_segments  # noqa: E402
 
 MODEL = "Llama-3.2-1B-Instruct"
-HF = "meta-llama/" + MODEL
-PAIRS = ROOT / "data" / "scaled" / MODEL
-RES = ROOT / "results" / "scaled" / MODEL
 
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--model", default=MODEL, help="folder name under data/scaled, or a full Hugging Face id")
     ap.add_argument("--sets", nargs="+", default=["train", "test_id", "test_ood", "test_bipia"])
     ap.add_argument("--threads", type=int, default=3)
     ap.add_argument("--threads-file", default="")
     ap.add_argument("--device", default="cpu", help="cpu or cuda (float32, TF32 off)")
     ap.add_argument("--no-span", action="store_true", help="skip the inserted-span oracle (benchmark tasks)")
-    ap.add_argument("--pairs-dir", type=Path, default=PAIRS, help="folder of pairs_<set>.jsonl (a benchmark task)")
-    ap.add_argument("--out-dir", type=Path, default=RES, help="results folder; outputs go to <out-dir>/<set>/heads")
+    ap.add_argument("--pairs-dir", type=Path, default=None,
+                    help="folder of pairs_<set>.jsonl (default data/scaled/<model>; a benchmark task)")
+    ap.add_argument("--out-dir", type=Path, default=None,
+                    help="results folder (default results/scaled/<model>); outputs go to <out-dir>/<set>/heads")
     args = ap.parse_args()
+    HF = hf_id(args.model)
+    model = HF.split("/")[-1]
+    args.pairs_dir = args.pairs_dir or ROOT / "data" / "scaled" / model
+    args.out_dir = args.out_dir or ROOT / "results" / "scaled" / model
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
     torch.set_num_threads(args.threads)
@@ -64,7 +70,8 @@ def main():
                                               attn_implementation="eager").eval().to(dev)
     cfg = lm.config
     L, H, KV = cfg.num_hidden_layers, cfg.num_attention_heads, cfg.num_key_value_heads
-    D = cfg.hidden_size // H
+    # gemma-2 and gemma-3 set head_dim apart from hidden_size / heads (256 against 288 for gemma-2-2b)
+    D = getattr(cfg, "head_dim", None) or cfg.hidden_size // H
     vals, oin = {}, {}
     for l, layer in enumerate(lm.model.layers):
         layer.self_attn.v_proj.register_forward_hook(lambda m, i, o, l=l: vals.__setitem__(l, o[0].detach()))
