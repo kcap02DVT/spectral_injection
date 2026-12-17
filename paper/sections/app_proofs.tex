@@ -39,3 +39,15 @@ The bound is a floor and loose in value, about $0.03$ at $\sigma = 0.5$ and $c^*
 \subsection{Lemma~\ref{lem:clip}}
 
 (i) Each clipped entry stays in $[0, A^h_{ij}]$, token $0$ is visible to every row, and the row's total is unchanged because the removed mass $e^h_i$ is added to entry $0$. (ii) If $A^h_{ij} \le \tau_h$ for all $j\in E$, then $e^h_i = 0$ and nothing changes. On a clean prompt drawn like the calibration prompts, each (row, external token) entry exceeds the $q$-quantile of the calibration entries with probability at most $1 - q$, up to the resolution of the calibration sample, and the share of edited entries has the same bound in expectation. (iii) The output at row $i$ is $o_i = \sum_j A^h_{ij} v_j$. The edit changes it by $e^h_i v_0 - \sum_{j\in E}(A^h_{ij}-\tau_h)_+ v_j = \sum_{j \in E}(A^h_{ij} - \tau_h)_+ (v_0 - v_j)$, and the triangle inequality gives the bound. \hfill$\square$
+
+\subsection{A certificate for the sink token}
+
+For one head, let $W = (A + A^\top)/2$ with zero diagonal, degrees $s_j = \sum_i W_{ij}$, hub $h$ the node of largest degree, $x = s_h / \sum_{j \ne h} s_j$, and $\mathcal{L} = I - D^{-1/2} W D^{-1/2}$ with eigenvalues $\lambda_1 \le \dots \le \lambda_N$ and unit eigenvectors $u_1, \dots, u_N$.
+
+\begin{proposition}[Sink certificate]\label{prop:cert}
+If $\lambda_N > \lambda_{N-1}$ and $1 + x > \lambda_{N-1}$, let $\alpha^2 = (1 + x - \lambda_{N-1}) / (\lambda_N - \lambda_{N-1})$ and $\theta = \arccos\alpha + \arccos\sqrt{1/(1+x)}$. If $\theta < \pi/2$, the hub's share of the top eigenvector satisfies $(u_N^\top e_h)^2 \ge \cos^2\theta$.
+\end{proposition}
+
+Proof. Take $v = D^{1/2} f$ with $f_h = 1$ and $f_j = -x$ for $j \ne h$. Then $f$ is orthogonal to the degree vector, its Rayleigh quotient is $v^\top \mathcal{L} v / v^\top v = 1 + x$, and its hub share is $v_h^2 / \|v\|^2 = s_h / (s_h + x^2 \sum_{j \ne h} s_j) = 1/(1+x)$. Write the unit vector $\hat v = a\,u_N + b\,w$ with $w \perp u_N$ a unit vector and $a^2 + b^2 = 1$. Since $w$ lies in the span of the other eigenvectors, $w^\top \mathcal{L} w \le \lambda_{N-1}$, so $1 + x \le \lambda_{N-1} + a^2(\lambda_N - \lambda_{N-1})$ and $a^2 \ge \alpha^2$. The angle between the lines of $u_N$ and $\hat v$ is at most $\arccos\alpha$, the angle between $\hat v$ and $e_h$ is $\arccos\sqrt{1/(1+x)}$, and angles between lines satisfy the triangle inequality, so the angle between $u_N$ and $e_h$ is at most $\theta$. $\square$
+
+On the clean prompts of the first 40 in-distribution pairs, at the \SSinkHeads sink heads, the first token is the hub in every cell, the certificate applies in \KThreeCert of the \KThreeCells cells, the bound holds in every cell where it applies, and the median measured share is \KThreeShare.

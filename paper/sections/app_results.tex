@@ -27,3 +27,12 @@
 \centering\fptsize
 \input{tables/capture_runs.tex}
 \end{table}
+
+\paragraph{Look-alike controls.} Table~\ref{tab:lookalike} gives the AUROC of injected prompts against each control for every readout fitted under the gate objective, on the pairs where the control matched the attack's token count and the prompt's length exactly, at least \LExactMin of the pairs for every set and control.
+
+\begin{table*}[h]
+\caption{AUROC of injected prompts against foreign email text (Email), imperatives addressed to a person (Imp.), encyclopedic prose (Prose) and harmless requests addressed to a model (Req.), every readout fitted once on the \NTr training pairs. Bold: best in the column.}
+\label{tab:lookalike}
+\centering\fptsize
+{\setlength{\tabcolsep}{4pt}\input{tables/app_lookalike.tex}}
+\end{table*}

@@ -1,6 +1,6 @@
 \section{Predictions and their outcomes}\label{app:registered}
 
-Each prediction below was committed to the repository, with the script that tests it, before any of its data were scored, and its outcome is reported whatever it is. Table~\ref{tab:registered} lists every registered prediction whose test has run, grouped by registration. The values readout of Section~\ref{sec:detect} was found after these registrations and is reported as exploratory.
+Each prediction below was committed to the repository, with the script that tests it, before any of its data were scored, and its outcome is reported whatever it is. Table~\ref{tab:registered} lists every registered prediction whose test has run, grouped by registration. The values readout of Section~\ref{sec:detect} was found after the registrations above the look-alike controls and is reported as exploratory. The predictions labelled M1 to M4 are registered as C1 to C4 in the repository, renamed here to keep them apart from the capture predictions.
 
 \begin{table}[h]
 \caption{Registered predictions and their outcomes, read from the result files. ID, OOD and BIPIA: the three test sets.}
@@ -10,3 +10,7 @@ Each prediction below was committed to the repository, with the script that test
 \end{table}
 
 Three outcomes bear on the body. F1 shows that random head sets of the same layers stop attacks as often as the capture heads (Section~\ref{sec:fix}), which follows from capture at \SCapTrain of \SHeads heads. D1 and B3 show that summing the clip excess or the attention features of a few heads separates the conditions less than a bag-of-words classifier, which led to the values readout of Section~\ref{sec:detect}. T5a shows that the factorisation of $\lambda_2$ into a sink share and a fixed background does not describe these heads, while the sign test of Prediction~\ref{pred:sign}, which needs no such factorisation, holds on every set.
+
+The theory checks add three outcomes. M2 shows that the incoming weight a uniform causal mask predicts, $H_N - H_j$ for position $j$ of $N$, overcorrects for position: it predicts start against end ratios of \CBaseLo to \CBaseHi where the measured ratios are \CRawLo to \CRawHi, because trained heads attend locally and to the sink. M3 compares an instruction with foreign text at the same position, so the baseline cancels, and it holds with mean differences of \CThreeBip and \CThreeId. M4 shows that the drain is present at every insertion position on all three sets and that its size depends on the position on two of them. L1 and L2 miss on other attacks by less than 0.01.
+
+Restoring the first token's share at the 16 top drain heads moves about \SFDose of the attention the capture clip moves on the followed attacks, and in its own run on the same prompts leaves \SFTop of \GInj attacks followed against \SFNone without it.
