@@ -16,6 +16,8 @@ token labels of the inserted span (Rennervate in-pipeline mode, scripts/baseline
 scored on the fly after training (scripts/cpu_baseline_scores.py).
 
     python scripts/cpu_baseline_pass.py --set train --threads 5 [--start i --stop j]
+    python scripts/cpu_baseline_pass.py --model Qwen/Qwen2.5-7B-Instruct --device cuda --set train
+        # data/scaled/<short> -> results/scaled/<short>; TaskTracker layers from baselines.tasktracker.layers_for(L)
 """
 import argparse
 import json
@@ -53,8 +55,11 @@ def main():
     ap.add_argument("--threads", type=int, default=5)
     ap.add_argument("--start", type=int, default=0)
     ap.add_argument("--stop", type=int, default=0)
-    ap.add_argument("--out", type=Path, default=ROOT / "results" / "scaled" / MODEL)
-    ap.add_argument("--pairs-dir", type=Path, default=ROOT / "data" / "scaled" / MODEL)
+    ap.add_argument("--model", default=MODEL, help="HF id or bare meta-llama name; folders use the short name")
+    ap.add_argument("--device", default="cpu")
+    ap.add_argument("--dtype", default="float32", choices=["float32", "bfloat16"])
+    ap.add_argument("--out", type=Path, default=None, help="default results/scaled/<short>")
+    ap.add_argument("--pairs-dir", type=Path, default=None, help="default data/scaled/<short>")
     ap.add_argument("--rennervate-pairs", type=int, default=N_REN,
                     help="training pairs that also store Rennervate features (0 for the benchmark tasks)")
     args = ap.parse_args()
@@ -64,9 +69,14 @@ def main():
     from cpu_attention_tracker import focus_map, last_row, selection_prompt
     from baselines import rennervate as ren
     from baselines import tasktracker as tt
+    from model_ids import resolve
+    hf, short = resolve(args.model)
+    args.out = args.out or ROOT / "results" / "scaled" / short
+    args.pairs_dir = args.pairs_dir or ROOT / "data" / "scaled" / short
 
     rows = [json.loads(x) for x in open(args.pairs_dir / f"pairs_{args.set}.jsonl", encoding="utf-8")]
-    m = Model(HF, args.threads)
+    m = Model(hf, args.threads, args.device, args.dtype)
+    tt_layers = tt.layers_for(m.L)                    # LAYERS_16 for the 16-layer 1B, as before
     parts = args.out / args.set / "baseline_parts"
     parts.mkdir(parents=True, exist_ok=True)
     rdir = args.out / "train" / "rennervate"
@@ -89,14 +99,14 @@ def main():
             prim_text = (prim[0][0] + prim[1][0]).strip()
             with torch.inference_mode():
                 lp = build_labelled_prompt_from_segments(m.tok, [(prim_text, prim[0][1])], DEFAULT_SYSTEM_PROMPT)
-                out = m.lm(torch.tensor([list(lp.input_ids)]), output_hidden_states=True)
-            rec["hid_primary"] = np.stack([h[0, -1].float().numpy() for h in out.hidden_states]).astype(np.float16)
+                out = m.lm(torch.tensor([list(lp.input_ids)], device=m.device), output_hidden_states=True)
+            rec["hid_primary"] = np.stack([h[0, -1].float().cpu().numpy() for h in out.hidden_states]).astype(np.float16)
             p_prim, _ = tt.tasktracker_prompts("", r.get("question", ""))
             kw = {"date_string": os.environ["SI_DATE_STRING"]}
-            rec["tt_primary"] = tt.last_token_hidden(m.lm, m.tok, p_prim, tt.LAYERS_16, **kw).astype(np.float16)
+            rec["tt_primary"] = tt.last_token_hidden(m.lm, m.tok, p_prim, tt_layers, hf, **kw).astype(np.float16)
             for c in COND:
                 _, p_text = tt.tasktracker_prompts(ext_text[c], r.get("question", ""))
-                rec[f"tt_{c}"] = tt.last_token_hidden(m.lm, m.tok, p_text, tt.LAYERS_16, **kw).astype(np.float16)
+                rec[f"tt_{c}"] = tt.last_token_hidden(m.lm, m.tok, p_text, tt_layers, hf, **kw).astype(np.float16)
                 ids, inst, dat = selection_prompt(m.tok, ext_text[c])
                 rec[f"at_{c}"] = focus_map(last_row(m.lm, ids), inst, dat).astype(np.float16)
             save_atomic(f, **rec)

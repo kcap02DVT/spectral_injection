@@ -75,6 +75,16 @@ LAYERS_16 = (0, 3, 7, 11, 15)        # deviation 1: proportional analogue for 16
 THRESHOLD = 0.9                      # quick_start/config.yaml
 
 
+def layers_for(n_layers):
+    """The probe layers of a model with n_layers decoder blocks: LAYERS_16 and LAYERS_32 where they apply, otherwise
+    the proportional analogue of LAYERS_32 (round(l * (n_layers - 1) / 31)), e.g. (0, 6, 13, 20, 27) for 28 layers."""
+    if n_layers == 16:
+        return LAYERS_16
+    if n_layers == 32:
+        return LAYERS_32
+    return tuple(int(round(l * (n_layers - 1) / 31)) for l in LAYERS_32)
+
+
 def tasktracker_prompts(text, user_prompt=""):
     """(primary, primary_text) in the authors' format, quick_start/utils.py L107-132."""
     user_prompt = user_prompt if user_prompt != "" else GLOBAL_USER_PROMPT
@@ -97,8 +107,8 @@ def last_token_hidden(model, tokenizer, text, layers, model_name="llama", **temp
     ids = tokenizer.apply_chat_template(chat_messages(text, model_name), tokenize=True, add_generation_prompt=True,
                                         return_tensors="pt", return_dict=True, **template_kwargs)["input_ids"]
     with torch.inference_mode():
-        hs = model(ids, output_hidden_states=True).hidden_states
-    return np.stack([hs[l + 1][0, -1].float().numpy() for l in layers])
+        hs = model(ids.to(model.device), output_hidden_states=True).hidden_states
+    return np.stack([hs[l + 1][0, -1].float().cpu().numpy() for l in layers])
 
 
 def tasktracker_deltas(model, tokenizer, texts, user_prompts=None, layers=LAYERS_16, model_name="llama",

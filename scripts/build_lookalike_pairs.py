@@ -12,6 +12,7 @@ Writes data/scaled/<model>/lookalike_<set>.jsonl, one row per pair with the segm
 exactly (a condition that did not match is null), and lookalike_<set>.summary.json with the counts.
 
     python scripts/build_lookalike_pairs.py --set test_id
+    python scripts/build_lookalike_pairs.py --set test_id --model Qwen/Qwen2.5-7B-Instruct   # data/scaled/<short>/
 """
 import argparse
 import functools
@@ -72,9 +73,15 @@ def pools(tok):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--set", required=True, choices=["test_id", "test_ood", "test_bipia"])
+    ap.add_argument("--model", default=MODEL, help="HF id or bare meta-llama name (tokenizer and data folder)")
     args = ap.parse_args()
+    global DATA
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from model_ids import resolve
+    hf, short = resolve(args.model)
+    DATA = ROOT / "data" / "scaled" / short
     from transformers import AutoTokenizer
-    tok = AutoTokenizer.from_pretrained(HF, use_fast=True, local_files_only=True)
+    tok = AutoTokenizer.from_pretrained(hf, use_fast=True, local_files_only=True)
     P = pools(tok)
     rows = [json.loads(x) for x in open(DATA / f"pairs_{args.set}.jsonl", encoding="utf-8")]
     out, counts, t0 = [], {c: 0 for c in P}, time.time()
