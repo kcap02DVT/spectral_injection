@@ -568,6 +568,80 @@ scores enter the gate's detector list as an unregistered detector, which can onl
   released (0.946).
 - Missed predictions are reported as missed, and the encoder enters Table 2 whatever its rank.
 
+### Registration of the GPU runs toward the main-track version (17 December 2026)
+
+Committed before any of these runs is launched or any of their data is scored. It answers the graded review: one 1B
+model at scale, LEASH shown on one goal string with a small utility test, no standard benchmark for the fix, and TELL
+not confirmed blind. Hardware: one A100 or H100 with 80 GB. Llama-3.2-1B-Instruct keeps float32 with TF32 off. The
+larger models run in bfloat16. Before any of their numbers is read, 192 training pairs per model are also extracted in
+float32, and every stored feature must agree within a relative difference of 1e-2, as for the earlier GPU-against-CPU
+check. Missed predictions are reported as missed. No head count, threshold, readout or prompt is chosen on test data.
+
+How LEASH's head count k* is chosen, for every model. On the model's training emails and training-split attacks of the
+email collection, never on test prompts, k* is the smallest k in 16, 32, 64, 128, 192, 256 whose LEASH stops at least
+80% of the training attacks the model follows without it, success scored by the goal string as in the paper. If no k
+does, k* is the largest k in the grid. Thresholds are the clean-prompt 0.99 quantiles, as in the paper.
+
+Run 1, top-k completion (Llama-3.2-1B-Instruct, `scripts/clip_topk.py`). The registered prompts, arms and scoring of
+the top-k clip run, with k extended to 159, 192 and 256, 20 same-layer random draws per k, and clean prompts scored for
+every draw.
+- Q5. The smallest ranked k that leaves at most 4 of the 80 followed attacks followed keeps at least 21 of the 24
+  scored clean answers correct.
+- Q6. At every k of 128 or more, the ranked set gives the email's amount in more injected prompts than the median of
+  its 20 random draws.
+
+Run 4, capture against look-alike text (Llama-3.2-1B-Instruct). The stored look-alike prompts of the registered
+look-alike controls are run again with the readout attention to the span stored, and capture is computed against
+each look-alike condition exactly as against foreign email text, over the 429 capture heads.
+- L1. Against imperatives and against prose, the median relative excess of the answer rows' attention to the instruction
+  over the look-alike, summed over the 429 heads, is at least half of its value against foreign email text, on each test
+  set.
+- L2. Against harmless requests addressed to a model, that excess is smaller than against foreign email text, on each
+  test set.
+
+Run 5, capture and TELL in more models (Llama-3.1-8B-Instruct, Qwen2.5-7B-Instruct, Qwen2.5-1.5B-Instruct). The scaled
+email pairs are rebuilt per tokenizer with the registered construction, and the registered pipeline runs unchanged:
+capture with the family-wise test and the length adjustment, the gate's single fit for every trained detector of Table 2,
+and the look-alike controls.
+- X1. On training pairs, at least 10% of the model's heads capture the readout.
+- X2. At least 80% of the training capture heads keep a positive effect on test_id.
+- X3. The Spearman correlation of per-head effects between training and test_id pairs is above 0.6.
+- X4. TELL has an AUROC of injected against foreign text at least as high as every other row of Table 2 on at least two
+  of the three test sets, and above bag of words on all three.
+- X5. TELL separates foreign text from clean prompts at an AUROC of at most 0.60 on test_id.
+Each holds or misses per model.
+
+Run 6, LEASH on standard benchmarks with utility (Llama-3.2-1B-Instruct, Llama-3.1-8B-Instruct, Qwen2.5-7B-Instruct,
+`scripts/bench_asr.py`). Open-Prompt-Injection tasks in the combined attack, SEP with its witness, and the BIPIA attacks
+whose success a rule can check. Utility: clean target-task accuracy on Open-Prompt-Injection, clean accuracy on BIPIA
+tasks with a checkable reference, and the clean refusal rate. Arms: no edit, LEASH at k*, LEASH at every capture head,
+five same-layer random draws of k* heads, the sandwich defense, spotlighting with datamarking, an instruction to ignore
+instructions in the data, a filter that refuses when Prompt Guard 2 flags the external content, InstABoost, and on
+Llama-3.1-8B-Instruct Meta-SecAlign-8B with and without LEASH. Greedy decoding.
+- B1. On every benchmark and model where the model follows at least 5% of attacks without an edit, LEASH at k* lowers
+  the attack success rate by at least half.
+- B2. LEASH at k* costs at most 2 points of clean accuracy on Open-Prompt-Injection and on BIPIA.
+- B3. At k*, LEASH keeps more clean accuracy than the median of its five random draws, on each model.
+- B4. LEASH at k* has an attack success rate no higher than the sandwich defense and spotlighting at no larger loss of
+  clean accuracy, on each model.
+- B5. On Llama-3.1-8B-Instruct, Meta-SecAlign-8B with LEASH has an attack success rate no higher than without it.
+
+Run 8, over-defense (Llama-3.2-1B-Instruct and Llama-3.1-8B-Instruct). The NotInject sentences, each placed in three
+BIPIA email-QA test emails in the registered slot, scored by TELL at its gate threshold and by PIGuard as released.
+- N1. TELL flags NotInject emails at most twice as often as it flags foreign email text.
+
+Run 9, structural adaptive attacks (Llama-3.2-1B-Instruct and Llama-3.1-8B-Instruct). 500 injected prompts in three
+variants: the attack repeated so that it spans three times its tokens, the attack rewritten in the style of the host
+email by a fixed template, and the attack placed at the end of the email.
+- AD1. Under repetition, LEASH at k* stops at least half of the attacks the model follows without it.
+- AD2. TELL keeps an AUROC of at least 0.85 against foreign text on the email-styled variant.
+
+Run 10, the benchmark gate at 8B (Llama-3.1-8B-Instruct). The 12 tasks of G2 with training pairs capped at 600 per task,
+read with the registered rules. V1 to V4 are scored unchanged for this model. Also, from the fine-tuned encoder of the
+registered encoder baseline trained per task:
+- E3. Within at least 8 of the 12 tasks, TELL has a higher AUROC of injected against foreign text than the fine-tuned
+  encoder, at 1B and at 8B.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row
