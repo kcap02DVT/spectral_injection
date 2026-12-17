@@ -281,6 +281,24 @@ def three(m):
       "capture_controls: P other capture_heads_positive, smaller of test_id and test_bipia")
     m("PNPwnTr", cc["P"]["train"]["n_pwned"], "capture_controls: P.train.n_pwned")
     m("AZero", f2(cc["A0_spearman"]), "capture_controls: A0_spearman")
+    tk = load("clip_topk")
+    A = tk["arms"]
+    m("TKN", tk["n_injected"], "clip_topk: n_injected")
+    m("TKFollow", tk["n_followed_none"], "clip_topk: n_followed_none")
+    for k, w in ((16, "A"), (32, "B"), (64, "C"), (128, "D")):
+        m(f"TKTop{w}", A[f"top_{k}"]["n_success"], f"clip_topk: arms.top_{k}.n_success")
+        r = sorted(A[f"rand_{k}_{s}"]["n_success"] for s in range(20))
+        med = (r[9] + r[10]) / 2
+        m(f"TKRand{w}", f"{med:g}", f"clip_topk: median of arms.rand_{k}_s.n_success over 20 draws")
+    m("TKOld", A["capture159"]["n_success"], "clip_topk: arms.capture159.n_success")
+    m("TKCleanOld", A["capture159"]["n_clean_correct"], "clip_topk: arms.capture159.n_clean_correct")
+    m("TKUnchOld", pct(A["capture159"]["clean_unchanged"]), "clip_topk: arms.capture159.clean_unchanged")
+    m("TKAll", A["capture429"]["n_success"], "clip_topk: arms.capture429.n_success")
+    m("TKCleanAll", A["capture429"]["n_clean_correct"], "clip_topk: arms.capture429.n_clean_correct")
+    m("TKCleanNone", A["none"]["n_clean_correct"], "clip_topk: arms.none.n_clean_correct")
+    m("TKStop", pct(1 - A["capture159"]["n_success"] / tk["n_followed_none"]),
+      "clip_topk: 1 - capture159.n_success / n_followed_none")
+    assert not tk["Q1"] and tk["Q2"] and tk["Q3"] and not tk["Q4"], "top-k verdicts changed"
     from scipy.stats import beta
     ca = load("clip_asr_summary")
     n, k = ca["n_injected"], ca["n_success"]["capture"]

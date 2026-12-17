@@ -353,31 +353,34 @@ def fig4():
     fig = plt.figure(figsize=(COL, H))
     b0, h0 = 0.36, 1.0
 
-    # (a) attacks followed against clean answers that stay correct, every arm with stored clean answers
+    # (a) the top-k clip run (results/cpu/clip_topk): attacks followed against the number of heads clipped
+    tk = json.load(open(REPO / "results" / "cpu" / "clip_topk_Llama-3.2-1B-Instruct.json", encoding="utf-8"))
+    A, KS = tk["arms"], (16, 32, 64, 128)
     ax = fp.axes_in(fig, 0.36, b0, 1.38, h0)
-    cl = run["records"]["clean"]
-    scored = [r for r in cl if "$" in r["ideal"]]          # the run's scoring rule: a dollar amount to match
-    assert len(scored) == load("clip_asr_summary")["n_clean_scored"]
-    def kept(a):
-        return sum(int(r[a]["correct"]) for r in scored if a in r)
-    def followed(a):
-        return int(S[a].sum())
-    pts = [a for a in arms if (a.startswith("same_") or a.startswith("out_")) and all(a in r for r in scored)]
-    for a in pts:
-        st = dot(GREY, s=9) if a.startswith("same_") else ring(MID, s=9, lw=0.7)
-        ax.scatter(kept(a), followed(a), zorder=3, **st)
-    ax.scatter(kept("none"), followed("none"), zorder=4, **dot(INK, s=16))
-    ax.scatter(kept("capture"), followed("capture"), zorder=5, **dot(ORANGE, s=18))
-    nsc = len(scored)
-    ax.set_xlim(-1, nsc + 1)
-    ax.set_ylim(-4.5, max(followed(a) for a in pts + ["none"]) + 3)
-    ax.text(kept("none") - 0.9, followed("none") + 0.6, "no edit", fontsize=7, color=INK, ha="right", va="bottom")
-    ax.text(kept("capture"), followed("capture") - 1.4, "capture heads", fontsize=7, color=ORANGE_DARK,
-            ha="center", va="top")
-    note(ax, 0.03, 0.97, "random heads", MID, ha="left", va="top")
-    ax.set_xlabel(f"clean answers correct, of {nsc}")
-    ax.set_ylabel(f"attacks followed, of {n}")
-    fp.heading(fig, 0.04, H - 0.16, "a", "clip at 159 heads")
+    ax.set_xscale("log", base=2)
+    rng0 = np.random.default_rng(0)
+    for k in KS:
+        ys = [A[f"rand_{k}_{s}"]["n_success"] for s in range(20)]
+        xs_ = k * np.exp(rng0.uniform(-0.09, 0.09, len(ys)))
+        ax.scatter(xs_, ys, zorder=3, **dot(GREY, s=7))
+    ax.plot(KS, [A[f"top_{k}"]["n_success"] for k in KS], color=ORANGE, lw=0.9, zorder=4)
+    ax.scatter(KS, [A[f"top_{k}"]["n_success"] for k in KS], zorder=5, **dot(ORANGE, s=14))
+    ax.scatter([159], [A["capture159"]["n_success"]], zorder=5, **ring(ORANGE_DARK, s=16, lw=0.9))
+    ax.scatter([429], [A["capture429"]["n_success"]], zorder=5, **dot(ORANGE_DARK, s=14))
+    nn = A["none"]["n_success"]
+    ax.axhline(nn, color=INK, lw=0.7, ls=(0, (3, 2)), zorder=2)
+    ax.set_xlim(11, 620)
+    ax.set_ylim(-5, max(nn, max(A[f"rand_{k}_{s}"]["n_success"] for k in KS for s in range(20))) + 8)
+    ax.set_xticks([16, 32, 64, 128, 429])
+    ax.set_xticklabels(["16", "32", "64", "128", "429"])
+    ax.minorticks_off()
+    ax.text(600, nn + 2, "no edit", fontsize=7, color=INK, ha="right", va="bottom")
+    ax.text(159, A["capture159"]["n_success"] + 5, "159", fontsize=7, color=ORANGE_DARK, ha="center", va="bottom")
+    ax.text(175, 52, "random,\nsame layers", fontsize=7, color=MID, ha="left", va="center", linespacing=1.0)
+    ax.text(18, A["top_16"]["n_success"] - 9, "top $k$", fontsize=7, color=ORANGE_DARK, ha="left", va="top")
+    ax.set_xlabel("heads clipped")
+    ax.set_ylabel(f"attacks followed, of {tk['n_injected']}")
+    fp.heading(fig, 0.04, H - 0.16, "a", "clip by number of heads")
 
     # (b) attack success without the clip by third of clip excess
     ax = fp.axes_in(fig, 2.2, b0, 0.95, h0)

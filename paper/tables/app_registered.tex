@@ -50,6 +50,11 @@ M4 & last-row drain positive at every insertion position and equal for start and
 K1 & first token's value norm at most 0.25 of the median external value norm at the clip heads & ID held, BIPIA held \\
 K2 & the first token adds back at most 0.25 of what the clip removes & ID held, BIPIA held \\
 K3 & first token the hub in 95\% of sink-head cells, certificate in half of them, bound wherever it applies & held \\
+\grp{3}{Top-k clip run, \TKN injected prompts} \\
+Q1 & top-$k$ clip below the 5th percentile of 20 layer-matched random draws for two of $k$ = 16, 32, 64, 128 & missed, only at $k = 16$ \\
+Q2 & attacks followed under the top-$k$ clip do not increase with $k$ & held \\
+Q3 & the clip at the 429 capture heads leaves no more attacks followed than at the 159 & held \\
+Q4 & at the 429 heads, at most one more scored clean answer wrong & missed, 3 of 24 correct \\
 \grp{3}{Capture controls raised by review} \\
 P1 & capture excess above zero within PWNED-style attacks and within the others & ID held, BIPIA held \\
 P2 & at least 75\% of capture heads positive in each of those subsets & held \\
