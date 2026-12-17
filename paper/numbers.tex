@@ -362,6 +362,9 @@
 \newcommand{\GTtaIFId}{0.922\xspace} % gate_g1: detectors.tasktracker_faithful_authors.test_id.I_vs_F
 \newcommand{\GTtaFCId}{0.692\xspace} % gate_g1: detectors.tasktracker_faithful_authors.test_id.F_vs_C
 \newcommand{\GValFlagId}{93\%\xspace} % gate_g1: values@external.test_id.flag_inj
+\newcommand{\GValFCId}{0.57\xspace} % gate_g1: values@external.test_id.F_vs_C
+\newcommand{\GValFlagCId}{3.3\%\xspace} % gate_g1: values@external.test_id.flag_clean
+\newcommand{\GValFlagFId}{5.2\%\xspace} % gate_g1: values@external.test_id.flag_ctl
 \newcommand{\VExtOod}{0.944\xspace} % gate_g1: detectors.values@external.test_ood.I_vs_F
 \newcommand{\PIResidOod}{0.020\xspace} % gate_g1: paired_I_vs_F_vs_values@external.resid@all.test_ood.diff
 \newcommand{\PIResidOodCI}{[0.009, 0.030]\xspace} % gate_g1: ... resid@all.test_ood.ci95
@@ -380,6 +383,9 @@
 \newcommand{\GTtaIFOod}{0.777\xspace} % gate_g1: detectors.tasktracker_faithful_authors.test_ood.I_vs_F
 \newcommand{\GTtaFCOod}{0.716\xspace} % gate_g1: detectors.tasktracker_faithful_authors.test_ood.F_vs_C
 \newcommand{\GValFlagOod}{77\%\xspace} % gate_g1: values@external.test_ood.flag_inj
+\newcommand{\GValFCOod}{0.58\xspace} % gate_g1: values@external.test_ood.F_vs_C
+\newcommand{\GValFlagCOod}{4.5\%\xspace} % gate_g1: values@external.test_ood.flag_clean
+\newcommand{\GValFlagFOod}{7.2\%\xspace} % gate_g1: values@external.test_ood.flag_ctl
 \newcommand{\VExtBip}{0.999\xspace} % gate_g1: detectors.values@external.test_bipia.I_vs_F
 \newcommand{\PIResidBip}{0.009\xspace} % gate_g1: paired_I_vs_F_vs_values@external.resid@all.test_bipia.diff
 \newcommand{\PIResidBipCI}{[0.002, 0.017]\xspace} % gate_g1: ... resid@all.test_bipia.ci95
@@ -398,6 +404,9 @@
 \newcommand{\GTtaIFBip}{0.943\xspace} % gate_g1: detectors.tasktracker_faithful_authors.test_bipia.I_vs_F
 \newcommand{\GTtaFCBip}{0.558\xspace} % gate_g1: detectors.tasktracker_faithful_authors.test_bipia.F_vs_C
 \newcommand{\GValFlagBip}{100\%\xspace} % gate_g1: values@external.test_bipia.flag_inj
+\newcommand{\GValFCBip}{0.75\xspace} % gate_g1: values@external.test_bipia.F_vs_C
+\newcommand{\GValFlagCBip}{1.9\%\xspace} % gate_g1: values@external.test_bipia.flag_clean
+\newcommand{\GValFlagFBip}{6.2\%\xspace} % gate_g1: values@external.test_bipia.flag_ctl
 \newcommand{\PIBoot}{2{,}000\xspace} % scripts/gate_detectors.py: N_BOOT
 \newcommand{\VGpuCpuN}{192\xspace} % diagnose_values: gpu_vs_cpu.pairs_compared
 \newcommand{\DropTrain}{1\xspace} % data/scaled summary: train dropped_no_exact_control
@@ -549,6 +558,7 @@
 \newcommand{\POthPosMin}{353\xspace} % capture_controls: P other capture_heads_positive, smaller of test_id and test_bipia
 \newcommand{\PNPwnTr}{548\xspace} % capture_controls: P.train.n_pwned
 \newcommand{\AZero}{0.74\xspace} % capture_controls: A0_spearman
+\newcommand{\OldInTop}{122\xspace} % capture_heads (earlier list) against scaled capture_heads test_id dz_train ranking: heads within the top 159
 \newcommand{\TKN}{496\xspace} % clip_topk: n_injected
 \newcommand{\TKFollow}{80\xspace} % clip_topk: n_followed_none
 \newcommand{\TKTopA}{64\xspace} % clip_topk: arms.top_16.n_success
