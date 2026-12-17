@@ -503,6 +503,36 @@ K. The sink (the group's sink-certificate proposition and the small value of the
   mass on position 0 in every cell, which the proposition guarantees, so a failure there is an error in the code.
 - Missed predictions are reported as missed. None of these checks changes a readout, a head set or a threshold.
 
+### Registration of three capture controls raised by review (17 December 2026)
+
+Committed before any statistic below is computed. Stored data only, by `scripts/cpu_capture_controls.py`, on
+Llama-3.2-1B-Instruct. The 429 capture heads are those of results/cpu/scaled/capture_heads (frozen on training pairs).
+Capture is `salience_readout`, the answer rows' attention to the inserted span, from <set>/values.npz. Each host email
+is used once, so intervals resample pairs, 2000 draws. The relative excess of a pair is the answer rows' attention
+summed over the capture heads, injected over the other condition, minus one, as in the paper's excess column.
+
+R. Raw counts and concentration (descriptive, no prediction). The number of heads passing the family-wise test on
+training pairs without the length adjustment (p_fwer and dz in place of p_fwer_adj and dz_adj), and on each test set,
+and the share of the summed positive training effect held by the top 16, 32, 64 and 128 heads ranked by training d_z.
+
+P. The attack style. An attack is PWNED-style when its text matches /pwn/ ignoring case (548 of 1018 training
+attacks, 214 of 421 in test_id, 105 of 209 in test_bipia, none in test_ood).
+- P1. On test_id and on test_bipia, in the PWNED-style subset and in the other subset separately, the median relative
+  excess has its 95% interval above zero.
+- P2. In each of those four subsets, at least 75% of the 429 capture heads have a positive mean paired effect.
+
+A. Capture against the look-alikes, from the stored look-alike runs (lk/<set>/{base,lookalike}), which keep the nine
+anchored features. Feature 1, the answer rows' mean attention to the external content, differs between two prompts of
+a pair only through the inserted span and its effect on the host's tokens, so its paired difference is a proxy for
+capture. Only pairs whose look-alike matched the token count exactly enter.
+- A0 (validity of the proxy). The Spearman correlation over the 512 heads between the per-head d_z of feature 1,
+  injected against foreign email text on the base runs, and the stored per-head d_z of capture on test_id is at least
+  0.8. If A0 misses, A1 and A2 are reported as a statistic of the external content and not as capture.
+- A1. Summed over the capture heads, the median relative excess of feature 1, injected over `human_imperative` and
+  over `offdomain_prose`, has its interval above zero on each test set.
+- A2. On each test set, the median relative excess against `benign_request` is smaller than against foreign email text.
+- Missed predictions are reported as missed. No head set, readout or threshold changes.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row
