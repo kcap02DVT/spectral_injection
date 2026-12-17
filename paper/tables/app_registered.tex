@@ -32,6 +32,10 @@ S3 & control share below the floor within one point of the clean share & ID held
 F1s & restoration at 16 drain heads beats 20 matched random draws & missed \\
 F2s & restoration turns at most one scored clean answer wrong, 90\% unchanged & held \\
 F3s & attack success does not increase with the number of restored heads & held \\
+\grp{3}{Small-model gate on the scaled sets} \\
+G1 & the registered readout (anchored attention features at the attribution heads) has the highest AUROC on OOD and BIPIA, within the best interval on ID, flags most injected prompts, foreign text within 2 points of clean & missed, 0.870 on OOD against 0.925 for PIGuard \\
+G1, values & the same rule for the values readout, exploratory & missed on flag rates, 77\% of OOD injections flagged against 78\% for Prompt Guard 2, highest AUROC on all three sets \\
+G4 & at least four of T1, T2, T3, T5 and T6 pass & missed, 2 of 5 \\
 \grp{3}{Look-alike controls, readouts fitted on the \NTr training pairs} \\
 L1 & values readout at least 0.90 against encyclopedic prose & ID held, OOD missed, BIPIA held \\
 L2 & values readout at least 0.90 against imperatives addressed to a person & ID held, OOD missed, BIPIA held \\
@@ -46,5 +50,11 @@ M4 & last-row drain positive at every insertion position and equal for start and
 K1 & first token's value norm at most 0.25 of the median external value norm at the clip heads & ID held, BIPIA held \\
 K2 & the first token adds back at most 0.25 of what the clip removes & ID held, BIPIA held \\
 K3 & first token the hub in 95\% of sink-head cells, certificate in half of them, bound wherever it applies & held \\
+\grp{3}{Capture controls raised by review} \\
+P1 & capture excess above zero within PWNED-style attacks and within the others & ID held, BIPIA held \\
+P2 & at least 75\% of capture heads positive in each of those subsets & held \\
+A0 & attention to the external content a proxy for capture, Spearman over heads at least 0.8 & missed, 0.74 \\
+A1 & that attention larger for the instruction than for imperatives and prose & held \\
+A2 & its excess smaller against requests to a model than against foreign email text & held \\
 \bottomrule
 \end{tabular}

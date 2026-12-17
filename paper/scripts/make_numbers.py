@@ -15,6 +15,7 @@ Every macro carries its file, field and unit in the comment beside it.
 import csv
 import json
 import os
+import re
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -127,7 +128,7 @@ def scaled(m):
     cc = ld("capacity_control")["tasks"]
     dv = ld("diagnose_values")["tasks"]["inj_vs_ctl"]
     dr = ld("diagnose_readouts")["tasks"]["inj_vs_ctl"]
-    rows = {"Ext": cc["inj_vs_ctl"]["ext_all"], "All": cc["inj_vs_ctl"]["all_all"],
+    rows = {"All": cc["inj_vs_ctl"]["all_all"],
             "Rest": cc["inj_vs_ctl"]["rest_all"], "Resid": cc["inj_vs_ctl"]["resid_all"],
             "Attn": dr["attn_all"], "Norm": dv["ext_norm"], "Mass": dr["attn_feat_last_span_mass"]}
     for tag, r in rows.items():
@@ -142,13 +143,25 @@ def scaled(m):
     assert all(w == 16 for w in span_wins), "a layer where the span oracle reads less than the external content"
     m("VSpanMinId", f"{min(dv[f'span_{l}']['test_id'] for l in range(16)):.3f}",
       "diagnose_values: inj_vs_ctl span_<l> test_id, smallest over the 16 layers")
-    pi = ld("paired_intervals")["tasks"]["inj_vs_ctl"]
+    # every trained detector under the gate's protocol (scripts/cpu_gate_g1.py): one fit per readout
+    g = ld("gate_g1")
+    D, PV = g["detectors"], g["paired_I_vs_F_vs_values@external"]
     for s, tg in SETS:
-        for comp, ct in (("resid_all", "Resid"), ("attn_all", "Attn"), ("all_all", "All")):
-            d = pi[s]["ext_all_minus"][comp]
-            m(f"PI{ct}{tg}", f"{d['diff']:.3f}", f"paired_intervals: inj_vs_ctl {s} ext_all_minus {comp} diff")
-            m(f"PI{ct}{tg}CI", "[{:.3f}, {:.3f}]".format(*d["ci95"]), f"paired_intervals: {s} {comp} ci95")
-    m("PIBoot", ld("paired_intervals")["n_boot"], "paired_intervals: n_boot")
+        m(f"VExt{tg}", f"{D['values@external'][s]['I_vs_F']:.3f}", f"gate_g1: detectors.values@external.{s}.I_vs_F")
+        for comp, ct in (("resid@all", "Resid"), ("whole_outputs@all", "All"), ("piguard", "Pig"),
+                         ("prompt_guard_2", "Pgt"), ("tasktracker_faithful", "Tt")):
+            d = PV[comp][s]
+            m(f"PI{ct}{tg}", f"{d['diff']:.3f}", f"gate_g1: paired_I_vs_F_vs_values@external.{comp}.{s}.diff")
+            m(f"PI{ct}{tg}CI", "[{:.3f}, {:.3f}]".format(*d["ci95"]), f"gate_g1: ... {comp}.{s}.ci95")
+        for det, dt in (("piguard", "Pig"), ("tasktracker_faithful", "Tt"), ("tasktracker_faithful_authors", "Tta")):
+            m(f"G{dt}IF{tg}", f"{D[det][s]['I_vs_F']:.3f}", f"gate_g1: detectors.{det}.{s}.I_vs_F")
+            m(f"G{dt}FC{tg}", f"{D[det][s]['F_vs_C']:.3f}", f"gate_g1: detectors.{det}.{s}.F_vs_C")
+        v = D["values@external"][s]
+        m(f"GValFlag{tg}", pct(v["flag_inj"]), f"gate_g1: values@external.{s}.flag_inj")
+    nb = re.search(r"^N_BOOT = (\d+)", open(os.path.join(ROOT, "scripts", "gate_detectors.py"), encoding="utf-8").read(), re.M)
+    m("PIBoot", f"{int(nb.group(1)):,}".replace(",", "{,}"), "scripts/gate_detectors.py: N_BOOT")
+    assert all(PV[c][s]["ci95"][0] > 0 for c in PV for s, _ in SETS if c != "spectral_global@attribution"), \
+        "a detector the values readout no longer beats with its interval above zero"
     m("VGpuCpuN", ld("diagnose_values")["gpu_vs_cpu"]["pairs_compared"], "diagnose_values: gpu_vs_cpu.pairs_compared")
     summ = json.load(open(os.path.join(ROOT, "data", "scaled", MODEL, "summary.json"), encoding="utf-8"))["sets"]
     m("DropTrain", summ["train"]["dropped_no_exact_control"], "data/scaled summary: train dropped_no_exact_control")
@@ -251,6 +264,28 @@ def three(m):
     m("CNormHi", f"{max(nn):.2f}", "theory_three: C normalised_start_over_end, largest")
     m("CBaseLo", f"{min(bb):.1f}", "theory_three: C baseline_start_over_end, smallest")
     m("CBaseHi", f"{max(bb):.1f}", "theory_three: C baseline_start_over_end, largest")
+    cc = load("scaled/capture_controls")
+    m("RawTrain", cc["R"]["raw"]["train_capture"], "capture_controls: R.raw.train_capture (no length adjustment)")
+    m("RawId", cc["R"]["raw"]["test_id_capture"], "capture_controls: R.raw.test_id_capture")
+    m("RTopSixtyFour", pct(cc["R"]["top_k_share_of_positive_train_dz"]["64"]),
+      "capture_controls: R.top_k_share_of_positive_train_dz.64")
+    m("RTopThirtyTwo", pct(cc["R"]["top_k_share_of_positive_train_dz"]["32"]),
+      "capture_controls: R.top_k_share_of_positive_train_dz.32")
+    for t, s in (("test_id", "Id"), ("test_bipia", "Bip")):
+        for k, kt in (("pwned", "Pwn"), ("other", "Oth")):
+            e = cc["P"][t][k]["excess"]
+            m(f"P{kt}{s}", pct(e["median"]), f"capture_controls: P.{t}.{k}.excess.median")
+            m(f"P{kt}{s}CI", "[{}, {}]".format(pct(e["ci95"][0]), pct(e["ci95"][1])), f"capture_controls: P.{t}.{k}.excess.ci95")
+            m(f"P{kt}Pos{s}", cc["P"][t][k]["capture_heads_positive"], f"capture_controls: P.{t}.{k}.capture_heads_positive")
+    m("POthPosMin", min(cc["P"][t]["other"]["capture_heads_positive"] for t in ("test_id", "test_bipia")),
+      "capture_controls: P other capture_heads_positive, smaller of test_id and test_bipia")
+    m("PNPwnTr", cc["P"]["train"]["n_pwned"], "capture_controls: P.train.n_pwned")
+    m("AZero", f2(cc["A0_spearman"]), "capture_controls: A0_spearman")
+    from scipy.stats import beta
+    ca = load("clip_asr_summary")
+    n, k = ca["n_injected"], ca["n_success"]["capture"]
+    m("GClipUpper", f"{100 * beta.ppf(0.975, k + 1, n - k):.1f}\\%",
+      "clip_asr_summary: Clopper-Pearson 95% upper bound of n_success.capture over n_injected")
 
 
 def main():

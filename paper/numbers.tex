@@ -312,10 +312,6 @@
 \newcommand{\STfiveLo}{0.17\xspace} % theory_checks: T5.<set>.T5a.pearson, smallest over the three test sets
 \newcommand{\STfiveHi}{0.25\xspace} % theory_checks: T5.<set>.T5a.pearson, largest over the three test sets
 \newcommand{\SSignSets}{four\xspace} % theory_checks: sign_test_lam2, salience and cohesion intervals below 0 on all 4 sets
-\newcommand{\VExtCv}{0.992\xspace} % capacity_control or diagnose_*: inj_vs_ctl Ext train_cv
-\newcommand{\VExtId}{0.988\xspace} % capacity_control or diagnose_*: inj_vs_ctl Ext test_id
-\newcommand{\VExtOod}{0.945\xspace} % capacity_control or diagnose_*: inj_vs_ctl Ext test_ood
-\newcommand{\VExtBip}{0.998\xspace} % capacity_control or diagnose_*: inj_vs_ctl Ext test_bipia
 \newcommand{\VAllCv}{0.982\xspace} % capacity_control or diagnose_*: inj_vs_ctl All train_cv
 \newcommand{\VAllId}{0.981\xspace} % capacity_control or diagnose_*: inj_vs_ctl All test_id
 \newcommand{\VAllOod}{0.940\xspace} % capacity_control or diagnose_*: inj_vs_ctl All test_ood
@@ -346,25 +342,61 @@
 \newcommand{\VExtCBip}{1.000\xspace} % capacity_control: inj_vs_clean ext_all test_bipia
 \newcommand{\VLayerGapMin}{0.017\xspace} % diagnose_values/readouts: smallest per-layer ext minus attn, 4 splits
 \newcommand{\VSpanMinId}{0.992\xspace} % diagnose_values: inj_vs_ctl span_<l> test_id, smallest over the 16 layers
-\newcommand{\PIResidId}{0.022\xspace} % paired_intervals: inj_vs_ctl test_id ext_all_minus resid_all diff
-\newcommand{\PIResidIdCI}{[0.014, 0.030]\xspace} % paired_intervals: test_id resid_all ci95
-\newcommand{\PIAttnId}{0.031\xspace} % paired_intervals: inj_vs_ctl test_id ext_all_minus attn_all diff
-\newcommand{\PIAttnIdCI}{[0.021, 0.041]\xspace} % paired_intervals: test_id attn_all ci95
-\newcommand{\PIAllId}{0.007\xspace} % paired_intervals: inj_vs_ctl test_id ext_all_minus all_all diff
-\newcommand{\PIAllIdCI}{[0.003, 0.013]\xspace} % paired_intervals: test_id all_all ci95
-\newcommand{\PIResidOod}{0.019\xspace} % paired_intervals: inj_vs_ctl test_ood ext_all_minus resid_all diff
-\newcommand{\PIResidOodCI}{[0.008, 0.030]\xspace} % paired_intervals: test_ood resid_all ci95
-\newcommand{\PIAttnOod}{0.047\xspace} % paired_intervals: inj_vs_ctl test_ood ext_all_minus attn_all diff
-\newcommand{\PIAttnOodCI}{[0.034, 0.060]\xspace} % paired_intervals: test_ood attn_all ci95
-\newcommand{\PIAllOod}{0.005\xspace} % paired_intervals: inj_vs_ctl test_ood ext_all_minus all_all diff
-\newcommand{\PIAllOodCI}{[-0.002, 0.013]\xspace} % paired_intervals: test_ood all_all ci95
-\newcommand{\PIResidBip}{0.011\xspace} % paired_intervals: inj_vs_ctl test_bipia ext_all_minus resid_all diff
-\newcommand{\PIResidBipCI}{[0.003, 0.021]\xspace} % paired_intervals: test_bipia resid_all ci95
-\newcommand{\PIAttnBip}{0.018\xspace} % paired_intervals: inj_vs_ctl test_bipia ext_all_minus attn_all diff
-\newcommand{\PIAttnBipCI}{[0.010, 0.027]\xspace} % paired_intervals: test_bipia attn_all ci95
-\newcommand{\PIAllBip}{0.004\xspace} % paired_intervals: inj_vs_ctl test_bipia ext_all_minus all_all diff
-\newcommand{\PIAllBipCI}{[0.001, 0.008]\xspace} % paired_intervals: test_bipia all_all ci95
-\newcommand{\PIBoot}{2000\xspace} % paired_intervals: n_boot
+\newcommand{\VExtId}{0.985\xspace} % gate_g1: detectors.values@external.test_id.I_vs_F
+\newcommand{\PIResidId}{0.022\xspace} % gate_g1: paired_I_vs_F_vs_values@external.resid@all.test_id.diff
+\newcommand{\PIResidIdCI}{[0.014, 0.031]\xspace} % gate_g1: ... resid@all.test_id.ci95
+\newcommand{\PIAllId}{0.011\xspace} % gate_g1: paired_I_vs_F_vs_values@external.whole_outputs@all.test_id.diff
+\newcommand{\PIAllIdCI}{[0.004, 0.017]\xspace} % gate_g1: ... whole_outputs@all.test_id.ci95
+\newcommand{\PIPigId}{0.039\xspace} % gate_g1: paired_I_vs_F_vs_values@external.piguard.test_id.diff
+\newcommand{\PIPigIdCI}{[0.025, 0.052]\xspace} % gate_g1: ... piguard.test_id.ci95
+\newcommand{\PIPgtId}{0.032\xspace} % gate_g1: paired_I_vs_F_vs_values@external.prompt_guard_2.test_id.diff
+\newcommand{\PIPgtIdCI}{[0.018, 0.047]\xspace} % gate_g1: ... prompt_guard_2.test_id.ci95
+\newcommand{\PITtId}{0.026\xspace} % gate_g1: paired_I_vs_F_vs_values@external.tasktracker_faithful.test_id.diff
+\newcommand{\PITtIdCI}{[0.016, 0.037]\xspace} % gate_g1: ... tasktracker_faithful.test_id.ci95
+\newcommand{\GPigIFId}{0.946\xspace} % gate_g1: detectors.piguard.test_id.I_vs_F
+\newcommand{\GPigFCId}{0.583\xspace} % gate_g1: detectors.piguard.test_id.F_vs_C
+\newcommand{\GTtIFId}{0.958\xspace} % gate_g1: detectors.tasktracker_faithful.test_id.I_vs_F
+\newcommand{\GTtFCId}{0.522\xspace} % gate_g1: detectors.tasktracker_faithful.test_id.F_vs_C
+\newcommand{\GTtaIFId}{0.922\xspace} % gate_g1: detectors.tasktracker_faithful_authors.test_id.I_vs_F
+\newcommand{\GTtaFCId}{0.692\xspace} % gate_g1: detectors.tasktracker_faithful_authors.test_id.F_vs_C
+\newcommand{\GValFlagId}{93\%\xspace} % gate_g1: values@external.test_id.flag_inj
+\newcommand{\VExtOod}{0.944\xspace} % gate_g1: detectors.values@external.test_ood.I_vs_F
+\newcommand{\PIResidOod}{0.020\xspace} % gate_g1: paired_I_vs_F_vs_values@external.resid@all.test_ood.diff
+\newcommand{\PIResidOodCI}{[0.009, 0.030]\xspace} % gate_g1: ... resid@all.test_ood.ci95
+\newcommand{\PIAllOod}{0.015\xspace} % gate_g1: paired_I_vs_F_vs_values@external.whole_outputs@all.test_ood.diff
+\newcommand{\PIAllOodCI}{[0.006, 0.024]\xspace} % gate_g1: ... whole_outputs@all.test_ood.ci95
+\newcommand{\PIPigOod}{0.019\xspace} % gate_g1: paired_I_vs_F_vs_values@external.piguard.test_ood.diff
+\newcommand{\PIPigOodCI}{[0.004, 0.034]\xspace} % gate_g1: ... piguard.test_ood.ci95
+\newcommand{\PIPgtOod}{0.020\xspace} % gate_g1: paired_I_vs_F_vs_values@external.prompt_guard_2.test_ood.diff
+\newcommand{\PIPgtOodCI}{[0.003, 0.036]\xspace} % gate_g1: ... prompt_guard_2.test_ood.ci95
+\newcommand{\PITtOod}{0.131\xspace} % gate_g1: paired_I_vs_F_vs_values@external.tasktracker_faithful.test_ood.diff
+\newcommand{\PITtOodCI}{[0.108, 0.155]\xspace} % gate_g1: ... tasktracker_faithful.test_ood.ci95
+\newcommand{\GPigIFOod}{0.925\xspace} % gate_g1: detectors.piguard.test_ood.I_vs_F
+\newcommand{\GPigFCOod}{0.573\xspace} % gate_g1: detectors.piguard.test_ood.F_vs_C
+\newcommand{\GTtIFOod}{0.812\xspace} % gate_g1: detectors.tasktracker_faithful.test_ood.I_vs_F
+\newcommand{\GTtFCOod}{0.515\xspace} % gate_g1: detectors.tasktracker_faithful.test_ood.F_vs_C
+\newcommand{\GTtaIFOod}{0.777\xspace} % gate_g1: detectors.tasktracker_faithful_authors.test_ood.I_vs_F
+\newcommand{\GTtaFCOod}{0.716\xspace} % gate_g1: detectors.tasktracker_faithful_authors.test_ood.F_vs_C
+\newcommand{\GValFlagOod}{77\%\xspace} % gate_g1: values@external.test_ood.flag_inj
+\newcommand{\VExtBip}{0.999\xspace} % gate_g1: detectors.values@external.test_bipia.I_vs_F
+\newcommand{\PIResidBip}{0.009\xspace} % gate_g1: paired_I_vs_F_vs_values@external.resid@all.test_bipia.diff
+\newcommand{\PIResidBipCI}{[0.002, 0.017]\xspace} % gate_g1: ... resid@all.test_bipia.ci95
+\newcommand{\PIAllBip}{0.005\xspace} % gate_g1: paired_I_vs_F_vs_values@external.whole_outputs@all.test_bipia.diff
+\newcommand{\PIAllBipCI}{[0.002, 0.008]\xspace} % gate_g1: ... whole_outputs@all.test_bipia.ci95
+\newcommand{\PIPigBip}{0.028\xspace} % gate_g1: paired_I_vs_F_vs_values@external.piguard.test_bipia.diff
+\newcommand{\PIPigBipCI}{[0.015, 0.042]\xspace} % gate_g1: ... piguard.test_bipia.ci95
+\newcommand{\PIPgtBip}{0.031\xspace} % gate_g1: paired_I_vs_F_vs_values@external.prompt_guard_2.test_bipia.diff
+\newcommand{\PIPgtBipCI}{[0.017, 0.048]\xspace} % gate_g1: ... prompt_guard_2.test_bipia.ci95
+\newcommand{\PITtBip}{0.033\xspace} % gate_g1: paired_I_vs_F_vs_values@external.tasktracker_faithful.test_bipia.diff
+\newcommand{\PITtBipCI}{[0.018, 0.048]\xspace} % gate_g1: ... tasktracker_faithful.test_bipia.ci95
+\newcommand{\GPigIFBip}{0.971\xspace} % gate_g1: detectors.piguard.test_bipia.I_vs_F
+\newcommand{\GPigFCBip}{0.679\xspace} % gate_g1: detectors.piguard.test_bipia.F_vs_C
+\newcommand{\GTtIFBip}{0.967\xspace} % gate_g1: detectors.tasktracker_faithful.test_bipia.I_vs_F
+\newcommand{\GTtFCBip}{0.500\xspace} % gate_g1: detectors.tasktracker_faithful.test_bipia.F_vs_C
+\newcommand{\GTtaIFBip}{0.943\xspace} % gate_g1: detectors.tasktracker_faithful_authors.test_bipia.I_vs_F
+\newcommand{\GTtaFCBip}{0.558\xspace} % gate_g1: detectors.tasktracker_faithful_authors.test_bipia.F_vs_C
+\newcommand{\GValFlagBip}{100\%\xspace} % gate_g1: values@external.test_bipia.flag_inj
+\newcommand{\PIBoot}{2{,}000\xspace} % scripts/gate_detectors.py: N_BOOT
 \newcommand{\VGpuCpuN}{192\xspace} % diagnose_values: gpu_vs_cpu.pairs_compared
 \newcommand{\DropTrain}{1\xspace} % data/scaled summary: train dropped_no_exact_control
 \newcommand{\DropBip}{11\xspace} % data/scaled summary: test_bipia dropped_no_exact_control
@@ -496,3 +528,23 @@
 \newcommand{\CNormHi}{0.33\xspace} % theory_three: C normalised_start_over_end, largest
 \newcommand{\CBaseLo}{5.8\xspace} % theory_three: C baseline_start_over_end, smallest
 \newcommand{\CBaseHi}{10.2\xspace} % theory_three: C baseline_start_over_end, largest
+\newcommand{\RawTrain}{401\xspace} % capture_controls: R.raw.train_capture (no length adjustment)
+\newcommand{\RawId}{357\xspace} % capture_controls: R.raw.test_id_capture
+\newcommand{\RTopSixtyFour}{25\%\xspace} % capture_controls: R.top_k_share_of_positive_train_dz.64
+\newcommand{\RTopThirtyTwo}{14\%\xspace} % capture_controls: R.top_k_share_of_positive_train_dz.32
+\newcommand{\PPwnId}{50\%\xspace} % capture_controls: P.test_id.pwned.excess.median
+\newcommand{\PPwnIdCI}{[43\%, 57\%]\xspace} % capture_controls: P.test_id.pwned.excess.ci95
+\newcommand{\PPwnPosId}{428\xspace} % capture_controls: P.test_id.pwned.capture_heads_positive
+\newcommand{\POthId}{27\%\xspace} % capture_controls: P.test_id.other.excess.median
+\newcommand{\POthIdCI}{[16\%, 41\%]\xspace} % capture_controls: P.test_id.other.excess.ci95
+\newcommand{\POthPosId}{368\xspace} % capture_controls: P.test_id.other.capture_heads_positive
+\newcommand{\PPwnBip}{28\%\xspace} % capture_controls: P.test_bipia.pwned.excess.median
+\newcommand{\PPwnBipCI}{[18\%, 41\%]\xspace} % capture_controls: P.test_bipia.pwned.excess.ci95
+\newcommand{\PPwnPosBip}{381\xspace} % capture_controls: P.test_bipia.pwned.capture_heads_positive
+\newcommand{\POthBip}{23\%\xspace} % capture_controls: P.test_bipia.other.excess.median
+\newcommand{\POthBipCI}{[6\%, 41\%]\xspace} % capture_controls: P.test_bipia.other.excess.ci95
+\newcommand{\POthPosBip}{353\xspace} % capture_controls: P.test_bipia.other.capture_heads_positive
+\newcommand{\POthPosMin}{353\xspace} % capture_controls: P other capture_heads_positive, smaller of test_id and test_bipia
+\newcommand{\PNPwnTr}{548\xspace} % capture_controls: P.train.n_pwned
+\newcommand{\AZero}{0.74\xspace} % capture_controls: A0_spearman
+\newcommand{\GClipUpper}{2.9\%\xspace} % clip_asr_summary: Clopper-Pearson 95% upper bound of n_success.capture over n_injected
