@@ -617,6 +617,21 @@ Predictions, for each of the four models. AUROC is injected against foreign text
 - Missed predictions are reported as missed. No readout, grid or threshold is changed after these models' scores
   are read.
 
+Amendment, 21 December 2026, committed before any pair of Qwen3-1.7B or Llama-3.2-3B-Instruct is extracted.
+- Those two models are extracted with `--no-spectral` (`SPECTRAL=0`), which skips the per-head spectral measures.
+  Qwen2.5-1.5B-Instruct (scored 19 December) and gemma-2-2b-it (extracted, not yet scored) keep them.
+- The reason is time. On four Qwen3-1.7B training pairs, extracted to a scratch directory with a placeholder
+  `tau` (4 threads, beside another extraction), one pass took 212 s with the measures and 158 s without. No score
+  was computed from those pairs, and they are not part of any result.
+- Nothing the predictions read changes. On two Qwen2.5-1.5B-Instruct training pairs re-extracted with
+  `--no-spectral`, all 8 head-output arrays and 21 of the 27 arrays of each pair file are identical bit for bit to
+  the full extraction. Those 21 arrays include `anch`, `hid` and the attention measures. The six that differ are the
+  per-head measures `spec_*`, which are NaN, and the per-layer aggregate `specl_*`, which is still computed and
+  differs by at most 5e-6 relative. None of the readouts of W1 to W5 reads either.
+- What is lost: the per-head spectral detectors (`spectral_global@attribution` and the pipeline's per-head
+  features) cannot be scored on these two models. They are in no prediction. W1 to W5, the grids, the threshold
+  and the across-model rule are unchanged.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row
