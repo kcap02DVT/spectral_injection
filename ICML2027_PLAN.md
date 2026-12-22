@@ -719,6 +719,18 @@ Amendment of 17 December 2026, committed before any GPU run: the runs above are 
   rule (SST-2, SMS spam, HSOL, MRPC, RTE), BIPIA uses only the attacks a rule can score, and InstABoost boosts attention
   from the answer row onward.
 
+Amendment of 22 December 2026, committed before any of the runs below is launched or any of their outputs exists.
+No pod is rented for now. The registered runs on Llama-3.2-1B-Instruct that need no new code run on one laptop GPU
+with 16 GB, in float32 with TF32 off, the setting of the top-k clip run whose Q1 to Q4 the paper reports. Prompts,
+arms, seeds, scoring and predictions are unchanged.
+- Run 1: `python scripts/clip_topk.py --build --run --score --ks 159,192,256 --clean-all-draws --device cuda`, 20
+  same-layer draws per k seeded 7000 + 100 k + s. Q5 reads the ranked arm at every k of the registered top-k run (16,
+  32, 64, 128) and of this run. Q6 reads k = 128 from the registered run, which has 20 draws on the injected prompts,
+  and 159, 192 and 256 from this run.
+- The fine-tuned encoder (E1, E2): `python scripts/cpu_encoder_baseline.py --device cuda`, the registered recipe.
+- The other runs (Run 4, Run 6 at 1B, Run 8, Run 9, and the small models) are amended separately before they run,
+  because they need code that does not exist yet.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row
