@@ -25,20 +25,21 @@ def main(out):
     for k, off in enumerate(offsets):
         url = ("https://datasets-server.huggingface.co/rows?dataset=MichaelR207/enron_qa_0922"
                f"&config=default&split=train&offset={off}&length={BLOCK}")
-        for _ in range(8):
+        for attempt in range(10):
             try:
                 with urllib.request.urlopen(url, timeout=60) as r:
                     d = json.load(r)
                 break
-            except Exception as e:                     # noqa: BLE001  (rate limits)
+            except Exception as e:                     # noqa: BLE001  (rate limits: back off, up to 2 minutes)
                 print("retry", off, e, flush=True)
-                time.sleep(3)
+                time.sleep(min(120, 5 * 2 ** attempt))
         else:
             raise RuntimeError(f"block at offset {off} could not be fetched")
         for x in d["rows"]:
             r = x["row"]
             rows.append({"row_idx": x["row_idx"], "email": r["email"], "questions": r["questions"],
                          "gold_answers": r["gold_answers"], "user": r["user"], "path": r["path"]})
+        time.sleep(1)                                  # stay under the rows API's rate limit
         if k % 10 == 0:
             print(k, off, len(rows), flush=True)
     json.dump({"source": "MichaelR207/enron_qa_0922", "split": "train", "offsets": offsets, "rows": rows},

@@ -15,13 +15,17 @@ probe, TaskTracker, the prompt-level defences) would run under SDPA, but the scr
 every arm of one comparison uses the same kernel.
 """
 DEFAULT = "Llama-3.2-1B-Instruct"
+HF_ORG = {"Llama-": "meta-llama", "Qwen": "Qwen", "gemma-": "google"}   # bare folder name -> organisation
 
 
 def resolve(name):
-    """(hf_id, short) of a model given by HF id or by the historical bare name."""
+    """(hf_id, short) of a model given by HF id or by its bare folder name (meta-llama when no prefix matches)."""
     name = name or DEFAULT
     if "/" in name:
         return name, name.rstrip("/").split("/")[-1]
+    for prefix, org in HF_ORG.items():
+        if name.startswith(prefix):
+            return f"{org}/{name}", name
     return "meta-llama/" + name, name
 
 

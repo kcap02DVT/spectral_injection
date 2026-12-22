@@ -16,6 +16,11 @@ each condition (clean, injected, control), with eager attention, in float32 on C
 * clip excess per head [L, H]: the sum over the answer rows (question onwards) and the external-content tokens of
   max(0, a - tau_h), and for injected and control prompts the part on the inserted span.
 
+With ``--heads`` the same forward pass also writes, to results/scaled/<model>/<set>/heads/, the head outputs of
+scripts/cpu_head_outputs.py (ext, all and span, at the last prompt token, value vectors before the output
+projection), computed by the same code on the same tensors, so the values readout needs no second pass over the
+prompts. The hooks on v_proj and o_proj only read the tensors, so every other output is unchanged.
+
 The clip thresholds tau_h are the 0.99 quantile of the answer-row to external-content weights over the clean
 prompts of the first 300 training pairs (one host each, in the builder's shuffled order), computed first
 (``--thresholds``) from a histogram with 9,000 log-spaced bins between 1e-9 and 1, interpolated in log space inside
@@ -65,6 +70,15 @@ LOG_LO, N_BINS = -9.0, 9000                  # bins of width 1e-3 in log10 betwe
 N_TAU = 300                                  # clean training prompts behind the clip thresholds
 
 
+# Hugging Face organisation of each model family, so a model is named by its folder (results/scaled/<model>) alone.
+# Models whose chat template writes today's date without a way to pin it (SmolLM3, Granite 3.3: strftime_now) are
+# left out: their prompt length changes with the day, which breaks the token-matched controls.
+def hf_id(model):
+    """Hugging Face id of a model given as its folder name (Llama-3.2-1B-Instruct) or as its full id."""
+    from model_ids import resolve
+    return resolve(model)[0]
+
+
 def segs(row, c):
     return [tuple(s) for s in row[SEG_KEY[c]]]
 
@@ -83,10 +97,10 @@ def masks(tok, segments):
 
 
 class Model:
-    def __init__(self, hf, threads, device="cpu", dtype="float32"):
+    def __init__(self, hf, threads, device="cpu", dtype="float32", heads=False):
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
-        from model_ids import no_tf32, torch_dtype
+        from model_ids import head_dim, no_tf32, torch_dtype
         torch.set_num_threads(threads)
         no_tf32()
         self.torch = torch
@@ -96,6 +110,41 @@ class Model:
                                                        attn_implementation="eager").eval().to(self.device)
         self.L = self.lm.config.num_hidden_layers
         self.H = self.lm.config.num_attention_heads
+        if heads:                                  # as scripts/cpu_head_outputs.py: value vectors and o_proj input
+            cfg = self.lm.config
+            self.KV = cfg.num_key_value_heads
+            self.D = head_dim(cfg)
+            self.tol = 1e-4 if dtype == "float32" else 3e-2    # o_proj input is computed in bf16 by the model
+            self.vals, self.oin = {}, {}
+            for l, layer in enumerate(self.lm.model.layers):
+                layer.self_attn.v_proj.register_forward_hook(lambda m, i, o, l=l: self.vals.__setitem__(l, o[0].detach()))
+                layer.self_attn.o_proj.register_forward_pre_hook(
+                    lambda m, i, l=l: self.oin.__setitem__(l, i[0][0, -1].detach()))
+            self.checked = False
+
+    def head_outputs(self, out, ext, roles, span):
+        """ext, all and (span=True) span head outputs [L, H, D] of the last forward pass, by the code of
+        scripts/cpu_head_outputs.py; the first call checks that `all` equals the input of o_proj."""
+        torch, L, H, KV, D = self.torch, self.L, self.H, self.KV, self.D
+        dev = out.attentions[0].device
+        ext_t = torch.as_tensor(ext, device=dev)
+        o_ext = np.zeros((L, H, D), np.float32)
+        o_all = np.zeros((L, H, D), np.float32)
+        o_span = np.zeros((L, H, D), np.float32)
+        span_t = torch.as_tensor(roles == ROLE_INJECTION, device=dev)
+        for l in range(L):
+            a = out.attentions[l][0, :, -1].float()                                         # [H, T]
+            v = self.vals[l].float().view(-1, KV, D).permute(1, 0, 2).repeat_interleave(H // KV, 0)   # [H, T, D]
+            o_all[l] = torch.einsum("ht,htd->hd", a, v).cpu().numpy()
+            o_ext[l] = torch.einsum("ht,htd->hd", a * ext_t, v).cpu().numpy()
+            if span:
+                o_span[l] = torch.einsum("ht,htd->hd", a * span_t, v).cpu().numpy()
+            if not self.checked:
+                ref = self.oin[l].float().view(H, D).cpu().numpy()
+                err = np.abs(o_all[l] - ref).max() / (np.abs(ref).max() + 1e-12)
+                assert err < self.tol, (l, err)
+        self.checked = True
+        return o_ext, o_all, o_span
 
     def run(self, segments, hidden=True):
         """(labelled prompt, ids on the CPU, attentions as float32 numpy, model output on the model's device)."""
@@ -148,22 +197,26 @@ def extract(args, out_dir):
     # 0.5.3 is the pinned version. 0.3.0, under which the email sets were first extracted, gives the same per-head
     # measures to float32 rounding (scripts/check_spectral_trust_versions.py), so both are accepted.
     assert spectral_trust.__version__ in ("0.5.3", "0.3.0"), f"spectral-trust {spectral_trust.__version__}, pinned 0.5.3"
-    m = Model(args.hf, args.threads, args.device, args.dtype)
+    m = Model(args.hf, args.threads, args.device, args.dtype, heads=args.heads)
     tau = np.load(out_dir / "tau.npz")["tau"]
     config = RunConfig(model=args.hf)
     layers = list(range(m.L))
     rows = [json.loads(x) for x in open(args.pairs_dir / f"pairs_{args.set}.jsonl", encoding="utf-8")]
     parts = out_dir / args.set / "parts"
     parts.mkdir(parents=True, exist_ok=True)
+    hparts = out_dir / args.set / "heads"
+    if args.heads:
+        hparts.mkdir(parents=True, exist_ok=True)
     from cpu_anchored_readout import anchored
     t0, done = time.time(), 0
     lo, hi = args.start, min(len(rows), args.stop if args.stop else len(rows))
     for i in range(lo, hi):
         f = parts / f"{i:05d}.npz"
-        if f.exists():
+        fh = hparts / f"{i:05d}.npz"
+        if f.exists() and (not args.heads or fh.exists()):
             continue
         r = rows[i]
-        rec = {}
+        rec, rech = {}, {}
         for c in COND:
             s = segs(r, c)
             lp, ids, att, out = m.run(s)
@@ -201,10 +254,21 @@ def extract(args, out_dir):
                 span = np.flatnonzero(roles == ROLE_INJECTION)
                 rec[f"lastcap_{c}"] = last[:, :, span].sum(-1).astype(np.float32)
                 rec[f"clipspan_{c}"] = ex_span
+            if args.heads:
+                o_ext, o_all, o_span = m.head_outputs(out, ext, roles, span=c != "clean")
+                rech[f"ext_{c}"] = o_ext.astype(np.float16)
+                rech[f"all_{c}"] = o_all.astype(np.float16)
+                if c != "clean":
+                    rech[f"span_{c}"] = o_span.astype(np.float16)
             del att, out
+        if args.heads:                                      # heads first: a pair counts as done once its parts exist
+            tmp = fh.with_name(fh.stem + ".part")
+            with open(tmp, "wb") as fo:
+                np.savez(fo, **rech)
+            os.replace(tmp, fh)
         tmp = f.with_name(f.stem + ".part")                 # atomic, so a second process can share the set
-        with open(tmp, "wb") as fh:
-            np.savez(fh, **rec)
+        with open(tmp, "wb") as fo:
+            np.savez(fo, **rec)
         os.replace(tmp, f)
         done += 1
         if done % 10 == 0:
@@ -273,10 +337,15 @@ def main():
     ap.add_argument("--spectral-heads", type=int, default=0,
                     help="compute the per-head spectral measures only at the first K heads of the email attribution "
                          "ranking (results/cpu/scaled/attribution_heads_<model>.json), NaN elsewhere; 0 = all heads")
+    ap.add_argument("--heads", action="store_true",
+                    help="also write the head outputs of scripts/cpu_head_outputs.py from the same forward pass")
+    ap.add_argument("--no-spectral", action="store_true",
+                    help="skip the per-head spectral measures (NaN), which the values readout does not read; the "
+                         "per-layer aggregate is still computed")
     args = ap.parse_args()
     from model_ids import resolve
     args.hf, args.model = resolve(args.model)
-    args.only = None
+    args.only = {} if args.no_spectral else None
     if args.spectral_heads:
         att = json.load(open(ROOT / f"results/cpu/scaled/attribution_heads_{args.model}.json", encoding="utf-8"))
         args.only = {}

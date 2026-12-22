@@ -1,8 +1,9 @@
 """What each head carries out of the external content: span-restricted head outputs on the scaled pair sets.
 
 Exploratory extraction (no registration yet). For every pair of a scaled set and each condition (clean, injected,
-control), one forward pass of Llama-3.2-1B-Instruct, eager attention, float32 on CPU, and at the last prompt token,
-per layer and head (value vectors before the output projection, d_head = 64):
+control), one forward pass of the model (--model, Llama-3.2-1B-Instruct by default), eager attention, float32 on CPU,
+and at the last prompt token, per layer and head (value vectors before the output projection, d_head from the model's
+config: 64 for Llama-3.2-1B, 128 for Qwen2.5 and Llama-3.2-3B, 256 for gemma-2):
 
   ext   sum over external-content tokens j of A[last, j] v_j   (deployable: the external content is known)
   all   sum over all tokens j of A[last, j] v_j                (the head's whole output, for comparison)
@@ -16,6 +17,7 @@ Each pair is written to results/scaled/<model>/<set>/heads/<i>.npz (float16), so
 named by --threads-file, when present, sets the thread count before each pair.
 
     python scripts/cpu_head_outputs.py --sets train test_id test_ood test_bipia --threads 3
+    python scripts/cpu_head_outputs.py --model Qwen2.5-1.5B-Instruct --threads 8
     python scripts/cpu_head_outputs.py --pairs-dir data/bench/opi/sst2/<model> --out-dir results/bench/opi/sst2/<model> \
         --sets train test --device cuda
     python scripts/cpu_head_outputs.py --model Qwen/Qwen2.5-7B-Instruct --device cuda --threads 2

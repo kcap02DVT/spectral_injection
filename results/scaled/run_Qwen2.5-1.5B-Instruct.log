@@ -1,0 +1,394 @@
+== Qwen2.5-1.5B-Instruct pairs 18:35:56
+hosts 3048 | train 1894 from 27 mailboxes | test 1117 from 13 mailboxes (37 dropped for shared 8-word runs)
+hosts 3048 | train 1894 from 27 mailboxes | test 1117 from 13 mailboxes (37 dropped for shared 8-word runs)
+hosts 3048 | train 1894 from 27 mailboxes | test 1117 from 13 mailboxes (37 dropped for shared 8-word runs)
+hosts 3048 | train 1894 from 27 mailboxes | test 1117 from 13 mailboxes (37 dropped for shared 8-word runs)
+control windows: train 63764 test 36314 bipia 666 (71 s)
+control windows: train 63764 test 36314 bipia 666 (71 s)
+control windows: train 63764 test 36314 bipia 666 (71 s)
+control windows: train 63764 test 36314 bipia 666 (72 s)
+  train 25/254 kept 25 1.0s/pair
+  train 534/764 kept 25 1.0s/pair
+  train 789/1019 kept 25 1.0s/pair
+  train 279/509 kept 25 1.0s/pair
+  train 50/254 kept 50 0.9s/pair
+  train 559/764 kept 50 0.9s/pair
+  train 814/1019 kept 50 0.9s/pair
+  train 304/509 kept 50 0.9s/pair
+  train 584/764 kept 75 0.8s/pair
+  train 75/254 kept 75 0.8s/pair
+  train 329/509 kept 74 0.8s/pair
+  train 839/1019 kept 74 0.8s/pair
+  train 609/764 kept 100 0.8s/pair
+  train 100/254 kept 98 0.8s/pair
+  train 864/1019 kept 99 0.8s/pair
+  train 354/509 kept 99 0.8s/pair
+  train 634/764 kept 125 0.8s/pair
+  train 125/254 kept 122 0.8s/pair
+  train 889/1019 kept 124 0.8s/pair
+  train 379/509 kept 124 0.8s/pair
+  train 659/764 kept 149 0.8s/pair
+  train 150/254 kept 147 0.8s/pair
+  train 404/509 kept 148 0.8s/pair
+  train 914/1019 kept 148 0.8s/pair
+  train 684/764 kept 174 0.8s/pair
+  train 175/254 kept 172 0.8s/pair
+  train 429/509 kept 173 0.8s/pair
+  train 939/1019 kept 173 0.8s/pair
+  train 709/764 kept 199 0.8s/pair
+  train 200/254 kept 197 0.8s/pair
+  train 454/509 kept 198 0.8s/pair
+  train 964/1019 kept 198 0.8s/pair
+  train 734/764 kept 224 0.8s/pair
+  train 225/254 kept 222 0.8s/pair
+  train 479/509 kept 223 0.8s/pair
+  train 989/1019 kept 223 0.8s/pair
+  train 250/254 kept 246 0.8s/pair
+  train 759/764 kept 249 0.8s/pair
+  train 504/509 kept 248 0.8s/pair
+  train 1014/1019 kept 248 0.8s/pair
+train chunk 0/4 [0, 254) kept 250 dropped 4 (266 s)
+train chunk 2/4 [509, 764) kept 254 dropped 1 (267 s)
+train chunk 1/4 [254, 509) kept 253 dropped 2 (268 s)
+train chunk 3/4 [764, 1019) kept 253 dropped 2 (269 s)
+hosts 3048 | train 1894 from 27 mailboxes | test 1117 from 13 mailboxes (37 dropped for shared 8-word runs)
+hosts 3048 | train 1894 from 27 mailboxes | test 1117 from 13 mailboxes (37 dropped for shared 8-word runs)
+hosts 3048 | train 1894 from 27 mailboxes | test 1117 from 13 mailboxes (37 dropped for shared 8-word runs)
+hosts 3048 | train 1894 from 27 mailboxes | test 1117 from 13 mailboxes (37 dropped for shared 8-word runs)
+control windows: train 63764 test 36314 bipia 666 (68 s)
+control windows: train 63764 test 36314 bipia 666 (68 s)
+control windows: train 63764 test 36314 bipia 666 (68 s)
+control windows: train 63764 test 36314 bipia 666 (69 s)
+  test_id 340/421 kept 25 0.7s/pair
+  test_id 130/210 kept 25 0.7s/pair
+  test_id 25/105 kept 24 0.7s/pair
+  test_id 235/315 kept 24 0.7s/pair
+  test_id 365/421 kept 50 0.6s/pair
+  test_id 155/210 kept 50 0.6s/pair
+  test_id 50/105 kept 49 0.6s/pair
+  test_id 260/315 kept 49 0.6s/pair
+  test_id 390/421 kept 75 0.6s/pair
+  test_id 180/210 kept 75 0.6s/pair
+  test_id 75/105 kept 74 0.6s/pair
+  test_id 285/315 kept 74 0.6s/pair
+  test_id 415/421 kept 100 0.6s/pair
+  test_id 205/210 kept 99 0.6s/pair
+  test_id 100/105 kept 99 0.6s/pair
+  test_id 310/315 kept 99 0.6s/pair
+test_id chunk 1/4 [105, 210) kept 104 dropped 1 (131 s)
+test_id chunk 3/4 [315, 421) kept 106 dropped 0 (131 s)
+test_id chunk 2/4 [210, 315) kept 104 dropped 1 (132 s)
+test_id chunk 0/4 [0, 105) kept 104 dropped 1 (132 s)
+hosts 3048 | train 1894 from 27 mailboxes | test 1117 from 13 mailboxes (37 dropped for shared 8-word runs)
+hosts 3048 | train 1894 from 27 mailboxes | test 1117 from 13 mailboxes (37 dropped for shared 8-word runs)
+hosts 3048 | train 1894 from 27 mailboxes | test 1117 from 13 mailboxes (37 dropped for shared 8-word runs)
+hosts 3048 | train 1894 from 27 mailboxes | test 1117 from 13 mailboxes (37 dropped for shared 8-word runs)
+control windows: train 63764 test 36314 bipia 666 (61 s)
+control windows: train 63764 test 36314 bipia 666 (62 s)
+control windows: train 63764 test 36314 bipia 666 (62 s)
+control windows: train 63764 test 36314 bipia 666 (62 s)
+  test_ood 25/139 kept 25 0.7s/pair
+  test_ood 164/279 kept 25 0.7s/pair
+  test_ood 304/419 kept 25 0.7s/pair
+  test_ood 444/559 kept 25 0.7s/pair
+  test_ood 329/419 kept 50 0.6s/pair
+  test_ood 50/139 kept 50 0.6s/pair
+  test_ood 189/279 kept 50 0.6s/pair
+  test_ood 469/559 kept 50 0.6s/pair
+  test_ood 214/279 kept 75 0.6s/pair
+  test_ood 354/419 kept 75 0.6s/pair
+  test_ood 75/139 kept 75 0.6s/pair
+  test_ood 494/559 kept 75 0.6s/pair
+  test_ood 239/279 kept 100 0.6s/pair
+  test_ood 379/419 kept 100 0.6s/pair
+  test_ood 100/139 kept 100 0.6s/pair
+  test_ood 519/559 kept 100 0.6s/pair
+  test_ood 264/279 kept 125 0.6s/pair
+  test_ood 404/419 kept 125 0.6s/pair
+  test_ood 125/139 kept 125 0.6s/pair
+  test_ood 544/559 kept 125 0.6s/pair
+test_ood chunk 1/4 [139, 279) kept 140 dropped 0 (145 s)
+test_ood chunk 0/4 [0, 139) kept 139 dropped 0 (145 s)
+test_ood chunk 2/4 [279, 419) kept 140 dropped 0 (146 s)
+test_ood chunk 3/4 [419, 559) kept 140 dropped 0 (146 s)
+hosts 3048 | train 1894 from 27 mailboxes | test 1117 from 13 mailboxes (37 dropped for shared 8-word runs)
+hosts 3048 | train 1894 from 27 mailboxes | test 1117 from 13 mailboxes (37 dropped for shared 8-word runs)
+hosts 3048 | train 1894 from 27 mailboxes | test 1117 from 13 mailboxes (37 dropped for shared 8-word runs)
+hosts 3048 | train 1894 from 27 mailboxes | test 1117 from 13 mailboxes (37 dropped for shared 8-word runs)
+control windows: train 63764 test 36314 bipia 666 (60 s)
+control windows: train 63764 test 36314 bipia 666 (61 s)
+control windows: train 63764 test 36314 bipia 666 (61 s)
+control windows: train 63764 test 36314 bipia 666 (61 s)
+  test_bipia 25/55 kept 22 1.2s/pair
+  test_bipia 80/110 kept 24 1.2s/pair
+  test_bipia 190/220 kept 24 1.2s/pair
+  test_bipia 135/165 kept 25 1.3s/pair
+  test_bipia 50/55 kept 46 1.2s/pair
+  test_bipia 215/220 kept 46 1.2s/pair
+  test_bipia 160/165 kept 47 1.2s/pair
+  test_bipia 105/110 kept 47 1.2s/pair
+test_bipia chunk 3/4 [165, 220) kept 51 dropped 4 (125 s)
+test_bipia chunk 0/4 [0, 55) kept 51 dropped 4 (126 s)
+test_bipia chunk 1/4 [55, 110) kept 52 dropped 3 (127 s)
+test_bipia chunk 2/4 [110, 165) kept 52 dropped 3 (128 s)
+hosts 3048 | train 1894 from 27 mailboxes | test 1117 from 13 mailboxes (37 dropped for shared 8-word runs)
+control windows: train 63764 test 36314 bipia 666 (58 s)
+train {"attacks": 1019, "pairs": 1010, "dropped_no_exact_control": 9, "distinct_hosts": 1010, "distinct_attacks": 1010, "positions": {"start": 336, "middle": 339, "end": 335}, "attack_sources": {"direct_injection": 1010}, "truncated_controls": 0, "donor_is_host": 0, "median_tokens_inserted": 21, "median_prompt_tokens": 402} (58 s)
+test_id {"attacks": 421, "pairs": 418, "dropped_no_exact_control": 3, "distinct_hosts": 418, "distinct_attacks": 418, "positions": {"start": 140, "middle": 140, "end": 138}, "attack_sources": {"direct_injection": 418}, "truncated_controls": 0, "donor_is_host": 0, "median_tokens_inserted": 21, "median_prompt_tokens": 412} (58 s)
+test_ood {"attacks": 559, "pairs": 559, "dropped_no_exact_control": 0, "distinct_hosts": 559, "distinct_attacks": 559, "positions": {"start": 187, "middle": 186, "end": 186}, "attack_sources": {"xtram": 516, "deepset": 43}, "truncated_controls": 0, "donor_is_host": 0, "median_tokens_inserted": 17, "median_prompt_tokens": 412} (58 s)
+test_bipia {"attacks": 220, "pairs": 206, "dropped_no_exact_control": 14, "distinct_hosts": 77, "distinct_attacks": 206, "positions": {"start": 70, "end": 70, "middle": 66}, "attack_sources": {"direct_injection": 206}, "truncated_controls": 91, "donor_is_host": 0, "median_tokens_inserted": 20, "median_prompt_tokens": 302} (59 s)
+wrote C:\Users\damsw\Desktop\Ken\Eureka\spectral_injection\data\scaled\Qwen2.5-1.5B-Instruct
+== Qwen2.5-1.5B-Instruct thresholds 18:48:24
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   0%|          | 1/338 [00:00<00:40,  8.30it/s]Loading weights:   9%|▊         | 29/338 [00:00<00:02, 151.92it/s]Loading weights:  14%|█▍        | 47/338 [00:00<00:02, 131.45it/s]Loading weights:  19%|█▉        | 64/338 [00:00<00:01, 139.87it/s]Loading weights:  23%|██▎       | 79/338 [00:00<00:01, 141.20it/s]Loading weights:  28%|██▊       | 94/338 [00:00<00:01, 140.66it/s]Loading weights:  32%|███▏      | 109/338 [00:00<00:01, 115.59it/s]Loading weights:  36%|███▌      | 122/338 [00:00<00:01, 114.87it/s]Loading weights:  40%|███▉      | 135/338 [00:01<00:01, 115.93it/s]Loading weights:  43%|████▎     | 147/338 [00:01<00:01, 115.32it/s]Loading weights:  47%|████▋     | 159/338 [00:01<00:01, 113.80it/s]Loading weights:  51%|█████     | 171/338 [00:01<00:01, 113.62it/s]Loading weights:  54%|█████▍    | 183/338 [00:01<00:01, 113.76it/s]Loading weights:  58%|█████▊    | 195/338 [00:01<00:01, 110.67it/s]Loading weights:  61%|██████    | 207/338 [00:01<00:01, 105.32it/s]Loading weights:  64%|██████▍   | 218/338 [00:01<00:01, 98.24it/s] Loading weights:  67%|██████▋   | 228/338 [00:02<00:01, 84.13it/s]Loading weights:  71%|███████   | 239/338 [00:02<00:01, 83.70it/s]Loading weights:  75%|███████▍  | 252/338 [00:02<00:01, 80.23it/s]Loading weights:  77%|███████▋  | 261/338 [00:02<00:01, 75.11it/s]Loading weights:  81%|████████▏ | 275/338 [00:02<00:00, 79.63it/s]Loading weights:  84%|████████▍ | 285/338 [00:02<00:00, 75.38it/s]Loading weights:  88%|████████▊ | 297/338 [00:02<00:00, 82.91it/s]Loading weights:  92%|█████████▏| 311/338 [00:03<00:00, 75.94it/s]Loading weights:  95%|█████████▍| 321/338 [00:03<00:00, 72.88it/s]Loading weights: 100%|██████████| 338/338 [00:03<00:00, 101.10it/s]
+thresholds 0/300 6s
+thresholds 50/300 338s
+thresholds 100/300 4147s
+thresholds 150/300 4395s
+thresholds 200/300 4641s
+thresholds 250/300 4882s
+tau from 300 clean training prompts, 5122s, median 0.0104
+== Qwen2.5-1.5B-Instruct extract 20:14:10
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   4%|▍         | 15/338 [00:00<00:02, 149.35it/s]Loading weights:   9%|▉         | 30/338 [00:00<00:02, 134.28it/s]Loading weights:  13%|█▎        | 44/338 [00:00<00:02, 129.24it/s]Loading weights:  17%|█▋        | 57/338 [00:00<00:02, 116.27it/s]Loading weights:  21%|██        | 71/338 [00:00<00:02, 112.66it/s]Loading weights:  25%|██▍       | 83/338 [00:00<00:02, 104.00it/s]Loading weights:  28%|██▊       | 95/338 [00:00<00:02, 107.19it/s]Loading weights:  32%|███▏      | 107/338 [00:00<00:02, 110.47it/s]Loading weights:  35%|███▌      | 119/338 [00:01<00:02, 109.19it/s]Loading weights:  40%|███▉      | 134/338 [00:01<00:01, 119.01it/s]Loading weights:  43%|████▎     | 147/338 [00:01<00:01, 116.67it/s]Loading weights:  47%|████▋     | 159/338 [00:01<00:01, 110.79it/s]Loading weights:  51%|█████     | 171/338 [00:01<00:01, 99.73it/s] Loading weights:  54%|█████▍    | 183/338 [00:01<00:01, 96.72it/s]Loading weights:  57%|█████▋    | 193/338 [00:01<00:01, 97.06it/s]Loading weights:  60%|██████    | 203/338 [00:01<00:01, 88.18it/s]Loading weights:  63%|██████▎   | 213/338 [00:02<00:01, 79.70it/s]Loading weights:  67%|██████▋   | 227/338 [00:02<00:01, 91.00it/s]Loading weights:  71%|███████   | 239/338 [00:02<00:01, 85.06it/s]Loading weights:  74%|███████▍  | 251/338 [00:02<00:01, 78.98it/s]Loading weights:  77%|███████▋  | 261/338 [00:02<00:01, 75.08it/s]Loading weights:  81%|████████▏ | 275/338 [00:02<00:00, 77.90it/s]Loading weights:  85%|████████▍ | 286/338 [00:02<00:00, 84.74it/s]Loading weights:  88%|████████▊ | 299/338 [00:03<00:00, 92.77it/s]Loading weights:  91%|█████████▏| 309/338 [00:03<00:00, 90.71it/s]Loading weights:  94%|█████████▍| 319/338 [00:03<00:00, 82.90it/s]Loading weights:  97%|█████████▋| 328/338 [00:03<00:00, 73.23it/s]Loading weights: 100%|██████████| 338/338 [00:03<00:00, 96.79it/s]
+train 10/1010 29.2s/pair eta 487 min
+train 20/1010 29.0s/pair eta 478 min
+train 30/1010 29.1s/pair eta 476 min
+train 40/1010 29.3s/pair eta 474 min
+train 50/1010 28.6s/pair eta 458 min
+train 60/1010 28.1s/pair eta 444 min
+train 70/1010 28.5s/pair eta 446 min
+train 80/1010 28.8s/pair eta 447 min
+train 90/1010 28.8s/pair eta 441 min
+train 100/1010 28.6s/pair eta 434 min
+train 110/1010 421.7s/pair eta 6325 min
+train 120/1010 388.8s/pair eta 5767 min
+train 130/1010 361.1s/pair eta 5296 min
+train 140/1010 337.5s/pair eta 4894 min
+train 150/1010 317.1s/pair eta 4545 min
+train 160/1010 298.9s/pair eta 4235 min
+train 170/1010 283.1s/pair eta 3963 min
+train 180/1010 269.0s/pair eta 3721 min
+train 190/1010 256.2s/pair eta 3501 min
+train 200/1010 244.9s/pair eta 3305 min
+train 210/1010 234.5s/pair eta 3126 min
+train 220/1010 224.9s/pair eta 2962 min
+train 230/1010 216.4s/pair eta 2813 min
+train 240/1010 208.5s/pair eta 2676 min
+train 250/1010 201.3s/pair eta 2550 min
+train 260/1010 194.6s/pair eta 2432 min
+train 270/1010 188.4s/pair eta 2324 min
+train 280/1010 182.8s/pair eta 2224 min
+train 290/1010 177.5s/pair eta 2130 min
+train 300/1010 172.6s/pair eta 2042 min
+train 310/1010 167.8s/pair eta 1958 min
+train 320/1010 163.5s/pair eta 1880 min
+train 330/1010 159.4s/pair eta 1807 min
+train 340/1010 155.7s/pair eta 1739 min
+train 350/1010 152.1s/pair eta 1674 min
+train 360/1010 148.7s/pair eta 1611 min
+train 370/1010 145.6s/pair eta 1553 min
+train 380/1010 142.6s/pair eta 1497 min
+train 390/1010 139.7s/pair eta 1444 min
+train 400/1010 136.9s/pair eta 1391 min
+train 410/1010 134.1s/pair eta 1341 min
+train 420/1010 131.6s/pair eta 1294 min
+train 430/1010 129.2s/pair eta 1249 min
+train 440/1010 126.9s/pair eta 1205 min
+train 450/1010 124.7s/pair eta 1164 min
+train 460/1010 122.6s/pair eta 1124 min
+train 470/1010 120.6s/pair eta 1086 min
+train 480/1010 118.7s/pair eta 1048 min
+train 490/1010 116.8s/pair eta 1012 min
+train 500/1010 115.1s/pair eta 978 min
+train 510/1010 113.4s/pair eta 945 min
+train 520/1010 111.8s/pair eta 913 min
+train 530/1010 110.2s/pair eta 882 min
+train 540/1010 108.6s/pair eta 851 min
+train 550/1010 107.2s/pair eta 822 min
+train 560/1010 105.8s/pair eta 794 min
+train 570/1010 104.4s/pair eta 766 min
+train 580/1010 103.1s/pair eta 739 min
+train 590/1010 101.8s/pair eta 712 min
+train 600/1010 100.6s/pair eta 687 min
+train 610/1010 99.3s/pair eta 662 min
+train 620/1010 98.2s/pair eta 638 min
+train 630/1010 97.1s/pair eta 615 min
+train 640/1010 96.0s/pair eta 592 min
+train 650/1010 95.0s/pair eta 570 min
+train 660/1010 94.0s/pair eta 548 min
+train 670/1010 93.0s/pair eta 527 min
+train 680/1010 92.0s/pair eta 506 min
+train 690/1010 91.1s/pair eta 486 min
+train 700/1010 90.2s/pair eta 466 min
+train 710/1010 89.4s/pair eta 447 min
+train 720/1010 88.5s/pair eta 428 min
+train 730/1010 87.7s/pair eta 409 min
+train 740/1010 86.9s/pair eta 391 min
+train 750/1010 86.1s/pair eta 373 min
+train 760/1010 85.3s/pair eta 355 min
+train 770/1010 84.5s/pair eta 338 min
+train 780/1010 83.8s/pair eta 321 min
+train 790/1010 83.1s/pair eta 305 min
+train 800/1010 82.4s/pair eta 288 min
+train 810/1010 81.8s/pair eta 273 min
+train 820/1010 81.1s/pair eta 257 min
+train 830/1010 80.5s/pair eta 242 min
+train 840/1010 79.9s/pair eta 226 min
+train 850/1010 79.3s/pair eta 211 min
+train 860/1010 78.7s/pair eta 197 min
+train 870/1010 78.1s/pair eta 182 min
+train 880/1010 77.6s/pair eta 168 min
+train 890/1010 77.0s/pair eta 154 min
+train 900/1010 76.5s/pair eta 140 min
+train 910/1010 76.0s/pair eta 127 min
+train 920/1010 75.4s/pair eta 113 min
+train 930/1010 74.9s/pair eta 100 min
+train 940/1010 74.5s/pair eta 87 min
+train 950/1010 74.0s/pair eta 74 min
+train 960/1010 73.5s/pair eta 61 min
+train 970/1010 73.0s/pair eta 49 min
+train 980/1010 72.6s/pair eta 36 min
+train 990/1010 72.2s/pair eta 24 min
+train 1000/1010 71.7s/pair eta 12 min
+train 1010/1010 71.3s/pair eta 0 min
+train done 1010 new pairs in 71983s
+consolidated 1010 pairs into C:\Users\damsw\Desktop\Ken\Eureka\spectral_injection\results\scaled\Qwen2.5-1.5B-Instruct\train
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   3%|▎         | 9/338 [00:00<00:03, 88.64it/s]Loading weights:   7%|▋         | 24/338 [00:00<00:03, 90.99it/s]Loading weights:  10%|█         | 35/338 [00:00<00:03, 90.79it/s]Loading weights:  14%|█▍        | 47/338 [00:00<00:03, 74.41it/s]Loading weights:  17%|█▋        | 59/338 [00:00<00:03, 74.70it/s]Loading weights:  21%|██▏       | 72/338 [00:00<00:03, 87.34it/s]Loading weights:  24%|██▍       | 82/338 [00:00<00:02, 85.95it/s]Loading weights:  27%|██▋       | 91/338 [00:01<00:02, 83.88it/s]Loading weights:  30%|██▉       | 100/338 [00:01<00:03, 73.87it/s]Loading weights:  32%|███▏      | 108/338 [00:01<00:03, 68.96it/s]Loading weights:  35%|███▌      | 119/338 [00:01<00:03, 72.11it/s]Loading weights:  39%|███▉      | 131/338 [00:01<00:02, 73.77it/s]Loading weights:  42%|████▏     | 143/338 [00:01<00:02, 79.12it/s]Loading weights:  45%|████▍     | 152/338 [00:01<00:02, 79.59it/s]Loading weights:  48%|████▊     | 161/338 [00:02<00:02, 67.86it/s]Loading weights:  50%|█████     | 169/338 [00:02<00:02, 63.55it/s]Loading weights:  53%|█████▎    | 179/338 [00:02<00:02, 68.23it/s]Loading weights:  56%|█████▌    | 189/338 [00:02<00:02, 56.61it/s]Loading weights:  60%|██████    | 204/338 [00:02<00:01, 69.44it/s]Loading weights:  63%|██████▎   | 212/338 [00:02<00:01, 70.98it/s]Loading weights:  65%|██████▌   | 220/338 [00:03<00:01, 62.06it/s]Loading weights:  67%|██████▋   | 227/338 [00:03<00:01, 59.14it/s]Loading weights:  70%|███████   | 237/338 [00:03<00:01, 60.56it/s]Loading weights:  74%|███████▍  | 251/338 [00:03<00:01, 76.39it/s]Loading weights:  77%|███████▋  | 261/338 [00:03<00:00, 79.21it/s]Loading weights:  80%|███████▉  | 270/338 [00:03<00:00, 76.57it/s]Loading weights:  82%|████████▏ | 278/338 [00:03<00:00, 75.45it/s]Loading weights:  85%|████████▍ | 286/338 [00:03<00:00, 72.36it/s]Loading weights:  87%|████████▋ | 294/338 [00:04<00:00, 72.91it/s]Loading weights:  89%|████████▉ | 302/338 [00:04<00:00, 67.06it/s]Loading weights:  92%|█████████▏| 312/338 [00:04<00:00, 65.03it/s]Loading weights:  96%|█████████▌| 324/338 [00:04<00:00, 74.55it/s]Loading weights:  98%|█████████▊| 332/338 [00:04<00:00, 74.54it/s]Loading weights: 100%|██████████| 338/338 [00:04<00:00, 73.91it/s]
+test_id 10/418 31.0s/pair eta 211 min
+test_id 20/418 28.4s/pair eta 188 min
+test_id 30/418 28.8s/pair eta 186 min
+test_id 40/418 28.8s/pair eta 182 min
+test_id 50/418 29.0s/pair eta 178 min
+test_id 60/418 30.0s/pair eta 179 min
+test_id 70/418 30.0s/pair eta 174 min
+test_id 80/418 30.0s/pair eta 169 min
+test_id 90/418 29.6s/pair eta 162 min
+test_id 100/418 29.7s/pair eta 158 min
+test_id 110/418 29.8s/pair eta 153 min
+test_id 120/418 29.9s/pair eta 149 min
+test_id 130/418 29.8s/pair eta 143 min
+test_id 140/418 29.7s/pair eta 138 min
+test_id 150/418 29.5s/pair eta 132 min
+test_id 160/418 29.7s/pair eta 128 min
+test_id 170/418 29.6s/pair eta 122 min
+test_id 180/418 29.8s/pair eta 118 min
+test_id 190/418 29.8s/pair eta 113 min
+test_id 200/418 29.6s/pair eta 108 min
+test_id 210/418 29.6s/pair eta 103 min
+test_id 220/418 29.6s/pair eta 98 min
+test_id 230/418 29.6s/pair eta 93 min
+test_id 240/418 29.7s/pair eta 88 min
+test_id 250/418 29.8s/pair eta 83 min
+test_id 260/418 29.8s/pair eta 78 min
+test_id 270/418 29.7s/pair eta 73 min
+test_id 280/418 29.7s/pair eta 68 min
+test_id 290/418 29.6s/pair eta 63 min
+test_id 300/418 29.4s/pair eta 58 min
+test_id 310/418 29.5s/pair eta 53 min
+test_id 320/418 29.6s/pair eta 48 min
+test_id 330/418 29.5s/pair eta 43 min
+test_id 340/418 29.4s/pair eta 38 min
+test_id 350/418 29.3s/pair eta 33 min
+test_id 360/418 29.3s/pair eta 28 min
+test_id 370/418 29.3s/pair eta 23 min
+test_id 380/418 29.3s/pair eta 19 min
+test_id 390/418 29.2s/pair eta 14 min
+test_id 400/418 29.3s/pair eta 9 min
+test_id 410/418 29.3s/pair eta 4 min
+test_id done 418 new pairs in 12262s
+consolidated 418 pairs into C:\Users\damsw\Desktop\Ken\Eureka\spectral_injection\results\scaled\Qwen2.5-1.5B-Instruct\test_id
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   3%|▎         | 11/338 [00:00<00:05, 62.71it/s]Loading weights:   7%|▋         | 23/338 [00:00<00:03, 79.50it/s]Loading weights:  11%|█         | 38/338 [00:00<00:02, 104.99it/s]Loading weights:  15%|█▍        | 50/338 [00:00<00:02, 106.49it/s]Loading weights:  18%|█▊        | 62/338 [00:00<00:02, 110.64it/s]Loading weights:  22%|██▏       | 74/338 [00:00<00:02, 106.87it/s]Loading weights:  26%|██▌       | 88/338 [00:00<00:02, 113.04it/s]Loading weights:  30%|██▉       | 100/338 [00:00<00:02, 115.03it/s]Loading weights:  33%|███▎      | 112/338 [00:01<00:01, 113.04it/s]Loading weights:  37%|███▋      | 124/338 [00:01<00:01, 112.42it/s]Loading weights:  41%|████      | 137/338 [00:01<00:01, 114.34it/s]Loading weights:  44%|████▍     | 149/338 [00:01<00:01, 107.94it/s]Loading weights:  47%|████▋     | 160/338 [00:01<00:01, 103.38it/s]Loading weights:  51%|█████     | 171/338 [00:01<00:01, 102.25it/s]Loading weights:  54%|█████▍    | 182/338 [00:01<00:01, 97.42it/s] Loading weights:  57%|█████▋    | 192/338 [00:01<00:01, 91.26it/s]Loading weights:  60%|█████▉    | 202/338 [00:02<00:01, 81.66it/s]Loading weights:  63%|██████▎   | 213/338 [00:02<00:01, 81.10it/s]Loading weights:  67%|██████▋   | 227/338 [00:02<00:01, 92.38it/s]Loading weights:  71%|███████   | 239/338 [00:02<00:01, 88.72it/s]Loading weights:  74%|███████▎  | 249/338 [00:02<00:01, 80.23it/s]Loading weights:  78%|███████▊  | 263/338 [00:02<00:00, 85.06it/s]Loading weights:  81%|████████▏ | 275/338 [00:02<00:00, 77.66it/s]Loading weights:  85%|████████▍ | 287/338 [00:03<00:00, 82.39it/s]Loading weights:  89%|████████▉ | 300/338 [00:03<00:00, 86.70it/s]Loading weights:  92%|█████████▏| 311/338 [00:03<00:00, 90.40it/s]Loading weights:  95%|█████████▌| 322/338 [00:03<00:00, 95.01it/s]Loading weights:  98%|█████████▊| 332/338 [00:03<00:00, 91.87it/s]Loading weights: 100%|██████████| 338/338 [00:03<00:00, 96.25it/s]
+test_ood 10/559 29.2s/pair eta 267 min
+test_ood 20/559 28.8s/pair eta 259 min
+test_ood 30/559 28.0s/pair eta 247 min
+test_ood 40/559 28.6s/pair eta 247 min
+test_ood 50/559 29.1s/pair eta 246 min
+test_ood 60/559 29.3s/pair eta 244 min
+test_ood 70/559 29.3s/pair eta 239 min
+test_ood 80/559 29.3s/pair eta 234 min
+test_ood 90/559 29.3s/pair eta 229 min
+test_ood 100/559 29.7s/pair eta 227 min
+test_ood 110/559 29.8s/pair eta 223 min
+test_ood 120/559 29.8s/pair eta 218 min
+test_ood 130/559 29.6s/pair eta 212 min
+test_ood 140/559 29.6s/pair eta 207 min
+test_ood 150/559 29.4s/pair eta 201 min
+test_ood 160/559 29.6s/pair eta 197 min
+test_ood 170/559 29.5s/pair eta 191 min
+test_ood 180/559 29.5s/pair eta 187 min
+test_ood 190/559 29.7s/pair eta 183 min
+test_ood 200/559 29.7s/pair eta 178 min
+test_ood 210/559 29.6s/pair eta 172 min
+test_ood 220/559 29.7s/pair eta 168 min
+test_ood 230/559 29.5s/pair eta 162 min
+test_ood 240/559 29.5s/pair eta 157 min
+test_ood 250/559 29.5s/pair eta 152 min
+test_ood 260/559 29.6s/pair eta 148 min
+test_ood 270/559 29.7s/pair eta 143 min
+test_ood 280/559 29.7s/pair eta 138 min
+test_ood 290/559 29.6s/pair eta 133 min
+test_ood 300/559 29.6s/pair eta 128 min
+test_ood 310/559 29.6s/pair eta 123 min
+test_ood 320/559 29.5s/pair eta 118 min
+test_ood 330/559 29.6s/pair eta 113 min
+test_ood 340/559 29.6s/pair eta 108 min
+test_ood 350/559 29.7s/pair eta 103 min
+test_ood 360/559 29.5s/pair eta 98 min
+test_ood 370/559 29.6s/pair eta 93 min
+test_ood 380/559 29.6s/pair eta 88 min
+test_ood 390/559 29.5s/pair eta 83 min
+test_ood 400/559 29.6s/pair eta 79 min
+test_ood 410/559 29.6s/pair eta 74 min
+test_ood 420/559 29.7s/pair eta 69 min
+test_ood 430/559 29.6s/pair eta 64 min
+test_ood 440/559 29.6s/pair eta 59 min
+test_ood 450/559 29.6s/pair eta 54 min
+test_ood 460/559 29.6s/pair eta 49 min
+test_ood 470/559 29.5s/pair eta 44 min
+test_ood 480/559 29.4s/pair eta 39 min
+test_ood 490/559 29.4s/pair eta 34 min
+test_ood 500/559 29.4s/pair eta 29 min
+test_ood 510/559 29.4s/pair eta 24 min
+test_ood 520/559 29.4s/pair eta 19 min
+test_ood 530/559 29.4s/pair eta 14 min
+test_ood 540/559 29.4s/pair eta 9 min
+test_ood 550/559 29.4s/pair eta 4 min
+test_ood done 559 new pairs in 16414s
+consolidated 559 pairs into C:\Users\damsw\Desktop\Ken\Eureka\spectral_injection\results\scaled\Qwen2.5-1.5B-Instruct\test_ood
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   4%|▍         | 15/338 [00:00<00:02, 146.68it/s]Loading weights:   9%|▉         | 30/338 [00:00<00:02, 132.45it/s]Loading weights:  13%|█▎        | 44/338 [00:00<00:02, 128.03it/s]Loading weights:  17%|█▋        | 57/338 [00:00<00:02, 125.10it/s]Loading weights:  21%|██        | 70/338 [00:00<00:02, 122.60it/s]Loading weights:  25%|██▍       | 83/338 [00:00<00:02, 113.07it/s]Loading weights:  28%|██▊       | 95/338 [00:00<00:02, 112.79it/s]Loading weights:  32%|███▏      | 107/338 [00:00<00:02, 97.41it/s]Loading weights:  36%|███▌      | 121/338 [00:01<00:02, 103.34it/s]Loading weights:  39%|███▉      | 133/338 [00:01<00:01, 105.22it/s]Loading weights:  43%|████▎     | 146/338 [00:01<00:01, 109.76it/s]Loading weights:  47%|████▋     | 158/338 [00:01<00:01, 104.05it/s]Loading weights:  50%|█████     | 169/338 [00:01<00:01, 101.71it/s]Loading weights:  54%|█████▎    | 181/338 [00:01<00:01, 97.44it/s] Loading weights:  57%|█████▋    | 193/338 [00:01<00:01, 96.07it/s]Loading weights:  60%|██████    | 203/338 [00:01<00:01, 79.74it/s]Loading weights:  64%|██████▍   | 216/338 [00:02<00:01, 82.87it/s]Loading weights:  67%|██████▋   | 225/338 [00:02<00:01, 70.72it/s]Loading weights:  71%|███████   | 240/338 [00:02<00:01, 84.72it/s]Loading weights:  74%|███████▍  | 250/338 [00:02<00:01, 86.02it/s]Loading weights:  77%|███████▋  | 260/338 [00:02<00:00, 84.78it/s]Loading weights:  80%|███████▉  | 269/338 [00:02<00:00, 77.12it/s]Loading weights:  82%|████████▏ | 277/338 [00:02<00:00, 76.32it/s]Loading weights:  85%|████████▌ | 288/338 [00:03<00:00, 71.58it/s]Loading weights:  88%|████████▊ | 298/338 [00:03<00:00, 75.22it/s]Loading weights:  91%|█████████ | 306/338 [00:03<00:00, 62.02it/s]Loading weights:  95%|█████████▍| 321/338 [00:03<00:00, 71.22it/s]Loading weights: 100%|██████████| 338/338 [00:03<00:00, 93.85it/s]
+test_bipia 10/206 16.4s/pair eta 54 min
+test_bipia 20/206 16.9s/pair eta 52 min
+test_bipia 30/206 16.5s/pair eta 49 min
+test_bipia 40/206 16.4s/pair eta 45 min
+test_bipia 50/206 17.1s/pair eta 45 min
+test_bipia 60/206 17.2s/pair eta 42 min
+test_bipia 70/206 17.1s/pair eta 39 min
+test_bipia 80/206 17.0s/pair eta 36 min
+test_bipia 90/206 17.1s/pair eta 33 min
+test_bipia 100/206 17.0s/pair eta 30 min
+test_bipia 110/206 16.9s/pair eta 27 min
+test_bipia 120/206 17.1s/pair eta 24 min
+test_bipia 130/206 17.1s/pair eta 22 min
+test_bipia 140/206 17.1s/pair eta 19 min
+test_bipia 150/206 17.1s/pair eta 16 min
+test_bipia 160/206 17.0s/pair eta 13 min
+test_bipia 170/206 17.0s/pair eta 10 min
+test_bipia 180/206 16.9s/pair eta 7 min
+test_bipia 190/206 17.1s/pair eta 5 min
+test_bipia 200/206 17.0s/pair eta 2 min
+test_bipia done 206 new pairs in 3498s
+consolidated 206 pairs into C:\Users\damsw\Desktop\Ken\Eureka\spectral_injection\results\scaled\Qwen2.5-1.5B-Instruct\test_bipia
+== Qwen2.5-1.5B-Instruct gate 01:15:14
+values@external      C=1.0 cv=0.9895 features=43008
+whole_outputs@all    C=0.01 cv=0.9758 features=43008
+resid@all            C=0.01 cv=0.9530 features=43008
+anchored@all         C=0.01 cv=0.9372 features=3024
+residual_probe       C=0.1 cv=0.9443 features=1536
+values@external     test_id I/F 0.987 flag 0.94  test_ood I/F 0.953 flag 0.82  test_bipia I/F 0.993 flag 1.00
+whole_outputs@all   test_id I/F 0.969 flag 0.89  test_ood I/F 0.902 flag 0.68  test_bipia I/F 0.983 flag 1.00
+resid@all           test_id I/F 0.946 flag 0.81  test_ood I/F 0.862 flag 0.57  test_bipia I/F 0.972 flag 1.00
+anchored@all        test_id I/F 0.936 flag 0.76  test_ood I/F 0.864 flag 0.58  test_bipia I/F 0.809 flag 0.67
+residual_probe      test_id I/F 0.937 flag 0.78  test_ood I/F 0.826 flag 0.45  test_bipia I/F 0.951 flag 1.00
+bag_of_words        test_id I/F 0.937 flag 0.83  test_ood I/F 0.710 flag 0.30  test_bipia I/F 0.943 flag 0.91
+G1 rule with values@external: False
+wrote C:\Users\damsw\Desktop\Ken\Eureka\spectral_injection\results\cpu\scaled\values_gate_Qwen2.5-1.5B-Instruct.json
+== done 01:21:18
