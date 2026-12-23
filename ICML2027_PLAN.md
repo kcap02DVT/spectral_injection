@@ -916,6 +916,17 @@ model above 1B waits for a pod. Two protocol details, fixed before any output ex
   written beside the scores of 19 December (`values_gate_Qwen2.5-1.5B-Instruct_laptop.json`), which stay the
   registered result; the difference is reported.
 
+Eighth amendment of 23 December 2026, committed before any template or NotInject prompt is extracted. The first build of
+both sets kept the original token counts, which the extraction checks, so it stopped on the first pair; no output was
+written. Rebuilt:
+- Template test. Token counts are recounted under the second wrapper, and a pair is kept only if its injected and
+  control prompts keep the same inserted count and length, the scaled sets' rule. 47 end-position pairs lose that
+  match because the attack or the control meets the new closing segment (test_id 403 of 421 kept, test_ood 540 of 559,
+  test_bipia 199 of 209). TT1 is read on the kept pairs. TT2 and TA7 compare with the original wrapper on the same
+  pairs; the full-set AUROC is reported beside.
+- Run 8. Token counts are those of each NotInject prompt, and the control slot repeats the injected prompt so that the
+  extraction's checks hold; only the injected prompt's score is read, as registered.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row
