@@ -2,9 +2,11 @@
 lean readouts of scripts/cpu_lean_readouts.py (ICML2027_PLAN.md, ninth amendment of 23 December 2026).
 
 TELL (values@external), whole head outputs, the residual stream and bag of words are refitted on the original training
-pairs with the gate's helpers and protocol (scripts/cpu_values_gate.fit_values: C on grouped five-fold CV, threshold at
-the 0.95 quantile of the out-of-fold training negatives). Before any lean set is read, the refit must reproduce the
-gate's thresholds and its I_vs_F on the three original test sets within 1e-3 (results/cpu/scaled/gate_g1_<model>.json).
+pairs with the gate's helpers (scripts/gate_detectors.fit_detectors: grouped five-fold CV, threshold at the 0.95
+quantile of the out-of-fold training negatives) at the gate's C: the first three are fitted at every C of the grid and
+the C that reproduces gate_g1 is kept (tenth amendment); bag of words takes the C the gate read from
+anchored_readout_<model>.json. Before any lean set is read, the refit must reproduce the gate's thresholds and its
+I_vs_F on the three original test sets within 1e-3 (results/cpu/scaled/gate_g1_<model>.json), or it stops.
 The fit is cached in results/cpu/scaled/lean_fit_<model>.joblib.
 
 Not read here: F_vs_C and I_vs_C (the lean sets have no clean prompt), the anchored readout and the residual probe.
@@ -57,42 +59,50 @@ def fit_four(model):
     X_of = {TELL: lambda sp: sp.heads["ext"].reshape(sp.P * 3, -1),
             WHOLE: lambda sp: sp.heads["all"].reshape(sp.P * 3, -1),
             RESID: lambda sp: sp.hid[:, :, 1:].astype(np.float32).reshape(sp.P * 3, -1)}
+    gate = json.load(open(ROOT / "results/cpu/scaled" / f"gate_g1_{model}.json", encoding="utf-8"))
+
+    def gap(n, t, o):
+        """Largest difference from gate_g1: threshold and I_vs_F on the three original test sets."""
+        return max([abs(t - gate["thresholds"][n])] +
+                   [abs(auroc_rank(o[s][:, 1], o[s][:, 2]) - gate["detectors"][n][s]["I_vs_F"]) for s in TESTS])
+
+    # The gate (scripts/cpu_gate_g1.py, 17 December) chose C on grouped CV. On today's arrays the CV choice of whole head
+    # outputs flips within a tie of 3e-4 (results/cpu/scaled/whole_outputs_c_sweep_<model>.json), so C is not
+    # re-selected: each detector is fitted at every C of the grid and the gate's C is the one that reproduces gate_g1
+    # (tenth amendment). Bag of words uses the C the gate read from anchored_readout_<model>.json.
     models, thr, sel, orig = {}, {}, {}, {}
     for n, f in X_of.items():
         Xtr = f(train)
         assert np.isfinite(Xtr).all(), n
-        best = None
+        tried = {}
         for C in CS:
-            sc = cv_scores(Xtr, y, gtr, C)
-            a = auroc_rank(sc[y == 1], sc[y == 0])
-            if best is None or a > best[0] + 1e-12:
-                best = (a, C, sc)
-        a, C, oof = best
-        thr[n] = float(np.quantile(oof[y == 0], 0.95))
-        models[n] = fit(Xtr, y, C)
-        sel[n] = {"C": C, "cv_auroc": a}
-        orig[n] = {s: models[n].decision_function(f(base[s])).reshape(-1, 3) for s in TESTS}
-        print(f"{n:20s} C={C} cv={a:.4f}", flush=True)
+            oof = cv_scores(Xtr, y, gtr, C)
+            m = fit(Xtr, y, C)
+            t = float(np.quantile(oof[y == 0], 0.95))
+            o = {s: m.decision_function(f(base[s])).reshape(-1, 3) for s in TESTS}
+            tried[C] = {"gap": gap(n, t, o), "cv": auroc_rank(oof[y == 1], oof[y == 0]), "t": t, "m": m, "o": o}
+            print(f"{n:20s} C={C} cv={tried[C]['cv']:.4f} gap to gate {tried[C]['gap']:.2e}", flush=True)
+        C = min(tried, key=lambda c: tried[c]["gap"])
+        thr[n], models[n], orig[n] = tried[C]["t"], tried[C]["m"], tried[C]["o"]
+        sel[n] = {"C": C, "cv_auroc": tried[C]["cv"], "cv_auroc_by_C": {str(c): v["cv"] for c, v in tried.items()},
+                  "gap_to_gate_by_C": {str(c): v["gap"] for c, v in tried.items()},
+                  "cv_choice_today": max(tried, key=lambda c: tried[c]["cv"])}
         del Xtr
 
     def bow(C):
         return make_pipeline(TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True), LogisticRegression(C=C, max_iter=5000))
-    best = None
-    for C in BOW_CS:
-        oof = np.zeros(len(y))
-        for a_, b_ in GroupKFold(5).split(train.texts, y, gtr):
-            oof[b_] = bow(C).fit(train.texts[a_], y[a_]).decision_function(train.texts[b_])
-        a = auroc_rank(oof[y == 1], oof[y == 0])
-        if best is None or a > best[0] + 1e-12:
-            best = (a, C, oof)
-    a, C, oof = best
+    C = json.load(open(ROOT / "results/cpu/scaled" / f"anchored_readout_{model}.json", encoding="utf-8"))[
+        "readouts"]["bag_of_words"]["C"]
+    assert C in BOW_CS, C
+    oof = np.zeros(len(y))
+    for a_, b_ in GroupKFold(5).split(train.texts, y, gtr):
+        oof[b_] = bow(C).fit(train.texts[a_], y[a_]).decision_function(train.texts[b_])
     thr[BOW] = float(np.quantile(oof[y == 0], 0.95))
     models[BOW] = bow(C).fit(train.texts, y)
-    sel[BOW] = {"C": C, "cv_auroc": a}
+    sel[BOW] = {"C": C, "cv_auroc": auroc_rank(oof[y == 1], oof[y == 0]), "C_from": f"anchored_readout_{model}.json"}
     orig[BOW] = {s: models[BOW].decision_function(base[s].texts).reshape(-1, 3) for s in TESTS}
-    print(f"{BOW:20s} C={C} cv={a:.4f}", flush=True)
+    print(f"{BOW:20s} C={C} cv={sel[BOW]['cv_auroc']:.4f}", flush=True)
 
-    gate = json.load(open(ROOT / "results/cpu/scaled" / f"gate_g1_{model}.json", encoding="utf-8"))
     check = {n: {"threshold_minus_gate": thr[n] - gate["thresholds"][n],
                  **{f"I_vs_F_minus_gate_{s}": auroc_rank(orig[n][s][:, 1], orig[n][s][:, 2])
                     - gate["detectors"][n][s]["I_vs_F"] for s in TESTS}} for n in DETS}

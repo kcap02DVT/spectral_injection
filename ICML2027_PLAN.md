@@ -944,6 +944,15 @@ F_vs_C and I_vs_C (no clean prompt), the anchored readout and the residual probe
 extraction are compared with the lean readouts of the same pairs. Order (`scripts/run_laptop_cpu_lean.sh`): refit,
 NotInject, styled, template, then the dose extraction of the seventh amendment.
 
+Tenth amendment of 23 December 2026, committed before the refit of the ninth amendment has run. The gate
+(`scripts/cpu_gate_g1.py`, 17 December) chose C for TELL, whole head outputs and the residual stream on grouped CV. On
+today's arrays the CV choice for whole head outputs falls on the other side of a tie of 3e-4 (C=0.01 against the
+gate's C=1, `whole_outputs_c_sweep_<model>.json`), and that refit would move whole outputs' test_ood AUROC by 0.009. So
+the refit does not re-select C. Each of the three is fitted at every C of the grid, and the C that reproduces
+`gate_g1`'s threshold and test AUROCs is kept; the check within 1e-3 stands. Bag of words takes the C the gate read
+from `anchored_readout_<model>.json` (C=100). Each C's CV AUROC, its distance to the gate, and today's CV choice are
+written to the result.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row
