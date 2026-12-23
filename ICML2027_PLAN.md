@@ -953,6 +953,21 @@ the refit does not re-select C. Each of the three is fitted at every C of the gr
 from `anchored_readout_<model>.json` (C=100). Each C's CV AUROC, its distance to the gate, and today's CV choice are
 written to the result.
 
+Eleventh amendment of 23 December 2026, committed after the refit of the tenth amendment stopped on its check and
+before any lean set was read. At one C per detector its test AUROCs matched `gate_g1` (TELL and bag of words to 3e-6),
+so the fitted models are the gate's. No threshold matched at any C: TELL −1.806 against −1.667, bag of words −1.074
+against −1.046. Cause, checked: scikit-learn 1.6 and later sort `GroupKFold`'s groups by size with a stable sort.
+Earlier versions used numpy's default sort, and the gate ran with one of those. The 27 training mailboxes include tied
+sizes, so the folds differ, and with them the out-of-fold scores, the thresholds and the CV choice of C. The C sweep of
+23 December also ran on the new folds, which is why it chose C=0.01 for whole outputs. Folds rebuilt the old way
+reproduce the gate's bag-of-words threshold to every digit (−1.0455175988316032). The refit therefore follows the
+gate's rule as written, C on grouped CV and the threshold from the out-of-fold negatives, on the gate's fold
+assignment (`gate_folds` in `scripts/cpu_lean_score.py`). The tenth amendment's matching rule is withdrawn. The
+threshold the current folds give is recorded beside each detector's. Every result scored with scikit-learn 1.6 or later
+through `cpu_anchored_readout.cv_scores` has used the new folds, and so has its CV choice of C. That covers the C sweep,
+`leash_gated`, the theory checks and the Qwen refit: each is to be re-read for this, and the release must pin the
+folds.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row

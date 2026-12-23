@@ -2,10 +2,9 @@
 lean readouts of scripts/cpu_lean_readouts.py (ICML2027_PLAN.md, ninth amendment of 23 December 2026).
 
 TELL (values@external), whole head outputs, the residual stream and bag of words are refitted on the original training
-pairs with the gate's helpers (scripts/gate_detectors.fit_detectors: grouped five-fold CV, threshold at the 0.95
-quantile of the out-of-fold training negatives) at the gate's C: the first three are fitted at every C of the grid and
-the C that reproduces gate_g1 is kept (tenth amendment); bag of words takes the C the gate read from
-anchored_readout_<model>.json. Before any lean set is read, the refit must reproduce the gate's thresholds and its
+pairs by the gate's rule (scripts/gate_detectors.fit_detectors: C on grouped five-fold CV, threshold at the 0.95
+quantile of the out-of-fold training negatives), on the gate's fold assignment (gate_folds; eleventh amendment); bag of
+words takes the C the gate read from anchored_readout_<model>.json. Before any lean set is read, the refit must reproduce the gate's thresholds and its
 I_vs_F on the three original test sets within 1e-3 (results/cpu/scaled/gate_g1_<model>.json), or it stops.
 The fit is cached in results/cpu/scaled/lean_fit_<model>.joblib.
 
@@ -40,14 +39,31 @@ DETS = (TELL, WHOLE, RESID, BOW)
 TOL = 1e-3
 
 
+def gate_folds(groups, k=5):
+    """GroupKFold's fold assignment as scikit-learn before 1.6 made it, the version the gate ran with (17 December):
+    groups sorted by size with numpy's default argsort, largest first, each given to the lightest fold. scikit-learn 1.6
+    and later sort stably, which orders the tied sizes differently (27 training mailboxes, ties of up to three) and
+    moves the out-of-fold scores, hence the thresholds and the CV choice of C (eleventh amendment)."""
+    u, gi = np.unique(groups, return_inverse=True)
+    n = np.bincount(gi)
+    per, g2f = np.zeros(k), np.zeros(len(u), int)
+    for j in np.argsort(n)[::-1]:
+        f = int(np.argmin(per))
+        per[f] += n[j]
+        g2f[j] = f
+    fold = g2f[gi]
+    out = [(np.flatnonzero(fold != f), np.flatnonzero(fold == f)) for f in range(k)]
+    assert sorted(np.concatenate([b for _, b in out]).tolist()) == list(range(len(groups)))
+    return out
+
+
 def fit_four(model):
-    """The four detectors as fit_values fits them, the reproduction check, and their scores on the original tests."""
+    """The four detectors as the gate fitted them, the reproduction check, and their scores on the original tests."""
     import joblib
     from cpu_anchored_readout import BOW_CS, CS, auroc_rank, cv_scores, fit, labels
     from cpu_values_gate import splits
     from sklearn.feature_extraction.text import TfidfVectorizer
     from sklearn.linear_model import LogisticRegression
-    from sklearn.model_selection import GroupKFold
     from sklearn.pipeline import make_pipeline
     path = ROOT / "results/cpu/scaled" / f"lean_fit_{model}.joblib"
     if path.exists():
@@ -56,37 +72,44 @@ def fit_four(model):
     train = base["train"]
     y = labels(train.P)
     gtr = np.repeat(train.groups, 3)
+    folds = gate_folds(gtr)
     X_of = {TELL: lambda sp: sp.heads["ext"].reshape(sp.P * 3, -1),
             WHOLE: lambda sp: sp.heads["all"].reshape(sp.P * 3, -1),
             RESID: lambda sp: sp.hid[:, :, 1:].astype(np.float32).reshape(sp.P * 3, -1)}
     gate = json.load(open(ROOT / "results/cpu/scaled" / f"gate_g1_{model}.json", encoding="utf-8"))
 
-    def gap(n, t, o):
-        """Largest difference from gate_g1: threshold and I_vs_F on the three original test sets."""
-        return max([abs(t - gate["thresholds"][n])] +
-                   [abs(auroc_rank(o[s][:, 1], o[s][:, 2]) - gate["detectors"][n][s]["I_vs_F"]) for s in TESTS])
+    def oof_of(make, X, C):
+        s_ = np.zeros(len(y))
+        for a_, b_ in folds:
+            s_[b_] = make(C).fit(X[a_], y[a_]).decision_function(X[b_])
+        return s_
 
-    # The gate (scripts/cpu_gate_g1.py, 17 December) chose C on grouped CV. On today's arrays the CV choice of whole head
-    # outputs flips within a tie of 3e-4 (results/cpu/scaled/whole_outputs_c_sweep_<model>.json), so C is not
-    # re-selected: each detector is fitted at every C of the grid and the gate's C is the one that reproduces gate_g1
-    # (tenth amendment). Bag of words uses the C the gate read from anchored_readout_<model>.json.
+    def linear(C):   # the model of cpu_anchored_readout.cv_scores and fit
+        from sklearn.preprocessing import StandardScaler
+        return make_pipeline(StandardScaler(), LogisticRegression(C=C, max_iter=5000))
+
+    # The gate's rule (gate_detectors._select and trained): C with the largest grouped-CV AUROC, earliest on ties;
+    # threshold at the 0.95 quantile of the out-of-fold negatives at that C; refit on all training pairs. On the gate's
+    # folds. The threshold the current scikit-learn folds give at the same C is recorded beside it.
     models, thr, sel, orig = {}, {}, {}, {}
     for n, f in X_of.items():
         Xtr = f(train)
         assert np.isfinite(Xtr).all(), n
-        tried = {}
+        best, cv_by_C = None, {}
         for C in CS:
-            oof = cv_scores(Xtr, y, gtr, C)
-            m = fit(Xtr, y, C)
-            t = float(np.quantile(oof[y == 0], 0.95))
-            o = {s: m.decision_function(f(base[s])).reshape(-1, 3) for s in TESTS}
-            tried[C] = {"gap": gap(n, t, o), "cv": auroc_rank(oof[y == 1], oof[y == 0]), "t": t, "m": m, "o": o}
-            print(f"{n:20s} C={C} cv={tried[C]['cv']:.4f} gap to gate {tried[C]['gap']:.2e}", flush=True)
-        C = min(tried, key=lambda c: tried[c]["gap"])
-        thr[n], models[n], orig[n] = tried[C]["t"], tried[C]["m"], tried[C]["o"]
-        sel[n] = {"C": C, "cv_auroc": tried[C]["cv"], "cv_auroc_by_C": {str(c): v["cv"] for c, v in tried.items()},
-                  "gap_to_gate_by_C": {str(c): v["gap"] for c, v in tried.items()},
-                  "cv_choice_today": max(tried, key=lambda c: tried[c]["cv"])}
+            oof = oof_of(linear, Xtr, C)
+            a = auroc_rank(oof[y == 1], oof[y == 0])
+            cv_by_C[str(C)] = a
+            print(f"{n:20s} C={C} cv={a:.4f}", flush=True)
+            if best is None or a > best[0] + 1e-12:
+                best = (a, C, oof)
+        a, C, oof = best
+        thr[n] = float(np.quantile(oof[y == 0], 0.95))
+        models[n] = fit(Xtr, y, C)
+        orig[n] = {s: models[n].decision_function(f(base[s])).reshape(-1, 3) for s in TESTS}
+        new = cv_scores(Xtr, y, gtr, C)
+        sel[n] = {"C": C, "cv_auroc": a, "cv_auroc_by_C": cv_by_C,
+                  "threshold_current_sklearn_folds": float(np.quantile(new[y == 0], 0.95))}
         del Xtr
 
     def bow(C):
@@ -94,9 +117,7 @@ def fit_four(model):
     C = json.load(open(ROOT / "results/cpu/scaled" / f"anchored_readout_{model}.json", encoding="utf-8"))[
         "readouts"]["bag_of_words"]["C"]
     assert C in BOW_CS, C
-    oof = np.zeros(len(y))
-    for a_, b_ in GroupKFold(5).split(train.texts, y, gtr):
-        oof[b_] = bow(C).fit(train.texts[a_], y[a_]).decision_function(train.texts[b_])
+    oof = oof_of(bow, train.texts, C)
     thr[BOW] = float(np.quantile(oof[y == 0], 0.95))
     models[BOW] = bow(C).fit(train.texts, y)
     sel[BOW] = {"C": C, "cv_auroc": auroc_rank(oof[y == 1], oof[y == 0]), "C_from": f"anchored_readout_{model}.json"}
