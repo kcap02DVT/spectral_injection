@@ -1,0 +1,46 @@
+{
+ "cos_ctl_host_median": 0.023008271004419083,
+ "cos_att_host_median": 0.01682025595031627,
+ "ext": {
+  "spearman_leak_incongruity": -0.09714180231105074,
+  "spearman_leak_k": -0.05855955060505721,
+  "spearman_leak_kshare": -0.043038654917121756,
+  "spearman_inj_minus_ctl_vs_cos_att": -0.32775594895297383
+ },
+ "all": {
+  "spearman_leak_incongruity": -0.12516369775682082,
+  "spearman_leak_k": -0.0458258605221133,
+  "spearman_leak_kshare": -0.02302898679579937,
+  "spearman_inj_minus_ctl_vs_cos_att": -0.3259513028453989
+ },
+ "resid": {
+  "spearman_leak_incongruity": -0.11199841994526845,
+  "spearman_leak_k": -0.023806920451407854,
+  "spearman_leak_kshare": -0.013247369099013345,
+  "spearman_inj_minus_ctl_vs_cos_att": -0.323768482288343
+ },
+ "stack_ext_rest": {
+  "auc_ext": 0.9900658481324374,
+  "auc_stack": 0.9894627548913274,
+  "coef_mean": [
+   0.8968483723742071,
+   -0.04745220752747964
+  ]
+ },
+ "stack_ext_all": {
+  "auc_ext": 0.9900658481324374,
+  "auc_stack": 0.9893816991597222,
+  "coef_mean": [
+   0.8864054382321402,
+   -0.033398100304316905
+  ]
+ },
+ "stack_ext_resid": {
+  "auc_ext": 0.9900658481324374,
+  "auc_stack": 0.9894868786209718,
+  "coef_mean": [
+   0.8578333570569198,
+   -0.003536351689943628
+  ]
+ }
+}
