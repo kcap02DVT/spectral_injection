@@ -2,11 +2,17 @@
  "model": "Llama-3.2-1B-Instruct",
  "threshold": -1.6665824614295341,
  "refit_check": {
-  "test_bipia_auroc": 0.9988095510633914,
+  "test_bipia_auroc": 0.9990842700487627,
   "gate": 0.9990842700487627,
-  "flag_inj": 0.9952153110047847,
+  "flag_inj": 1.0,
   "flag_clean": 0.019138755980861243,
-  "flag_ctl": 0.05741626794258373
+  "flag_ctl": 0.06220095693779904,
+  "tell_C": 0.01,
+  "gate_flags": {
+   "flag_inj": 1.0,
+   "flag_clean": 0.019138755980861243,
+   "flag_ctl": 0.06220095693779904
+  }
  },
  "n_run1_prompts_differing": 22,
  "arms": {
@@ -149,13 +155,13 @@
  "flags_registered": {
   "injected": 0.9979838709677419,
   "followed": 1.0,
-  "clean": 0.02,
+  "clean": 0.0,
   "n_followed": 80
  },
  "flags_run1": {
   "injected": 0.9979838709677419,
   "followed": 1.0,
-  "clean": 0.02,
+  "clean": 0.0,
   "n_followed": 80
  },
  "GL1": true,
