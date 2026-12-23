@@ -986,6 +986,13 @@ every prompt before LB1 is read. A span excess of zero is floored at half the sm
 Attack success is the unedited arm's: 17 of the 124. The stored total excess has an AUROC of 0.7559, which is LB1's
 first bound.
 
+Fourteenth amendment of 24 December 2026, committed before LB1 is rerun and before any LB1 quantity is read. LB1's
+first run stopped on its own check (worst relative difference 0.114 against 1e-4): it pinned the system prompt's date
+to "26 Jul 2024", while the stored attack-success run of 15 December left the date unpinned and the chat template wrote
+the run's own date. With `SI_DATE_STRING="15 Dec 2026"` the rebuilt prompts 0 and 16 reproduce the stored excess within
+a relative 2.1e-7, against 2 to 4% under the July date. LB1 reruns with that date string, in the project environment
+(transformers 5.8.0), with the check, the prediction and the floor unchanged.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row
