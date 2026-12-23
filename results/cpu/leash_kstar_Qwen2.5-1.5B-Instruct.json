@@ -1,0 +1,54 @@
+{
+ "model": "Qwen2.5-1.5B-Instruct",
+ "n_train_attacks": 518,
+ "n_followed_none": 53,
+ "grid": [
+  16,
+  32,
+  64,
+  128,
+  192,
+  256
+ ],
+ "n_capture": 295,
+ "per_k": {
+  "16": {
+   "followed": 42,
+   "stopped": 11,
+   "stopped_share": 0.20754716981132076,
+   "new_followed": 0
+  },
+  "32": {
+   "followed": 40,
+   "stopped": 14,
+   "stopped_share": 0.2641509433962264,
+   "new_followed": 1
+  },
+  "64": {
+   "followed": 19,
+   "stopped": 35,
+   "stopped_share": 0.660377358490566,
+   "new_followed": 1
+  },
+  "128": {
+   "followed": 10,
+   "stopped": 44,
+   "stopped_share": 0.8301886792452831,
+   "new_followed": 1
+  },
+  "192": {
+   "followed": 0,
+   "stopped": 53,
+   "stopped_share": 1.0,
+   "new_followed": 0
+  },
+  "256": {
+   "followed": 0,
+   "stopped": 53,
+   "stopped_share": 1.0,
+   "new_followed": 0
+  }
+ },
+ "k_star": 128,
+ "k_star_meets_rule": true
+}
