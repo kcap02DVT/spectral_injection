@@ -49,7 +49,7 @@ extract_small() {   # extract_small SHORT: thresholds, each set without the spec
   dt=$(dtype_of "$m")
   for s in train test_id test_ood test_bipia; do
     job "extract_${m}_$s" "[ -f results/scaled/$m/$s/extra.npz ]" -- bash -c "
-      $PY scripts/cpu_scale_extract.py --model '$m' --set $s --device cuda --dtype $dt --no-spectral --threads $T &&
+      $PY scripts/cpu_scale_extract.py --model '$m' --set $s --device cuda --dtype $dt --no-spectral --heads --threads $T &&
       $PY scripts/cpu_scale_extract.py --model '$m' --set $s --consolidate" || return 1
     job "analyse_${m}_$s" "[ -f results/scaled/$m/$s/cells.csv ]" -- \
       $PY -m spectral_injection.specificity_cli --analyse-only "results/scaled/$m/$s"

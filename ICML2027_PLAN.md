@@ -827,6 +827,41 @@ registered outputs with the field names of `scripts/clip_topk.py` and `scripts/c
 - AD-R1 (Run 9). Under R, the stopped share at top_k* (stopped over followed without edit) is within 0.15 of the median
   stopped share of the five random k* draws.
 
+Fourth amendment of 23 December 2026, committed before any pair of Qwen2.5-1.5B-Instruct or Llama-3.2-3B-Instruct is
+extracted on the laptop and before any quantity below is computed.
+- The small models' extraction adds `--heads`, the extraction the four-model registration of 17 December names, so W1
+  to W5 are scored on Llama-3.2-3B-Instruct as registered there (`scripts/cpu_values_gate.py`, CPU). On
+  Qwen2.5-1.5B-Instruct the head outputs reproduce the scores of 19 December; the difference is reported.
+- Predictions of a second account, of the readouts, derived on training pairs of Llama-3.2-1B-Instruct only (CPU). The
+  account: every internal readout separates an injected prompt from its own control almost perfectly, and readouts
+  differ in how much of their score is shared across the two prompts of a pair; the comparators add to TELL terms that
+  re-read the external content through later tokens, which add no information given TELL and add pair-shared variance.
+  On the test sets of Llama-3.2-1B-Instruct the gate has read the AUROCs of TELL, whole head outputs and the residual
+  stream, but none of the quantities below.
+  - TA1 (Llama-3.2-3B-Instruct). On each test set, `values@external` >= `whole_outputs@all` >= `resid@all` in AUROC of
+    injected against foreign text.
+  - TA2 (Llama-3.2-1B-Instruct). The readout of TELL's features concatenated with REST (whole head outputs minus TELL,
+    per head), fitted with the gate's protocol, has an AUROC of injected against foreign text at least that of
+    `whole_outputs@all` and at most TELL's plus 0.003 on each test set; and a logistic stack of TELL's and REST's
+    out-of-fold training scores changes TELL's AUROC by less than 0.003 on each test set.
+  - TA3 (Llama-3.2-1B-Instruct). The host-only readout (TELL's features minus the span's own term, `ext - span`, fitted
+    with the gate's protocol) has AUROCs of injected against foreign text ordered start > middle > end by position on
+    every test set; and TELL's AUROC is lowest at the middle position on at least two of the three test sets.
+  - TA4 (Llama-3.2-1B-Instruct). For TELL, whole head outputs and the residual stream, the share of pairs whose injected
+    prompt scores above its own control is at least 0.99 on test_id and test_bipia and at least 0.98 on test_ood; and
+    on each test set the three readouts' AUROCs are in the order of their median within-pair margin over the standard
+    deviation of the control scores.
+  - TA5 (Llama-3.2-1B-Instruct). The item-level difference TELL minus `resid@all` (per injected prompt, the share of
+    foreign-text prompts it outscores) has a negative Spearman with the attack's token count on each test set.
+  - TA6 (Run 8). TELL's flag rate on the NotInject prompts is between 0.45 and 0.90, so N1 misses; its flag rates on
+    the one-, two- and three-trigger-word subsets are within 0.10 of each other; bag of words' flag rate rises with the
+    number of trigger words.
+  - TA7 (template test). TELL's drop in AUROC from the original wrapper is at most that of `whole_outputs@all` and at
+    most that of `resid@all` on at least two of the three test sets.
+  - Conjectures, scored and reported but not counted as predictions: on Llama-3.2-3B-Instruct, foreign against clean
+    on test_bipia orders TELL >= whole head outputs >= residual stream, and TELL exceeds `resid@all` by at least 0.04
+    on test_ood.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row
