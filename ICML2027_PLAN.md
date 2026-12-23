@@ -968,6 +968,18 @@ through `cpu_anchored_readout.cv_scores` has used the new folds, and so has its 
 `leash_gated`, the theory checks and the Qwen refit: each is to be re-read for this, and the release must pin the
 folds.
 
+Twelfth amendment of 23 December 2026, committed before any lean set is read. On the gate's folds the refit chooses the
+gate's C for every detector (TELL 0.01, whole outputs 1, residual stream 0.01). It matches the gate's test AUROCs
+within 4e-5, and bag of words' threshold to 2e-12. The out-of-fold thresholds of the three dense detectors still
+moved, by up to 1e-3 with 4 BLAS threads and up to 4.6e-3 with 2 threads. The solver stops at tolerance 1e-4, so
+where it stops depends on the summation order. A recomputed threshold therefore cannot be checked to 1e-3. The
+detectors are read as the gate deployed them, each fitted model at the gate's stored threshold. The check becomes:
+test AUROCs within 1e-4 of `gate_g1`, and flag rates on the original test sets at those thresholds within one prompt.
+The refit's own thresholds, and the NotInject flag rates at them, are written beside. The gated LEASH result of 23
+December refitted TELL at C = 1, which is not the gate's C (0.01), and read it at the gate's threshold. Its test_bipia
+flag rates came out 99.5% injected and 5.7% foreign, against the gate's 100% and 6.2%. It is re-read from this refit
+(`leash_gated.py --score`). The C = 1 reading is kept beside it (`--original`, `leash_gated_<model>_C1.json`).
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row

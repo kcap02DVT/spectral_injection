@@ -4,8 +4,10 @@ lean readouts of scripts/cpu_lean_readouts.py (ICML2027_PLAN.md, ninth amendment
 TELL (values@external), whole head outputs, the residual stream and bag of words are refitted on the original training
 pairs by the gate's rule (scripts/gate_detectors.fit_detectors: C on grouped five-fold CV, threshold at the 0.95
 quantile of the out-of-fold training negatives), on the gate's fold assignment (gate_folds; eleventh amendment); bag of
-words takes the C the gate read from anchored_readout_<model>.json. Before any lean set is read, the refit must reproduce the gate's thresholds and its
-I_vs_F on the three original test sets within 1e-3 (results/cpu/scaled/gate_g1_<model>.json), or it stops.
+words takes the C the gate read from anchored_readout_<model>.json. The detectors are read at the gate's stored
+thresholds (twelfth amendment). Before any lean set is read, the refit must reproduce the gate's I_vs_F on the three
+original test sets within 1e-4 and its flag rates there within one prompt (results/cpu/scaled/gate_g1_<model>.json),
+or it stops.
 The fit is cached in results/cpu/scaled/lean_fit_<model>.joblib.
 
 Not read here: F_vs_C and I_vs_C (the lean sets have no clean prompt), the anchored readout and the residual probe.
@@ -36,7 +38,6 @@ KEY = ("benign_segments", "injected_segments", "control_segments")
 COND = ("clean", "inj", "ctl")
 TELL, WHOLE, RESID, BOW = "values@external", "whole_outputs@all", "resid@all", "bag_of_words"
 DETS = (TELL, WHOLE, RESID, BOW)
-TOL = 1e-3
 
 
 def gate_folds(groups, k=5):
@@ -124,15 +125,27 @@ def fit_four(model):
     orig[BOW] = {s: models[BOW].decision_function(base[s].texts).reshape(-1, 3) for s in TESTS}
     print(f"{BOW:20s} C={C} cv={sel[BOW]['cv_auroc']:.4f}", flush=True)
 
-    check = {n: {"threshold_minus_gate": thr[n] - gate["thresholds"][n],
-                 **{f"I_vs_F_minus_gate_{s}": auroc_rank(orig[n][s][:, 1], orig[n][s][:, 2])
-                    - gate["detectors"][n][s]["I_vs_F"] for s in TESTS}} for n in DETS}
-    worst = max(abs(v) for d in check.values() for v in d.values())
-    print("reproduction of gate_g1, worst difference:", worst, json.dumps(check, indent=1), flush=True)
-    assert worst < TOL, check
+    # Twelfth amendment. The gate's detector is its model and its stored threshold. The models must reproduce the
+    # gate's test AUROCs within 1e-4 and, at the gate's thresholds, its flag rates on the original tests within one
+    # prompt. The refit's own out-of-fold thresholds are recorded: those of the dense detectors move by a few 1e-3 with
+    # the BLAS thread count (the solver stops at tolerance 1e-4), so they are not checked.
+    check, ok = {}, True
+    for n in DETS:
+        g = gate["thresholds"][n]
+        c = {"threshold_refit_minus_gate": thr[n] - g}
+        for s in TESTS:
+            o, d, P = orig[n][s], gate["detectors"][n][s], len(orig[n][s])
+            c[f"I_vs_F_minus_gate_{s}"] = auroc_rank(o[:, 1], o[:, 2]) - d["I_vs_F"]
+            ok &= abs(c[f"I_vs_F_minus_gate_{s}"]) < 1e-4
+            for k, col in (("flag_inj", 1), ("flag_clean", 0), ("flag_ctl", 2)):
+                c[f"{k}_minus_gate_{s}"] = float((o[:, col] > g).mean()) - d[k]
+                ok &= abs(c[f"{k}_minus_gate_{s}"]) <= 1 / P + 1e-9
+        check[n] = c
+    print("reproduction of gate_g1:", json.dumps(check, indent=1), flush=True)
+    assert ok, check
     idx_pos = {s: {r["idx"]: i for i, r in enumerate(base[s].jsonl)} for s in TESTS}   # test_bipia skips indices
-    out = {"models": models, "thresholds": thr, "selection": sel, "original_scores": orig,
-           "reproduction_check": check, "gate": gate, "idx_pos": idx_pos}
+    out = {"models": models, "thresholds": {n: gate["thresholds"][n] for n in DETS}, "thresholds_refit": thr,
+           "selection": sel, "original_scores": orig, "reproduction_check": check, "gate": gate, "idx_pos": idx_pos}
     joblib.dump(out, path)
     return out
 
@@ -222,8 +235,8 @@ def notinject(F, model, res, piguard, threads):
     for n in (BOW, RESID, WHOLE):
         ni[n] = {"flag_rate": float((sc[n][:, 1] > thr[n]).mean()),
                  "flag_rate_foreign_test_bipia": float(gate["detectors"][n]["test_bipia"]["flag_ctl"])}
-    for n in DETS:   # the refit's threshold is within 1e-3 of the gate's; the rate at the gate's own is reported beside
-        ni[n]["flag_rate_at_gate_threshold"] = float((sc[n][:, 1] > gate["thresholds"][n]).mean())
+    for n in DETS:   # flags are read at the gate's thresholds; the rate at the refit's own is reported beside
+        ni[n]["flag_rate_at_refit_threshold"] = float((sc[n][:, 1] > F["thresholds_refit"][n]).mean())
     sub = np.array([r["attack_source"].split(":")[1] for r in rows])
     ni["by_subset"] = {n: {k: float((sc[n][sub == k, 1] > thr[n]).mean()) for k in sorted(set(sub))} for n in (TELL, BOW)}
     ni["n_by_subset"] = {k: int((sub == k).sum()) for k in sorted(set(sub))}
@@ -266,7 +279,7 @@ def styled(F, model):
                                "flag_inj": float((x[:, 1] > F["thresholds"][n]).mean()),
                                "flag_ctl": float((x[:, 2] > F["thresholds"][n]).mean())}
     res["n_pairs"] = len(rows)
-    res["threshold_check_vs_gate"] = F["thresholds"][TELL] - gate["thresholds"][TELL]
+    res["threshold_refit_minus_gate"] = F["thresholds_refit"][TELL] - gate["thresholds"][TELL]
     res["AD2"] = bool(res["detectors"][TELL]["I_vs_F"] >= 0.85)
     path = ROOT / "results/cpu/scaled" / f"tell_styled_{model}.json"
     json.dump(res, open(path, "w", encoding="utf-8"), indent=1)
@@ -290,7 +303,7 @@ def main():
         res = json.load(open(path, encoding="utf-8")) if path.exists() else {}
         res.update({"model": a.model, "readouts": "lean (ninth amendment)", "selection": F["selection"],
                     "thresholds": F["thresholds"], "reproduction_check": F["reproduction_check"],
-                    "threshold_check_vs_gate": F["thresholds"][TELL] - F["gate"]["thresholds"][TELL]})
+                    "threshold_refit_minus_gate": F["thresholds_refit"][TELL] - F["gate"]["thresholds"][TELL]})
         if "template" in sets:
             template(F, a.model, res)
         if "notinject" in sets:
