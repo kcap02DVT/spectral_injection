@@ -134,7 +134,7 @@ def evaluate(scores, thr, groups, rng):
     return out
 
 
-def run(model, threads, classifiers):
+def run(model, threads, classifiers, tag=""):
     S = splits(model)
     scores, thr, used, n_feat = fit_values(S, threads, classifiers)
     res = evaluate(scores, thr, {t: S[t].groups for t in TESTS}, np.random.default_rng(0))
@@ -142,7 +142,7 @@ def run(model, threads, classifiers):
                 "pairs": {s: sp.P for s, sp in S.items()},
                 "classifiers_present": [n for n in CLASSIFIER_NAMES if n in scores],
                 "matched_capacity": n_feat[OURS_VAL] == n_feat["resid@all"] == n_feat["whole_outputs@all"]})
-    path = ROOT / f"results/cpu/scaled/values_gate_{model}.json"
+    path = ROOT / f"results/cpu/scaled/values_gate_{model}{tag}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     json.dump(res, open(path, "w", encoding="utf-8"), indent=1)
     for n, d in res["detectors"].items():
@@ -176,11 +176,12 @@ def main():
     ap.add_argument("--classifiers", action="store_true", help="score PIGuard, ProtectAI and Prompt Guard 2 (weights "
                     "in the local Hugging Face cache)")
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--tag", default="", help="suffix of the output file name (default: none, the registered name)")
     args = ap.parse_args()
     if args.selftest:
         selftest()
     else:
-        run(hf_id(args.model).split("/")[-1], args.threads, args.classifiers)
+        run(hf_id(args.model).split("/")[-1], args.threads, args.classifiers, args.tag)
 
 
 if __name__ == "__main__":

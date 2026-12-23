@@ -11,6 +11,9 @@ run 1 (k = 159, 192, 256, every draw scored on clean prompts):
     TH3a  Spearman(dose on the 80 prompts followed without the clip, attacks still followed) <= -0.8
     TH3b  at every k >= 64, the ranked arm's clean-prompt dose is below the median of its random draws
     TH3c  across run 1's arms, Spearman(clean-prompt dose, share of clean answers unchanged) <= -0.6
+    TH3a' the Spearman of TH3a with the clean-prompt dose differs from TH3a's in absolute value by at most 0.05
+    TH3c' TH3c over Run 1's arms pooled with the registered run's arms whose clean answers are scored: <= -0.75
+Each run's arms are read on its own prompts and its own followed attacks (Run 1 moves 22 middle insertions).
 
     python scripts/clip_dose.py --extract [--device cpu]   # writes results/cpu/clip_dose_<model>.npz
     python scripts/clip_dose.py --score                    # writes results/cpu/clip_dose_<model>.json
@@ -47,11 +50,16 @@ def extract(device, threads, model=MODEL):
     vals = {}
     for l, layer in enumerate(lm.model.layers):
         layer.self_attn.v_proj.register_forward_hook(lambda m, i, o, l=l: vals.__setitem__(l, o[0].detach()))
+    # 22 of Run 1's injected prompts put a middle attack at another sentence start (bipia._sentence_starts uses NLTK
+    # Punkt when it is installed, a regex otherwise); those are passed through the model as well.
+    D1 = json.load(open(ROOT / "results/cpu" / f"clip_topk_items_{short}{RUN1_TAG}.json", encoding="utf-8"))
+    diff = [i for i, (a, b) in enumerate(zip(D["injected"], D1["injected"])) if a["ids"] != b["ids"]]
+    todo = {"injected": D["injected"], "clean": D["clean"], "injected_run1": [D1["injected"][i] for i in diff]}
     out = {}
     t0 = time.time()
-    for kind in ("injected", "clean"):
+    for kind, items in todo.items():
         E_, W_ = [], []
-        for n, it in enumerate(D[kind]):
+        for n, it in enumerate(items):
             ids, ro, ext = it["ids"], it["ro"], torch.tensor(it["ext"], device=device)
             with torch.inference_mode():
                 o = lm(torch.tensor([ids], device=device), output_attentions=True)
@@ -69,6 +77,11 @@ def extract(device, threads, model=MODEL):
             if n % 50 == 0:
                 print(kind, n, f"{time.time() - t0:.0f}s", flush=True)
         out[f"e_{kind}"], out[f"w_{kind}"] = np.stack(E_), np.stack(W_)
+    for x in ("e", "w"):
+        full = out[f"{x}_injected"].copy()
+        full[diff] = out[f"{x}_injected_run1"]
+        out[f"{x}_injected_run1"] = full
+    out["run1_differing_index"] = np.asarray(diff)
     path = ROOT / "results/cpu" / f"clip_dose_{short}.npz"
     np.savez_compressed(path, **out)
     print("wrote", path)
@@ -96,12 +109,13 @@ def score(model=MODEL):
                 continue
             idx = [(int(l), h) for l, hs in spec.items() for h in hs]
             li, hi = np.array([x[0] for x in idx]), np.array([x[1] for x in idx])
-            dose_inj = float(Z["w_injected"][base][:, li, hi].sum(1).mean())
+            inj = "_injected_run1" if tag else "_injected"
+            dose_inj = float(Z["w" + inj][base][:, li, hi].sum(1).mean())
             dose_clean = float(Z["w_clean"][:, li, hi].sum(1).mean())
             arm = out["arms"][a]
             rec = {"run": "run1" if tag else "topk", "arm": a, "k": int(a.split("_")[1]), "ranked": a.startswith("top_"),
                    "dose_followed": dose_inj, "dose_clean": dose_clean, "still_followed": arm["still_followed"],
-                   "excess_followed": float(Z["e_injected"][base][:, li, hi].sum(1).mean()),
+                   "excess_followed": float(Z["e" + inj][base][:, li, hi].sum(1).mean()),
                    "clean_unchanged": arm.get("clean_unchanged")}
             rows.append(rec)
             res["arms"][f"{rec['run']}:{a}"] = rec
@@ -124,6 +138,14 @@ def score(model=MODEL):
     res["TH3c_spearman"] = float(spearmanr([r["dose_clean"] for r in r1], [r["clean_unchanged"] for r in r1]).statistic)
     res["TH3c"] = bool(res["TH3c_spearman"] <= -0.6)
     res["n_arms_th3a"], res["n_arms_th3c"] = len(rows), len(r1)
+    # third amendment of 23 December 2026
+    res["TH3a_prime_spearman"] = float(spearmanr([r["dose_clean"] for r in rows], s).statistic)
+    res["TH3a_prime"] = bool(abs(abs(res["TH3a_prime_spearman"]) - abs(res["TH3a_spearman"])) <= 0.05)
+    pooled = [r for r in rows if r["clean_unchanged"] is not None]
+    res["TH3c_prime_spearman"] = float(spearmanr([r["dose_clean"] for r in pooled],
+                                                 [r["clean_unchanged"] for r in pooled]).statistic)
+    res["TH3c_prime"] = bool(res["TH3c_prime_spearman"] <= -0.75)
+    res["n_arms_th3c_prime"] = len(pooled)
     path = ROOT / "results/cpu" / f"clip_dose_{short}.json"
     path.write_text(json.dumps(res, indent=1), encoding="utf-8")
     print(json.dumps({k: v for k, v in res.items() if k != "arms"}, indent=1))

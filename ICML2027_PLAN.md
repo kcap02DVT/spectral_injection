@@ -903,6 +903,19 @@ among the 496 injected prompts, the 50 clean prompts, greedy, 24 new tokens), th
   - LB6. TELL read with LEASH active at top-128 (scaled thresholds) on the three prompts of each pair: its AUROC of
     injected against foreign text falls by at most 0.02 on each test set.
 
+Seventh amendment of 23 December 2026, committed before any run below starts. The laptop stopped twice under GPU load,
+so no further run uses its GPU. The runs below need only Llama-3.2-1B-Instruct forward passes or stored arrays and move
+to its CPU, float32 as registered (`scripts/run_laptop_cpu.sh`, CUDA hidden, 4 threads): the template test (TT1, TT2,
+TA7), Run 8 (N1, TA6), AD2, and the dose extraction (TH3, TH3a', TH3c'). Everything else that needs generation or a
+model above 1B waits for a pod. Two protocol details, fixed before any output exists:
+- The dose of an arm is read on its own run's prompts and its own followed attacks: 22 of Run 1's 496 injected
+  prompts place a middle attack at another sentence start than the registered run (`spectral_injection.bipia.
+  _sentence_starts` uses NLTK Punkt when it is installed and a regex otherwise), and those 22 are passed through the
+  model as well.
+- TELL and its comparators on Qwen2.5-1.5B-Instruct are refitted from the laptop extraction's stored head outputs and
+  written beside the scores of 19 December (`values_gate_Qwen2.5-1.5B-Instruct_laptop.json`), which stay the
+  registered result; the difference is reported.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row
