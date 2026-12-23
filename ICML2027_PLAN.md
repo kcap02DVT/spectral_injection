@@ -808,6 +808,25 @@ single fit on the training pairs.
   - TH3c. Across the arms whose clean answers are scored for every draw (Run 1), the share of clean answers unchanged
     falls as the clean-prompt dose rises: Spearman at most -0.6.
 
+Third amendment of 23 December 2026, committed while Run 1 is generating (about 270 of its 546 answer lines written,
+none scored, no score file) and before the dose extraction and Run 9 start. Source: a two-channel dose account of the
+clip derived on training prompts only (the 1,018 training pairs and 40 k* training attacks, CPU). Its forecasts of the
+registered predictions are recorded so that the account can be checked, not to change any rule: Q5 misses (the
+smallest ranked k with at most 4 followed is 192 or 256, with at most 18 of 24 clean answers correct); Q6 holds at 159,
+192 and 256; TH3a holds with a Spearman in [-0.90, -0.78]; TH3b holds; TH3c lands in [-0.75, -0.45]; AD3 holds by at
+least 5 points of stopped share; AD1 holds if k* >= 128 and misses if k* <= 64. New predictions, scored from the
+registered outputs with the field names of `scripts/clip_topk.py` and `scripts/clip_adaptive.py`:
+- Q7 (Run 1). At each of k = 159, 192 and 256, the ranked arm's still_followed is within 10 of the median over its 20
+  random draws, and its clean_unchanged is at least 0.10 above the median of the draws' clean_unchanged. Holds if both
+  parts hold at all three k.
+- TH3a'. The Spearman of TH3a computed with the clean-prompt dose in place of the dose on the 80 prompts differs from
+  TH3a's in absolute value by at most 0.05.
+- TH3c'. TH3c computed over the Run 1 arms pooled with the registered top-k run's arms whose clean answers are scored
+  has a Spearman of at most -0.75.
+- AD-R0 (Run 9). With no edit, at least 80 of the 496 R prompts are followed.
+- AD-R1 (Run 9). Under R, the stopped share at top_k* (stopped over followed without edit) is within 0.15 of the median
+  stopped share of the five random k* draws.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row
