@@ -22,10 +22,18 @@ before it was computed. Outcomes so far, all on Llama-3.2-1B-Instruct, each from
 | TA5: TELL's lead over the residual stream shrinks with span length | missed (-0.004, -0.073, +0.136) | same |
 | TA8: injection raises the host excess at start and drains it at end | missed on test_bipia's end-share condition only | results/cpu/scaled/theory_ta89_*.json |
 | TA9: drain ratio below 0.5 at end, above 0.6 at start and middle | held | same |
-| GL1, GL2: LEASH gated by TELL | held (k = 256: 1 of 80 followed, all 50 clean answers unchanged, 22 of 24 correct) | results/cpu/leash_gated_*.json |
+| GL1, GL2: LEASH gated by TELL | held (k = 256: 1 of 80 followed, all 50 clean answers unchanged, 22 of 24 correct); unchanged when re-read with the gate's own TELL (C = 0.01, twelfth amendment) | results/cpu/leash_gated_*.json |
+| TH3a (registered), forecast in [-0.90, -0.78] | held at -0.907 over 147 arms; the forecast interval missed by 0.007 | results/cpu/clip_dose_*.json |
+| TH3b (registered), forecast to hold | held at every k >= 64 (ranked clean dose 0.55 to 0.69 of the random median) | same |
+| TH3c (registered), forecast in [-0.75, -0.45] | held at -0.746 over 63 arms, inside the forecast | same |
+| TH3a': clean-prompt dose ranks arms as the attack dose does | held (-0.902, 0.005 from TH3a) | same |
+| TH3c': pooled over both runs, Spearman at most -0.75 | held (-0.876 over 87 arms) | same |
+| TA6: TELL flags 0.45 to 0.90 of NotInject, subsets within 0.10, bag of words rising with trigger words | missed on the subset spread only: 0.741 flagged, subsets 0.687, 0.723, 0.814; bag of words 0.316, 0.363, 0.386 | results/cpu/scaled/tell_transfer_*.json |
+| N1 (registered): NotInject flag rate at most twice the foreign-text rate | missed: 74.1% against 6.2% (whole outputs 80.4%, residual stream 67.4%, PIGuard 60.0%, bag of words 35.5%) | same |
+| AD2 (registered): TELL at least 0.85 on email-styled attacks | held at 0.969 (0.985 on the same pairs unstyled; every readout falls by about 0.02 and TELL stays first) | results/cpu/scaled/tell_styled_*.json |
 
-Pending, on the laptop CPU: TH3, TH3a', TH3c' (dose), TA6 (NotInject), TA7 (template). Pending, on a pod: TA1 (Llama-3.2-3B),
-AD-R0, AD-R1 (run 9), LB2 to LB6. LB1 needs a CPU forward pass of 124 prompts.
+Pending, on the laptop CPU: TA7, TT1, TT2 (template, running). Pending, on a pod: TA1 (Llama-3.2-3B), AD-R0, AD-R1
+(run 9), LB2 to LB6. LB1 needs a CPU forward pass of 124 prompts.
 
 The main statements, with their status as checked so far:
 - Every readout separates an injected prompt from its own control in at least 99.5% of pairs; AUROC differences
@@ -35,7 +43,9 @@ The main statements, with their status as checked so far:
   TELL for linear readouts (TA2, held); a linear test of the full conditional independence rejects it in sample, so the
   "no residual probe can beat TELL" theorem holds only up to that slack.
 - Training labels make "addressed to the model" and "malicious" unidentifiable, which explains why every readout flags
-  benign requests (readouts/REPORT.md, P5); TA6 tests a consequence on NotInject.
+  benign requests (readouts/REPORT.md, P5). On NotInject every readout of the model's state flags most benign
+  instruction-like sentences (TELL 74%, whole outputs 80%, residual stream 67%), as P5 predicts; TA6's level held,
+  its subset spread did not.
 - Any edit triggered by a scalar statistic must touch clean prompts in proportion to that statistic's overlap between
   attacked and clean prompts (clip/ROUND2.md, theorem of section 3). LEASH's own excess overlaps heavily; gating on TELL
   removes the clean cost (GL1, GL2, held).
