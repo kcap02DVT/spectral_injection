@@ -36,7 +36,8 @@ ext() {   # ext NAME SET
     $PY scripts/cpu_scale_extract.py --model $M1 --pairs-dir $D/$1 --out-dir $R/$1 --set $2 --consolidate"
 }
 
-for j in ${*:-"gate_qwen15 template notinject styled dose"}; do
+JOBS=${*:-"gate_qwen15 template notinject styled dose"}
+for j in $JOBS; do
   case $j in
     gate_qwen15)
       job gate_qwen15 "[ -f $C/scaled/values_gate_Qwen2.5-1.5B-Instruct_laptop.json ]" -- \
