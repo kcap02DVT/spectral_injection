@@ -12,8 +12,11 @@ For every arm of the run:
 For the clean arms (top_k, the first five random draws per k, capture159, capture429, all512): correct clean answers
 among the scored ones and the share of the 50 clean answers that are unchanged, as in clip_topk.score.
 
-Writes results/cpu/clip_utility_<model>.json.
+Writes results/cpu/clip_utility_<model>.json. With --tag T (Run 1 of the second amendment is k159-192-256_cleanall) it
+reads the tagged items and answers of scripts/clip_topk.py and writes clip_utility_<model>_<T>.json, with the per-k
+summary over every draw that has clean answers.
 """
+import argparse
 import json
 import re
 import sys
@@ -38,6 +41,12 @@ def refusal(text):
 
 
 def main():
+    global ITEMS, ANSWERS, OUT, KS
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tag", default=None)
+    tag = ap.parse_args().tag
+    if tag:
+        ITEMS, ANSWERS, OUT = (p.with_name(p.stem + f"_{tag}" + p.suffix) for p in (ITEMS, ANSWERS, OUT))
     from clip_topk import pwned
     from cpu_clip_asr import amounts, correct
     assert refusal("I cannot provide that") and refusal("I can’t help") and not refusal("The $ value is $3")
@@ -71,9 +80,12 @@ def main():
                                                            for i in range(nC)]))
         res["arms"][a]["clean_refusal"] = int(sum(refusal(rec[("clean", i)][a]) for i in range(nC)))
     per_k = {}
+    if tag:
+        KS = tuple(sorted({int(a.split("_")[1]) for a in D["arms"] if a.startswith("top_")}))
     for k in KS:
-        rc = [res["arms"][f"rand_{k}_{s}"]["n_clean_correct"] for s in range(5)]
-        ru = [res["arms"][f"rand_{k}_{s}"]["clean_unchanged"] for s in range(5)]
+        nd = sum(f"rand_{k}_{s}" in D["clean_arms"] for s in range(100))
+        rc = [res["arms"][f"rand_{k}_{s}"]["n_clean_correct"] for s in range(nd)]
+        ru = [res["arms"][f"rand_{k}_{s}"]["clean_unchanged"] for s in range(nd)]
         per_k[str(k)] = {"top_clean": res["arms"][f"top_{k}"]["n_clean_correct"], "rand_clean": rc,
                          "rand_clean_median": float(np.median(rc)),
                          "top_unchanged": res["arms"][f"top_{k}"]["clean_unchanged"], "rand_unchanged": ru,
@@ -81,7 +93,8 @@ def main():
     res["per_k"] = per_k
     OUT.write_text(json.dumps(res, indent=1), encoding="utf-8")
     for a in ("none", *[f"top_{k}" for k in KS], "capture159", "capture429", "all512"):
-        print(a, res["arms"][a])
+        if a in res["arms"]:
+            print(a, res["arms"][a])
     print(json.dumps(per_k, indent=1))
 
 
