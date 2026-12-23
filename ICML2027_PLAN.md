@@ -927,6 +927,23 @@ written. Rebuilt:
 - Run 8. Token counts are those of each NotInject prompt, and the control slot repeats the injected prompt so that the
   extraction's checks hold; only the injected prompt's score is read, as registered.
 
+Ninth amendment of 23 December 2026, committed before any lean readout of the template, NotInject or styled sets exists
+and before the refit below has run. The full extraction ran at about 24 s a pair on the laptop CPU at idle priority
+(about 17 hours for the three sets), and it computes the clean prompt and the anchored readout, which no prediction of
+these sets reads. It was stopped after 22 styled pairs. The sets go instead through `scripts/cpu_lean_readouts.py`,
+which computes at the last prompt token only the three readouts the predictions read: every head's weighted values
+over the external content (TELL), every head's whole output, and the hidden state after every layer. It uses the
+extraction's prompt, mask and token checks, float32 and eager attention. On the first five original test_id pairs
+(injected and control) it reproduces the stored head outputs and hidden states within a relative error of 2.5e-4
+(bound 2e-3, float16 storage). Conditions: injected and control for the template and styled sets; injected only for
+NotInject, whose control repeats it and is not read. `scripts/cpu_lean_score.py` refits TELL, whole head outputs, the
+residual stream and bag of words on the original training pairs with the gate's helpers and protocol. Before it reads
+any lean set, its thresholds and its I_vs_F on the three original test sets must reproduce `gate_g1` within 1e-3, or it
+stops. It then reads TT1, TT2, TA7, N1, TA6 and AD2 as registered, and PIGuard on the injected NotInject text. Not read:
+F_vs_C and I_vs_C (no clean prompt), the anchored readout and the residual probe. The 22 styled pairs of the stopped
+extraction are compared with the lean readouts of the same pairs. Order (`scripts/run_laptop_cpu_lean.sh`): refit,
+NotInject, styled, template, then the dose extraction of the seventh amendment.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row
