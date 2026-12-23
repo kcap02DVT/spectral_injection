@@ -980,6 +980,12 @@ December refitted TELL at C = 1, which is not the gate's C (0.01), and read it a
 flag rates came out 99.5% injected and 5.7% foreign, against the gate's 100% and 6.2%. It is re-read from this refit
 (`leash_gated.py --score`). The C = 1 reading is kept beside it (`--original`, `leash_gated_<model>_C1.json`).
 
+Thirteenth amendment of 23 December 2026, committed before LB1 runs (`scripts/lb1_span_excess.py`). The 124 prompts are
+rebuilt as `cpu_clip_asr.py` built them, and the total excess must reproduce the stored one within a relative 1e-4 on
+every prompt before LB1 is read. A span excess of zero is floored at half the smallest positive one before the log.
+Attack success is the unedited arm's: 17 of the 124. The stored total excess has an AUROC of 0.7559, which is LB1's
+first bound.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row
