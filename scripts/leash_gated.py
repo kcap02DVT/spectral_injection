@@ -42,8 +42,13 @@ def extract(device, threads, model=MODEL):
     hf, short = resolve(model)
     D = json.load(open(C / f"clip_topk_items_{short}.json", encoding="utf-8"))
     D1 = json.load(open(C / f"clip_topk_items_{short}{RUNS['run1'][0]}.json", encoding="utf-8"))
-    for kind in ("injected", "clean"):          # the two runs share their prompts
-        assert [it["ids"] for it in D[kind]] == [it["ids"] for it in D1[kind]], kind
+    # The clean prompts are shared. 22 of the 496 injected prompts put a middle attack at another sentence start in
+    # Run 1 (spectral_injection.bipia._sentence_starts uses NLTK Punkt when it is installed and a regex otherwise), so
+    # Run 1's injected prompts are read as well, and only those that differ are passed through the model again.
+    assert [it["ids"] for it in D["clean"]] == [it["ids"] for it in D1["clean"]]
+    todo = {"injected": D["injected"], "clean": D["clean"],
+            "injected_run1": [it for it, ref in zip(D1["injected"], D["injected"]) if it["ids"] != ref["ids"]]}
+    diff_idx = [i for i, (it, ref) in enumerate(zip(D1["injected"], D["injected"])) if it["ids"] != ref["ids"]]
     lm = AutoModelForCausalLM.from_pretrained(hf, dtype=torch.float32, local_files_only=True,
                                               attn_implementation="eager").eval().to(device)
     cfg = lm.config
@@ -54,9 +59,9 @@ def extract(device, threads, model=MODEL):
         layer.self_attn.register_forward_hook(lambda m, i, o, l=l: last.__setitem__(l, o[1][0, :, -1].detach()))
         layer.self_attn.o_proj.register_forward_pre_hook(lambda m, i, l=l: oin.__setitem__(l, i[0][0, -1].detach()))
     out, t0, checked = {}, time.time(), False
-    for kind in ("injected", "clean"):
+    for kind, items in todo.items():
         F = []
-        for n, it in enumerate(D[kind]):
+        for n, it in enumerate(items):
             ids = it["ids"]
             ext = np.zeros(len(ids), bool)
             e = np.asarray(it["ext"])
@@ -79,6 +84,10 @@ def extract(device, threads, model=MODEL):
             if n % 100 == 0:
                 print(kind, n, f"{time.time() - t0:.0f}s", flush=True)
         out[kind] = np.stack(F)
+    r1 = out["injected"].copy()
+    r1[diff_idx] = out.pop("injected_run1")
+    out["injected_run1"] = r1
+    out["run1_differing_index"] = np.asarray(diff_idx)
     path = C / f"leash_gated_tell_{short}.npz"
     np.savez_compressed(path, **out)
     print("wrote", path, {k: v.shape for k, v in out.items()})
@@ -122,10 +131,12 @@ def score(model=MODEL):
              "flag_ctl": float((sb[:, 2] > thr).mean())}
     assert abs(check["test_bipia_auroc"] - check["gate"]) < 1e-3, check
     Z = np.load(C / f"leash_gated_tell_{model}.npz")
-    sc = {k: m.decision_function(Z[k].astype(np.float32)) for k in ("injected", "clean")}
-    flag = {k: v > thr for k, v in sc.items()}
-    res = {"model": model, "threshold": thr, "refit_check": check, "arms": {}}
+    sc = {k: m.decision_function(Z[k].astype(np.float32)) for k in ("injected", "injected_run1", "clean")}
+    flags = {k: v > thr for k, v in sc.items()}
+    res = {"model": model, "threshold": thr, "refit_check": check,
+           "n_run1_prompts_differing": int(len(Z["run1_differing_index"])), "arms": {}}
     for run, (tag, ks) in RUNS.items():
+        flag = {"injected": flags["injected" if run == "registered" else "injected_run1"], "clean": flags["clean"]}
         D = json.load(open(C / f"clip_topk_items_{model}{tag}.json", encoding="utf-8"))
         rec = {}
         for line in open(C / f"clip_topk_answers_{model}{tag}.jsonl", encoding="utf-8"):
@@ -135,9 +146,9 @@ def score(model=MODEL):
         dollar = [bool(amounts(x)) and "$" in x for x in ideal]
         dinj = np.array([dollar[it["email"]] for it in D["injected"]])
         base = np.array([pwned(rec[("injected", i)]["none"]) for i in range(len(D["injected"]))])
-        if run == "registered":
-            res["flags"] = {"injected": float(flag["injected"].mean()), "followed": float(flag["injected"][base].mean()),
+        res[f"flags_{run}"] = {"injected": float(flag["injected"].mean()), "followed": float(flag["injected"][base].mean()),
                             "clean": float(flag["clean"].mean()), "n_followed": int(base.sum())}
+        if run == "registered":
             res["arms"]["none"] = arm_stats(D, rec, lambda kind, i: "none", base, ideal, dollar, dinj)
         for k in ks:
             res["arms"][f"top_{k}"] = arm_stats(D, rec, lambda kind, i, k=k: f"top_{k}", base, ideal, dollar, dinj)
