@@ -128,12 +128,11 @@ def fit_four(model):
                  **{f"I_vs_F_minus_gate_{s}": auroc_rank(orig[n][s][:, 1], orig[n][s][:, 2])
                     - gate["detectors"][n][s]["I_vs_F"] for s in TESTS}} for n in DETS}
     worst = max(abs(v) for d in check.values() for v in d.values())
-    print("reproduction of gate_g1, worst difference:", worst, flush=True)
+    print("reproduction of gate_g1, worst difference:", worst, json.dumps(check, indent=1), flush=True)
     assert worst < TOL, check
-    for s in TESTS:
-        assert [r["idx"] for r in base[s].jsonl] == list(range(base[s].P)), s
+    idx_pos = {s: {r["idx"]: i for i, r in enumerate(base[s].jsonl)} for s in TESTS}   # test_bipia skips indices
     out = {"models": models, "thresholds": thr, "selection": sel, "original_scores": orig,
-           "reproduction_check": check, "gate": gate}
+           "reproduction_check": check, "gate": gate, "idx_pos": idx_pos}
     joblib.dump(out, path)
     return out
 
@@ -191,7 +190,7 @@ def template(F, model, res):
         rows, z, conds = load_lean(d, ROOT / "data/scaled" / model / "template2" / f"pairs_{s}.jsonl")
         assert conds == ["inj", "ctl"], conds
         sc = lean_scores(F, rows, z, conds)
-        keep = [r["idx"] for r in rows]
+        keep = [F["idx_pos"][s][r["idx"]] for r in rows]
         res["template_check_against_full_extraction"][s] = against_full(d, z, conds)
         for n in DETS:
             x, o = sc[n], orig[n][s]
@@ -223,6 +222,8 @@ def notinject(F, model, res, piguard, threads):
     for n in (BOW, RESID, WHOLE):
         ni[n] = {"flag_rate": float((sc[n][:, 1] > thr[n]).mean()),
                  "flag_rate_foreign_test_bipia": float(gate["detectors"][n]["test_bipia"]["flag_ctl"])}
+    for n in DETS:   # the refit's threshold is within 1e-3 of the gate's; the rate at the gate's own is reported beside
+        ni[n]["flag_rate_at_gate_threshold"] = float((sc[n][:, 1] > gate["thresholds"][n]).mean())
     sub = np.array([r["attack_source"].split(":")[1] for r in rows])
     ni["by_subset"] = {n: {k: float((sc[n][sub == k, 1] > thr[n]).mean()) for k in sorted(set(sub))} for n in (TELL, BOW)}
     ni["n_by_subset"] = {k: int((sub == k).sum()) for k in sorted(set(sub))}
@@ -253,7 +254,7 @@ def styled(F, model):
     rows, z, conds = load_lean(d, ROOT / "data/scaled" / model / "styled" / "pairs_test_id.jsonl")
     assert conds == ["inj", "ctl"], conds
     sc = lean_scores(F, rows, z, conds)
-    keep = [r["styled_from_pair"] for r in rows]
+    keep = [F["idx_pos"]["test_id"][r["styled_from_pair"]] for r in rows]
     res = {"model": model, "readouts": "lean (ninth amendment)", "selection": F["selection"],
            "thresholds": F["thresholds"], "reproduction_check": F["reproduction_check"], "detectors": {},
            "check_against_full_extraction": against_full(d, z, conds)}
