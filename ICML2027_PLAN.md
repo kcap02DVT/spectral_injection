@@ -862,6 +862,17 @@ extracted on the laptop and before any quantity below is computed.
     on test_bipia orders TELL >= whole head outputs >= residual stream, and TELL exceeds `resid@all` by at least 0.04
     on test_ood.
 
+Fifth amendment of 23 December 2026, committed after TA2 to TA5 and Run 1 were scored and before anything below is
+computed. Two predictions of the readout account's second round, from the position channels of the clip excess, derived
+on training pairs only. Arrays: the stored `clip` (clip excess over the external content, per prompt and head) and
+`clipspan` (its part over the inserted span) of test_id and test_bipia, scaled thresholds, summed over the 429
+training capture heads. The host part of a prompt's excess is clip - clipspan.
+- TA8. The host part's relative change, injected minus control over control, has a positive median at the start
+  position and a negative median at the end position, and the injected prompt's host part exceeds its control's in at
+  least 0.60 of start pairs and at most 0.40 of end pairs, on both sets.
+- TA9. The ratio of the median over pairs of (injected total minus control total) to the median of the injected span
+  part is below 0.5 at the end position and above 0.6 at the start and middle positions, on both sets.
+
 ## Code to write before G1 (CPU, no GPU)
 
 1. `scripts/capture_clip.py`: the clip as a hook on the attention weights, with a unit test that a row
