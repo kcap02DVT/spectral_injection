@@ -22,6 +22,8 @@ PY=${PY:-python}
 THREADS=${THREADS:-8}
 CHUNKS=${CHUNKS:-4}
 SPECTRAL=${SPECTRAL:-1}
+ST_SITE=${ST_SITE:-../spectral-trust-053/site}    # spectral-trust 0.5.3, unpacked wheel (pinned version), as run_g2_cpu.sh
+export PYTHONPATH="$(cd "$ST_SITE" && pwd)${PYTHONPATH:+:$PYTHONPATH}"
 MODEL=${MODEL:?set MODEL, e.g. MODEL=Qwen2.5-1.5B-Instruct}
 HF=$($PY -c "import sys; sys.path.insert(0, 'scripts'); from cpu_scale_extract import hf_id; print(hf_id('$MODEL'))")
 PAIRS=data/scaled/$MODEL
