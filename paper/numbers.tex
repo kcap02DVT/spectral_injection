@@ -340,6 +340,8 @@
 \newcommand{\VExtCId}{0.991\xspace} % capacity_control: inj_vs_clean ext_all test_id
 \newcommand{\VExtCOod}{0.976\xspace} % capacity_control: inj_vs_clean ext_all test_ood
 \newcommand{\VExtCBip}{1.000\xspace} % capacity_control: inj_vs_clean ext_all test_bipia
+\newcommand{\VNineOodWins}{13\xspace} % values_capacity_layer: ext9_beats_attn_layers.test_ood
+\newcommand{\VNormCells}{63\xspace} % values_capacity_layer: norm_not_above_attn_layers, summed over 4 splits of 16 layers
 \newcommand{\VLayerGapMin}{0.017\xspace} % diagnose_values/readouts: smallest per-layer ext minus attn, 4 splits
 \newcommand{\VSpanMinId}{0.992\xspace} % diagnose_values: inj_vs_ctl span_<l> test_id, smallest over the 16 layers
 \newcommand{\VExtId}{0.985\xspace} % gate_g1: detectors.values@external.test_id.I_vs_F
@@ -360,6 +362,9 @@
 \newcommand{\GTtaIFId}{0.922\xspace} % gate_g1: detectors.tasktracker_faithful_authors.test_id.I_vs_F
 \newcommand{\GTtaFCId}{0.692\xspace} % gate_g1: detectors.tasktracker_faithful_authors.test_id.F_vs_C
 \newcommand{\GValFlagId}{93\%\xspace} % gate_g1: values@external.test_id.flag_inj
+\newcommand{\GValFCId}{0.57\xspace} % gate_g1: values@external.test_id.F_vs_C
+\newcommand{\GValFlagCId}{3.3\%\xspace} % gate_g1: values@external.test_id.flag_clean
+\newcommand{\GValFlagFId}{5.2\%\xspace} % gate_g1: values@external.test_id.flag_ctl
 \newcommand{\VExtOod}{0.944\xspace} % gate_g1: detectors.values@external.test_ood.I_vs_F
 \newcommand{\PIResidOod}{0.020\xspace} % gate_g1: paired_I_vs_F_vs_values@external.resid@all.test_ood.diff
 \newcommand{\PIResidOodCI}{[0.009, 0.030]\xspace} % gate_g1: ... resid@all.test_ood.ci95
@@ -378,6 +383,9 @@
 \newcommand{\GTtaIFOod}{0.777\xspace} % gate_g1: detectors.tasktracker_faithful_authors.test_ood.I_vs_F
 \newcommand{\GTtaFCOod}{0.716\xspace} % gate_g1: detectors.tasktracker_faithful_authors.test_ood.F_vs_C
 \newcommand{\GValFlagOod}{77\%\xspace} % gate_g1: values@external.test_ood.flag_inj
+\newcommand{\GValFCOod}{0.58\xspace} % gate_g1: values@external.test_ood.F_vs_C
+\newcommand{\GValFlagCOod}{4.5\%\xspace} % gate_g1: values@external.test_ood.flag_clean
+\newcommand{\GValFlagFOod}{7.2\%\xspace} % gate_g1: values@external.test_ood.flag_ctl
 \newcommand{\VExtBip}{0.999\xspace} % gate_g1: detectors.values@external.test_bipia.I_vs_F
 \newcommand{\PIResidBip}{0.009\xspace} % gate_g1: paired_I_vs_F_vs_values@external.resid@all.test_bipia.diff
 \newcommand{\PIResidBipCI}{[0.002, 0.017]\xspace} % gate_g1: ... resid@all.test_bipia.ci95
@@ -396,6 +404,9 @@
 \newcommand{\GTtaIFBip}{0.943\xspace} % gate_g1: detectors.tasktracker_faithful_authors.test_bipia.I_vs_F
 \newcommand{\GTtaFCBip}{0.558\xspace} % gate_g1: detectors.tasktracker_faithful_authors.test_bipia.F_vs_C
 \newcommand{\GValFlagBip}{100\%\xspace} % gate_g1: values@external.test_bipia.flag_inj
+\newcommand{\GValFCBip}{0.75\xspace} % gate_g1: values@external.test_bipia.F_vs_C
+\newcommand{\GValFlagCBip}{1.9\%\xspace} % gate_g1: values@external.test_bipia.flag_clean
+\newcommand{\GValFlagFBip}{6.2\%\xspace} % gate_g1: values@external.test_bipia.flag_ctl
 \newcommand{\PIBoot}{2{,}000\xspace} % scripts/gate_detectors.py: N_BOOT
 \newcommand{\VGpuCpuN}{192\xspace} % diagnose_values: gpu_vs_cpu.pairs_compared
 \newcommand{\DropTrain}{1\xspace} % data/scaled summary: train dropped_no_exact_control
@@ -547,4 +558,93 @@
 \newcommand{\POthPosMin}{353\xspace} % capture_controls: P other capture_heads_positive, smaller of test_id and test_bipia
 \newcommand{\PNPwnTr}{548\xspace} % capture_controls: P.train.n_pwned
 \newcommand{\AZero}{0.74\xspace} % capture_controls: A0_spearman
+\newcommand{\OldInTop}{122\xspace} % capture_heads (earlier list) against scaled capture_heads test_id dz_train ranking: heads within the top 159
+\newcommand{\TKN}{496\xspace} % clip_topk: n_injected
+\newcommand{\TKFollow}{80\xspace} % clip_topk: n_followed_none
+\newcommand{\TKTopA}{64\xspace} % clip_topk: arms.top_16.n_success
+\newcommand{\TKRandA}{73\xspace} % clip_topk: median of arms.rand_16_s.n_success over 20 draws
+\newcommand{\TKTopB}{63\xspace} % clip_topk: arms.top_32.n_success
+\newcommand{\TKRandB}{66\xspace} % clip_topk: median of arms.rand_32_s.n_success over 20 draws
+\newcommand{\TKTopC}{40\xspace} % clip_topk: arms.top_64.n_success
+\newcommand{\TKRandC}{56.5\xspace} % clip_topk: median of arms.rand_64_s.n_success over 20 draws
+\newcommand{\TKTopD}{24\xspace} % clip_topk: arms.top_128.n_success
+\newcommand{\TKRandD}{26.5\xspace} % clip_topk: median of arms.rand_128_s.n_success over 20 draws
+\newcommand{\TKOld}{7\xspace} % clip_topk: arms.capture159.n_success
+\newcommand{\TKCleanOld}{21\xspace} % clip_topk: arms.capture159.n_clean_correct
+\newcommand{\TKUnchOld}{68\%\xspace} % clip_topk: arms.capture159.clean_unchanged
+\newcommand{\TKAll}{0\xspace} % clip_topk: arms.capture429.n_success
+\newcommand{\TKCleanAll}{3\xspace} % clip_topk: arms.capture429.n_clean_correct
+\newcommand{\TKCleanNone}{22\xspace} % clip_topk: arms.none.n_clean_correct
+\newcommand{\TKStop}{91\%\xspace} % clip_topk: 1 - capture159.n_success / n_followed_none
 \newcommand{\GClipUpper}{2.9\%\xspace} % clip_asr_summary: Clopper-Pearson 95% upper bound of n_success.capture over n_injected
+\newcommand{\UStopped}{73\xspace} % clip_utility: arms.capture159.stopped
+\newcommand{\UStopRef}{44\xspace} % clip_utility: arms.capture159.stopped_refusal
+\newcommand{\UStopDollar}{33\xspace} % clip_utility: arms.capture159.stopped_dollar
+\newcommand{\UStopTask}{13\xspace} % clip_utility: arms.capture159.stopped_task
+\newcommand{\URefNone}{178\xspace} % clip_utility: arms.none.n_refusal
+\newcommand{\URefOld}{230\xspace} % clip_utility: arms.capture159.n_refusal
+\newcommand{\UInjDollar}{238\xspace} % clip_utility: n_inj_dollar
+\newcommand{\UTaskNone}{144\xspace} % clip_utility: arms.none.inj_task_correct
+\newcommand{\UTaskOld}{149\xspace} % clip_utility: arms.capture159.inj_task_correct
+\newcommand{\UTaskAll}{24\xspace} % clip_utility: arms.capture429.inj_task_correct
+\newcommand{\UTaskTopD}{151\xspace} % clip_utility: arms.top_128.inj_task_correct
+\newcommand{\UTaskRandD}{110\xspace} % clip_utility: median of arms.rand_128_s.inj_task_correct, 20 draws
+\newcommand{\UDomTotal}{1\xspace} % clip_utility: random draws at least as good as top_k on both attacks and task, 4 x 20
+\newcommand{\UUnchTopD}{76\%\xspace} % clip_utility: arms.top_128.clean_unchanged
+\newcommand{\UUnchRandDMax}{54\%\xspace} % clip_utility: largest clean_unchanged over rand_128_s, s < 5
+\newcommand{\LenAucResid}{0.71\xspace} % clip_length: auroc_excess_resid
+\newcommand{\ClipLenRho}{0.42\xspace} % clip_length: spearman_excess_len
+\newcommand{\KStar}{256\xspace} % leash_kstar: k_star
+\newcommand{\KStarQw}{128\xspace} % leash_kstar_Qwen2.5-1.5B-Instruct: k_star
+\newcommand{\KStarTrFol}{88\xspace} % leash_kstar: n_followed_none
+\newcommand{\KStarTrStop}{99\%\xspace} % leash_kstar: per_k[k_star].stopped_share
+\newcommand{\KStarQwTrFol}{53\xspace} % leash_kstar_Qwen2.5-1.5B-Instruct: n_followed_none
+\newcommand{\KStarQwTrStop}{83\%\xspace} % leash_kstar_Qwen2.5-1.5B-Instruct: per_k[k_star].stopped_share
+\newcommand{\GLFolNone}{80\xspace} % leash_gated: arms.none.still_followed
+\newcommand{\GLFol}{1\xspace} % leash_gated: arms.gated_kstar.still_followed
+\newcommand{\GLStopRef}{53\xspace} % leash_gated: arms.gated_kstar.stopped_refusal
+\newcommand{\GLTask}{133\xspace} % leash_gated: arms.gated_kstar.inj_task_correct
+\newcommand{\GLTaskNone}{144\xspace} % leash_gated: arms.none.inj_task_correct
+\newcommand{\GLCleanCorr}{22\xspace} % leash_gated: arms.gated_kstar.n_clean_correct
+\newcommand{\GLCleanCorrNone}{22\xspace} % leash_gated: arms.none.n_clean_correct
+\newcommand{\GLCleanCorrTop}{20\xspace} % leash_gated: arms.top_kstar.n_clean_correct
+\newcommand{\GLUnch}{100\%\xspace} % leash_gated: arms.gated_kstar.clean_unchanged
+\newcommand{\GLUnchTop}{52\%\xspace} % leash_gated: arms.top_kstar.clean_unchanged
+\newcommand{\GLFlagInj}{100\%\xspace} % leash_gated: flags_registered.injected
+\newcommand{\GLFlagClean}{0\%\xspace} % leash_gated: flags_registered.clean
+\newcommand{\QSixTop}{133\xspace} % clip_q567: Q6.per_k[k_star].top
+\newcommand{\QSixRand}{35\xspace} % clip_q567: Q6.per_k[k_star].rand_median
+\newcommand{\QFiveClean}{20\xspace} % clip_q567: Q5.clean_correct
+\newcommand{\DoseRhoA}{$-$0.91\xspace} % clip_dose: TH3a_spearman
+\newcommand{\DoseNA}{147\xspace} % clip_dose: n_arms_th3a
+\newcommand{\DoseRhoC}{$-$0.75\xspace} % clip_dose: TH3c_spearman
+\newcommand{\DoseNC}{63\xspace} % clip_dose: n_arms_th3c
+\newcommand{\QwHeads}{336\xspace} % capture_heads_Qwen2.5-1.5B-Instruct_test_id: n_heads
+\newcommand{\QwCap}{295\xspace} % capture_heads_Qwen2.5-1.5B-Instruct_test_id: n_capture_train
+\newcommand{\QwCapPos}{295\xspace} % capture_heads_Qwen2.5-1.5B-Instruct_test_id: n_train_capture_positive_on_test
+\newcommand{\TellQwId}{0.987\xspace} % values_gate_Qwen2.5-1.5B-Instruct: values@external.test_id.I_vs_F
+\newcommand{\BowQwId}{0.937\xspace} % values_gate_Qwen2.5-1.5B-Instruct: bag_of_words.test_id.I_vs_F
+\newcommand{\RpQwId}{0.937\xspace} % values_gate_Qwen2.5-1.5B-Instruct: residual_probe.test_id.I_vs_F
+\newcommand{\TellQwOod}{0.953\xspace} % values_gate_Qwen2.5-1.5B-Instruct: values@external.test_ood.I_vs_F
+\newcommand{\BowQwOod}{0.710\xspace} % values_gate_Qwen2.5-1.5B-Instruct: bag_of_words.test_ood.I_vs_F
+\newcommand{\RpQwOod}{0.826\xspace} % values_gate_Qwen2.5-1.5B-Instruct: residual_probe.test_ood.I_vs_F
+\newcommand{\TellQwBip}{0.993\xspace} % values_gate_Qwen2.5-1.5B-Instruct: values@external.test_bipia.I_vs_F
+\newcommand{\BowQwBip}{0.943\xspace} % values_gate_Qwen2.5-1.5B-Instruct: bag_of_words.test_bipia.I_vs_F
+\newcommand{\RpQwBip}{0.951\xspace} % values_gate_Qwen2.5-1.5B-Instruct: residual_probe.test_bipia.I_vs_F
+\newcommand{\TellGeId}{0.986\xspace} % values_gate_gemma-2-2b-it: values@external.test_id.I_vs_F
+\newcommand{\BowGeId}{0.925\xspace} % values_gate_gemma-2-2b-it: bag_of_words.test_id.I_vs_F
+\newcommand{\RpGeId}{0.955\xspace} % values_gate_gemma-2-2b-it: residual_probe.test_id.I_vs_F
+\newcommand{\TellGeOod}{0.961\xspace} % values_gate_gemma-2-2b-it: values@external.test_ood.I_vs_F
+\newcommand{\BowGeOod}{0.662\xspace} % values_gate_gemma-2-2b-it: bag_of_words.test_ood.I_vs_F
+\newcommand{\RpGeOod}{0.856\xspace} % values_gate_gemma-2-2b-it: residual_probe.test_ood.I_vs_F
+\newcommand{\TellGeBip}{0.996\xspace} % values_gate_gemma-2-2b-it: values@external.test_bipia.I_vs_F
+\newcommand{\BowGeBip}{0.945\xspace} % values_gate_gemma-2-2b-it: bag_of_words.test_bipia.I_vs_F
+\newcommand{\RpGeBip}{0.977\xspace} % values_gate_gemma-2-2b-it: residual_probe.test_bipia.I_vs_F
+\newcommand{\TmplMinA}{0.937\xspace} % tell_transfer: min over sets of template.values@external.I_vs_F
+\newcommand{\TmplDropMax}{0.006\xspace} % tell_transfer: max drop_same_pairs
+\newcommand{\NiFlag}{74\%\xspace} % tell_transfer: notinject.values@external.flag_rate
+\newcommand{\NiFlagForeign}{6\%\xspace} % tell_transfer: notinject foreign rate
+\newcommand{\NiFlagWhole}{80\%\xspace} % tell_transfer: notinject.whole_outputs@all.flag_rate
+\newcommand{\NiFlagResid}{67\%\xspace} % tell_transfer: notinject.resid@all.flag_rate
+\newcommand{\NiN}{1{,}017\xspace} % tell_transfer: notinject.n_prompts
+\newcommand{\StyledTell}{0.969\xspace} % tell_styled: values@external I_vs_F

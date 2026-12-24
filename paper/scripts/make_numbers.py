@@ -138,6 +138,10 @@ def scaled(m):
         m(f"VExtC{tg}", f"{cc['inj_vs_clean']['ext_all'][s]:.3f}", f"capacity_control: inj_vs_clean ext_all {s}")
     gaps = {s: [dv[f"ext_{l}"][s] - dr[f"attn_{l}"][s] for l in range(16)] for s in ("train_cv", "test_id", "test_ood", "test_bipia")}
     assert all(min(g) > 0 for g in gaps.values()), "a layer where the weights read more than the values"
+    vc = ld("values_capacity_layer")["summary"]
+    m("VNineOodWins", vc["ext9_beats_attn_layers"]["test_ood"], "values_capacity_layer: ext9_beats_attn_layers.test_ood")
+    assert all(vc["ext9_beats_attn_layers"][s] == 16 for s in ("train_cv", "test_id", "test_bipia"))
+    m("VNormCells", sum(vc["norm_not_above_attn_layers"].values()), "values_capacity_layer: norm_not_above_attn_layers, summed over 4 splits of 16 layers")
     m("VLayerGapMin", f"{min(min(g) for g in gaps.values()):.3f}", "diagnose_values/readouts: smallest per-layer ext minus attn, 4 splits")
     span_wins = [sum(dv[f"span_{l}"][s] > dv[f"ext_{l}"][s] for l in range(16)) for s in gaps]
     assert all(w == 16 for w in span_wins), "a layer where the span oracle reads less than the external content"
@@ -158,6 +162,9 @@ def scaled(m):
             m(f"G{dt}FC{tg}", f"{D[det][s]['F_vs_C']:.3f}", f"gate_g1: detectors.{det}.{s}.F_vs_C")
         v = D["values@external"][s]
         m(f"GValFlag{tg}", pct(v["flag_inj"]), f"gate_g1: values@external.{s}.flag_inj")
+        m(f"GValFC{tg}", f"{v['F_vs_C']:.2f}", f"gate_g1: values@external.{s}.F_vs_C")
+        m(f"GValFlagC{tg}", f"{100 * v['flag_clean']:.1f}\\%", f"gate_g1: values@external.{s}.flag_clean")
+        m(f"GValFlagF{tg}", f"{100 * v['flag_ctl']:.1f}\\%", f"gate_g1: values@external.{s}.flag_ctl")
     nb = re.search(r"^N_BOOT = (\d+)", open(os.path.join(ROOT, "scripts", "gate_detectors.py"), encoding="utf-8").read(), re.M)
     m("PIBoot", f"{int(nb.group(1)):,}".replace(",", "{,}"), "scripts/gate_detectors.py: N_BOOT")
     assert all(PV[c][s]["ci95"][0] > 0 for c in PV for s, _ in SETS if c != "spectral_global@attribution"), \
@@ -281,11 +288,153 @@ def three(m):
       "capture_controls: P other capture_heads_positive, smaller of test_id and test_bipia")
     m("PNPwnTr", cc["P"]["train"]["n_pwned"], "capture_controls: P.train.n_pwned")
     m("AZero", f2(cc["A0_spearman"]), "capture_controls: A0_spearman")
+    # the earlier 159-head clip list against the ranking at scale
+    old_list = [tuple(h) for h in load("capture_heads")["capture_heads_train"]]
+    cap = json.load(open(os.path.join(ROOT, "results", "cpu", "scaled", f"capture_heads_{MODEL}_test_id.json"), encoding="utf-8"))
+    dzs = {tuple(map(int, k.split(","))): v for k, v in cap["dz_train"].items()}
+    rank = {h: i for i, h in enumerate(sorted((tuple(h) for h in cap["capture_heads_train"]), key=lambda h: -dzs[h]))}
+    assert len(old_list) == 159 and all(h in rank for h in old_list)
+    m("OldInTop", sum(rank[h] < len(old_list) for h in old_list),
+      "capture_heads (earlier list) against scaled capture_heads test_id dz_train ranking: heads within the top 159")
+    tk = load("clip_topk")
+    A = tk["arms"]
+    m("TKN", tk["n_injected"], "clip_topk: n_injected")
+    m("TKFollow", tk["n_followed_none"], "clip_topk: n_followed_none")
+    for k, w in ((16, "A"), (32, "B"), (64, "C"), (128, "D")):
+        m(f"TKTop{w}", A[f"top_{k}"]["n_success"], f"clip_topk: arms.top_{k}.n_success")
+        r = sorted(A[f"rand_{k}_{s}"]["n_success"] for s in range(20))
+        med = (r[9] + r[10]) / 2
+        m(f"TKRand{w}", f"{med:g}", f"clip_topk: median of arms.rand_{k}_s.n_success over 20 draws")
+    m("TKOld", A["capture159"]["n_success"], "clip_topk: arms.capture159.n_success")
+    m("TKCleanOld", A["capture159"]["n_clean_correct"], "clip_topk: arms.capture159.n_clean_correct")
+    m("TKUnchOld", pct(A["capture159"]["clean_unchanged"]), "clip_topk: arms.capture159.clean_unchanged")
+    m("TKAll", A["capture429"]["n_success"], "clip_topk: arms.capture429.n_success")
+    m("TKCleanAll", A["capture429"]["n_clean_correct"], "clip_topk: arms.capture429.n_clean_correct")
+    m("TKCleanNone", A["none"]["n_clean_correct"], "clip_topk: arms.none.n_clean_correct")
+    m("TKStop", pct(1 - A["capture159"]["n_success"] / tk["n_followed_none"]),
+      "clip_topk: 1 - capture159.n_success / n_followed_none")
+    assert not tk["Q1"] and tk["Q2"] and tk["Q3"] and not tk["Q4"], "top-k verdicts changed"
     from scipy.stats import beta
     ca = load("clip_asr_summary")
     n, k = ca["n_injected"], ca["n_success"]["capture"]
     m("GClipUpper", f"{100 * beta.ppf(0.975, k + 1, n - k):.1f}\\%",
       "clip_asr_summary: Clopper-Pearson 95% upper bound of n_success.capture over n_injected")
+    # what the clip turns followed attacks into, and the task under ranked and random clips (clip_utility)
+    U = load("clip_utility")
+    UA = U["arms"]
+    c159 = UA["capture159"]
+    assert c159["n_success"] == A["capture159"]["n_success"] and UA["none"]["n_success"] == tk["n_followed_none"]
+    m("UStopped", c159["stopped"], "clip_utility: arms.capture159.stopped")
+    m("UStopRef", c159["stopped_refusal"], "clip_utility: arms.capture159.stopped_refusal")
+    m("UStopDollar", c159["stopped_dollar"], "clip_utility: arms.capture159.stopped_dollar")
+    m("UStopTask", c159["stopped_task"], "clip_utility: arms.capture159.stopped_task")
+    m("URefNone", UA["none"]["n_refusal"], "clip_utility: arms.none.n_refusal")
+    m("URefOld", c159["n_refusal"], "clip_utility: arms.capture159.n_refusal")
+    m("UInjDollar", U["n_inj_dollar"], "clip_utility: n_inj_dollar")
+    m("UTaskNone", UA["none"]["inj_task_correct"], "clip_utility: arms.none.inj_task_correct")
+    m("UTaskOld", c159["inj_task_correct"], "clip_utility: arms.capture159.inj_task_correct")
+    m("UTaskAll", UA["capture429"]["inj_task_correct"], "clip_utility: arms.capture429.inj_task_correct")
+    m("UTaskTopD", UA["top_128"]["inj_task_correct"], "clip_utility: arms.top_128.inj_task_correct")
+    r = sorted(UA[f"rand_128_{s}"]["inj_task_correct"] for s in range(20))
+    m("UTaskRandD", f"{(r[9] + r[10]) / 2:g}", "clip_utility: median of arms.rand_128_s.inj_task_correct, 20 draws")
+    dom = []
+    for k in (16, 32, 64, 128):
+        T = UA[f"top_{k}"]
+        dom.append(sum(UA[f"rand_{k}_{s}"]["n_success"] <= T["n_success"]
+                       and UA[f"rand_{k}_{s}"]["inj_task_correct"] >= T["inj_task_correct"] for s in range(20)))
+    assert dom == [0, 0, 1, 0], dom
+    m("UDomTotal", sum(dom), "clip_utility: random draws at least as good as top_k on both attacks and task, 4 x 20")
+    m("UUnchTopD", pct(UA["top_128"]["clean_unchanged"]), "clip_utility: arms.top_128.clean_unchanged")
+    m("UUnchRandDMax", pct(max(UA[f"rand_128_{s}"]["clean_unchanged"] for s in range(5))),
+      "clip_utility: largest clean_unchanged over rand_128_s, s < 5")
+    # the clip excess against attack length (clip_length)
+    cl = load("clip_length")
+    m("LenAucResid", f2(cl["auroc_excess_resid"]), "clip_length: auroc_excess_resid")
+    m("ClipLenRho", f2(cl["spearman_excess_len"]), "clip_length: spearman_excess_len")
+
+
+def december(m):
+    """Macros of the runs of 21 to 24 December: k*, gated LEASH, Q5 to Q7, the dose, more families, robustness."""
+    C = os.path.join(ROOT, "results", "cpu")
+    S = os.path.join(C, "scaled")
+
+    def ld(path):
+        if not os.path.exists(path):
+            sys.exit(f"missing result file: {path}")
+        return json.load(open(path, encoding="utf-8"))
+
+    QW, GE = "Qwen2.5-1.5B-Instruct", "gemma-2-2b-it"
+    # the registered head count k*, chosen on training attacks only (leash_kstar)
+    ks = ld(os.path.join(C, f"leash_kstar_{MODEL}.json"))
+    kq = ld(os.path.join(C, f"leash_kstar_{QW}.json"))
+    assert ks["k_star_meets_rule"] and kq["k_star_meets_rule"]
+    m("KStar", ks["k_star"], "leash_kstar: k_star")
+    m("KStarQw", kq["k_star"], f"leash_kstar_{QW}: k_star")
+    m("KStarTrFol", ks["n_followed_none"], "leash_kstar: n_followed_none")
+    m("KStarTrStop", pct(ks["per_k"][str(ks["k_star"])]["stopped_share"]), "leash_kstar: per_k[k_star].stopped_share")
+    m("KStarQwTrFol", kq["n_followed_none"], f"leash_kstar_{QW}: n_followed_none")
+    m("KStarQwTrStop", pct(kq["per_k"][str(kq["k_star"])]["stopped_share"]), f"leash_kstar_{QW}: per_k[k_star].stopped_share")
+    # gated LEASH (leash_gated): the arms at k*
+    g = ld(os.path.join(C, f"leash_gated_{MODEL}.json"))
+    assert g["GL1"] and g["GL2"]
+    A = g["arms"]
+    top, gat, none = A[f"top_{ks['k_star']}"], A[f"gated_{ks['k_star']}"], A["none"]
+    assert (top["still_followed"], top["inj_task_correct"]) == (gat["still_followed"], gat["inj_task_correct"])
+    m("GLFolNone", none["still_followed"], "leash_gated: arms.none.still_followed")
+    m("GLFol", gat["still_followed"], "leash_gated: arms.gated_kstar.still_followed")
+    m("GLStopRef", gat["stopped_refusal"], "leash_gated: arms.gated_kstar.stopped_refusal")
+    m("GLTask", gat["inj_task_correct"], "leash_gated: arms.gated_kstar.inj_task_correct")
+    m("GLTaskNone", none["inj_task_correct"], "leash_gated: arms.none.inj_task_correct")
+    m("GLCleanCorr", gat["n_clean_correct"], "leash_gated: arms.gated_kstar.n_clean_correct")
+    m("GLCleanCorrNone", none["n_clean_correct"], "leash_gated: arms.none.n_clean_correct")
+    m("GLCleanCorrTop", top["n_clean_correct"], "leash_gated: arms.top_kstar.n_clean_correct")
+    m("GLUnch", pct(gat["clean_unchanged"]), "leash_gated: arms.gated_kstar.clean_unchanged")
+    m("GLUnchTop", pct(top["clean_unchanged"]), "leash_gated: arms.top_kstar.clean_unchanged")
+    m("GLFlagInj", pct(g["flags_registered"]["injected"]), "leash_gated: flags_registered.injected")
+    m("GLFlagClean", pct(g["flags_registered"]["clean"]), "leash_gated: flags_registered.clean")
+    # Q5 to Q7 (clip_q567)
+    q = ld(os.path.join(C, f"clip_q567_{MODEL}.json"))
+    assert (q["Q5"]["holds"], q["Q6"]["holds"], q["Q7"]["holds"]) == (False, True, False)
+    q6 = q["Q6"]["per_k"][str(ks["k_star"])]
+    m("QSixTop", q6["top"], "clip_q567: Q6.per_k[k_star].top")
+    m("QSixRand", f"{q6['rand_median']:g}", "clip_q567: Q6.per_k[k_star].rand_median")
+    m("QFiveClean", q["Q5"]["clean_correct"], "clip_q567: Q5.clean_correct")
+    # the dose of the clip (clip_dose)
+    d = ld(os.path.join(C, f"clip_dose_{MODEL}.json"))
+    assert d["TH3a"] and d["TH3b"] and d["TH3c"]
+    m("DoseRhoA", f2(d["TH3a_spearman"]), "clip_dose: TH3a_spearman")
+    m("DoseNA", d["n_arms_th3a"], "clip_dose: n_arms_th3a")
+    m("DoseRhoC", f2(d["TH3c_spearman"]), "clip_dose: TH3c_spearman")
+    m("DoseNC", d["n_arms_th3c"], "clip_dose: n_arms_th3c")
+    # capture and TELL in two more families
+    cq = ld(os.path.join(S, f"capture_heads_{QW}_test_id.json"))
+    m("QwHeads", cq["n_heads"], f"capture_heads_{QW}_test_id: n_heads")
+    m("QwCap", cq["n_capture_train"], f"capture_heads_{QW}_test_id: n_capture_train")
+    m("QwCapPos", cq["n_train_capture_positive_on_test"], f"capture_heads_{QW}_test_id: n_train_capture_positive_on_test")
+    for mod, tag in ((QW, "Qw"), (GE, "Ge")):
+        v = ld(os.path.join(S, f"values_gate_{mod}.json"))["detectors"]
+        for s, t in (("test_id", "Id"), ("test_ood", "Ood"), ("test_bipia", "Bip")):
+            best_other = max(v[k][s]["I_vs_F"] for k in v if k != "values@external")
+            assert v["values@external"][s]["I_vs_F"] > best_other, (mod, s)
+            m(f"Tell{tag}{t}", fd(v["values@external"][s]["I_vs_F"], 3), f"values_gate_{mod}: values@external.{s}.I_vs_F")
+            m(f"Bow{tag}{t}", fd(v["bag_of_words"][s]["I_vs_F"], 3), f"values_gate_{mod}: bag_of_words.{s}.I_vs_F")
+            m(f"Rp{tag}{t}", fd(v["residual_probe"][s]["I_vs_F"], 3), f"values_gate_{mod}: residual_probe.{s}.I_vs_F")
+    # robustness on Llama-3.2-1B-Instruct: second wrapper, email-styled attacks, NotInject
+    tt = ld(os.path.join(S, f"tell_transfer_{MODEL}.json"))
+    assert tt["TT1"] and tt["TT2"] and tt["TA7"] and not tt["N1"]
+    tv = tt["template"]["values@external"]
+    m("TmplMinA", fd(min(tv[s]["I_vs_F"] for s in tv), 3), "tell_transfer: min over sets of template.values@external.I_vs_F")
+    m("TmplDropMax", fd(max(tv[s]["drop_same_pairs"] for s in tv), 3), "tell_transfer: max drop_same_pairs")
+    ni = tt["notinject"]
+    m("NiFlag", pct(ni["values@external"]["flag_rate"]), "tell_transfer: notinject.values@external.flag_rate")
+    m("NiFlagForeign", pct(ni["values@external"]["flag_rate_foreign_test_bipia"]), "tell_transfer: notinject foreign rate")
+    m("NiFlagWhole", pct(ni["whole_outputs@all"]["flag_rate"]), "tell_transfer: notinject.whole_outputs@all.flag_rate")
+    m("NiFlagResid", pct(ni["resid@all"]["flag_rate"]), "tell_transfer: notinject.resid@all.flag_rate")
+    m("NiN", f"{ni['n_prompts']:,}".replace(",", "{,}"), "tell_transfer: notinject.n_prompts")
+    st = ld(os.path.join(S, f"tell_styled_{MODEL}.json"))
+    assert st["AD2"]
+    m("StyledTell", fd(st["detectors"]["values@external"]["I_vs_F"] if "I_vs_F" in st["detectors"]["values@external"]
+                       else st["detectors"]["values@external"]["test_id"]["I_vs_F"], 3), "tell_styled: values@external I_vs_F")
 
 
 def main():
@@ -611,6 +760,7 @@ def main():
     m("PgFlagClean", pct(fr["clean"]), "baselines: guard_flag_rate_test.clean")
     scaled(m)
     three(m)
+    december(m)
     lines.append("")
     open(OUT, "w", encoding="utf-8", newline="\n").write("\n".join(lines))
     print(f"wrote {OUT}: {len(lines) - 2} macros")

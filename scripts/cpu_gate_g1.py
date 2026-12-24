@@ -26,6 +26,16 @@ foreign-text flag rate is within two points of its clean flag rate.
     python scripts/cpu_gate_g1.py            # writes results/cpu/scaled/gate_g1_<model>.json
     python scripts/cpu_gate_g1.py --classifiers-only  # cache PIGuard and ProtectAI scores per set first
     python scripts/cpu_gate_g1.py --selftest # the verdict logic on synthetic scores
+
+Another model (results/scaled/<short>/, written by the same pipeline with --model):
+
+    python scripts/cpu_gate_g1.py --model Qwen/Qwen2.5-7B-Instruct
+
+reads results/cpu/scaled/attribution_heads_<short>.json (required), the Attention Tracker heads of
+results/cpu/scaled/attention_tracker_heads_<short>.json (scripts/cpu_attention_tracker.py --select-only), the
+TaskTracker layers baselines.tasktracker.layers_for(L), and the readout selection of
+results/cpu/scaled/anchored_readout_<short>.json when it exists (otherwise (k, C, layer) are selected here on the
+training pairs with the same grids and rule). Prompt Guard 2 is scored by its port when guard.npy is absent.
 """
 import argparse
 import json
@@ -85,17 +95,27 @@ def splits():
 
 def run(threads):
     """Fit and read every detector, then write the gate JSON."""
-    sel = json.load(open(ROOT / f"results/cpu/scaled/anchored_readout_{MODEL}.json", encoding="utf-8"))["readouts"]
+    default = MODEL == "Llama-3.2-1B-Instruct"
+    sel_path = ROOT / f"results/cpu/scaled/anchored_readout_{MODEL}.json"
+    sel = json.load(open(sel_path, encoding="utf-8"))["readouts"] if (default or sel_path.exists()) else None
     att = json.load(open(ROOT / f"results/cpu/scaled/attribution_heads_{MODEL}.json", encoding="utf-8"))
     attr_rank = [tuple(x) for x in att["ranking_train"]]
     S = splits()
+    kw = {}
+    if not default:
+        from baselines.tasktracker import layers_for
+        at = json.load(open(ROOT / f"results/cpu/scaled/attention_tracker_heads_{MODEL}.json", encoding="utf-8"))
+        kw = {"at_heads": [tuple(h) for h in at["important_heads"]], "tt_layers": layers_for(S["train"].anch.shape[2])}
     scores, thr, used = fit_detectors(S["train"], {t: S[t] for t in TESTS}, attr_rank, sel, threads,
-                                      rennervate=True, compute_pg2=False)
+                                      rennervate=True, compute_pg2=not default, **kw)
     res = evaluate(scores, thr, {t: S[t].groups for t in TESTS}, np.random.default_rng(0))
     res["missing_registered"] = [n for n in ("prompt_guard_2",) if n not in scores]
     res["provisional"] = bool(res["missing_registered"])           # a registered detector is absent
     res["unregistered_included"] = [n for n in ("rennervate", "rennervate_soft", "encoder_ft") if n in scores]
     res["thresholds"] = thr
+    if not default:
+        res["model"], res["selection_used"] = MODEL, used
+        res["selection_source"] = "anchored_readout json" if sel is not None else "selected here on train"
     path = ROOT / f"results/cpu/scaled/gate_g1_{MODEL}.json"
     json.dump(res, open(path, "w", encoding="utf-8"), indent=1)
     for n, d in res["detectors"].items():
@@ -132,13 +152,16 @@ def selftest():
 
 
 def main():
+    global ROOT, MODEL
     ap = argparse.ArgumentParser()
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--classifiers-only", action="store_true")
     ap.add_argument("--root", type=Path, default=None)
+    ap.add_argument("--model", default=MODEL, help="HF id or bare meta-llama name; folders use the short name")
     args = ap.parse_args()
-    global ROOT
+    from model_ids import resolve
+    MODEL = resolve(args.model)[1]
     ROOT = args.root or ROOT
     if args.selftest:
         selftest()

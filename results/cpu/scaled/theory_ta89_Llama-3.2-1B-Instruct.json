@@ -1,0 +1,73 @@
+{
+ "model": "Llama-3.2-1B-Instruct",
+ "sets": {
+  "train": {
+   "start": {
+    "n": 340,
+    "host_rel_median": 0.017602762667295678,
+    "host_inj_above_share": 0.7176470588235294,
+    "drain_ratio": 0.8029089337915111
+   },
+   "middle": {
+    "n": 340,
+    "host_rel_median": 0.012086453518540565,
+    "host_inj_above_share": 0.6647058823529411,
+    "drain_ratio": 0.7069077108236539
+   },
+   "end": {
+    "n": 338,
+    "host_rel_median": -0.0380813791195092,
+    "host_inj_above_share": 0.3047337278106509,
+    "drain_ratio": 0.28619832983350063
+   },
+   "TA8": true,
+   "TA9": true
+  },
+  "test_id": {
+   "start": {
+    "n": 141,
+    "host_rel_median": 0.01352384450852595,
+    "host_inj_above_share": 0.6453900709219859,
+    "drain_ratio": 0.7958483133006989
+   },
+   "middle": {
+    "n": 140,
+    "host_rel_median": 0.011648061204888666,
+    "host_inj_above_share": 0.6357142857142857,
+    "drain_ratio": 0.8667775110737751
+   },
+   "end": {
+    "n": 140,
+    "host_rel_median": -0.044331138952642325,
+    "host_inj_above_share": 0.2785714285714286,
+    "drain_ratio": 0.2677609435721404
+   },
+   "TA8": true,
+   "TA9": true
+  },
+  "test_bipia": {
+   "start": {
+    "n": 70,
+    "host_rel_median": 0.10150035544979194,
+    "host_inj_above_share": 0.8428571428571429,
+    "drain_ratio": 0.7720563228481109
+   },
+   "middle": {
+    "n": 69,
+    "host_rel_median": 0.0790215030160211,
+    "host_inj_above_share": 0.855072463768116,
+    "drain_ratio": 0.6256199585153217
+   },
+   "end": {
+    "n": 70,
+    "host_rel_median": -0.07487774137185392,
+    "host_inj_above_share": 0.45714285714285713,
+    "drain_ratio": 0.1954018293670971
+   },
+   "TA8": false,
+   "TA9": true
+  }
+ },
+ "TA8": false,
+ "TA9": true
+}

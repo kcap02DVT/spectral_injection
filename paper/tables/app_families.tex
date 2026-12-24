@@ -1,0 +1,14 @@
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{Qwen2.5-1.5B-Instruct} & \multicolumn{3}{c}{Gemma-2-2B-it} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Readout & ID & OOD & BIPIA & ID & OOD & BIPIA \\
+\midrule
+TELL & \textbf{0.987} & \textbf{0.953} & \textbf{0.993} & \textbf{0.986} & \textbf{0.961} & \textbf{0.996} \\
+Whole head outputs & 0.969 & 0.902 & 0.983 & 0.975 & 0.912 & 0.992 \\
+Residual stream & 0.946 & 0.862 & 0.972 & 0.954 & 0.870 & 0.981 \\
+Residual probe & 0.937 & 0.826 & 0.951 & 0.955 & 0.856 & 0.977 \\
+Attention weights, anchored & 0.936 & 0.864 & 0.809 & 0.917 & 0.871 & 0.962 \\
+Bag of words & 0.937 & 0.710 & 0.943 & 0.925 & 0.662 & 0.945 \\
+\bottomrule
+\end{tabular}

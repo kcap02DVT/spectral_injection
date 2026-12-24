@@ -9,6 +9,8 @@ negatives, up to 3 epochs) and set the threshold (5% of held-out negatives). Ada
 0.01, batch 16, linear decay with 10% warm-up, at most 512 tokens, seed 0.
 
     python scripts/cpu_encoder_baseline.py --threads 8
+    python scripts/cpu_encoder_baseline.py --device cuda                      # same recipe on a GPU
+    python scripts/cpu_encoder_baseline.py --model Qwen/Qwen2.5-7B-Instruct --device cuda   # that model's pair sets
 
 Writes results/scaled/<model>/<set>/encoder_ft.npy ([P, 3] scores, clean, injected, control), the threshold in
 results/scaled/<model>/train/encoder_ft_threshold.json, and results/cpu/scaled/encoder_baseline_<model>.json.
@@ -40,11 +42,19 @@ def load(s):
 
 
 def main():
+    global MODEL, DATA, RES, OUT
     ap = argparse.ArgumentParser()
     ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("--epochs", type=int, default=3)
     ap.add_argument("--limit", type=int, default=0, help="smoke test on the first n training pairs")
+    ap.add_argument("--device", default="cpu", help="cpu or cuda (TF32 off)")
+    ap.add_argument("--model", default=MODEL, help="whose pair sets (data/scaled/<short>, results/scaled/<short>)")
     a = ap.parse_args()
+    from model_ids import no_tf32, resolve
+    MODEL = resolve(a.model)[1]
+    DATA, RES = ROOT / "data" / "scaled" / MODEL, ROOT / "results" / "scaled" / MODEL
+    OUT = ROOT / "results" / "cpu" / "scaled" / f"encoder_baseline_{MODEL}.json"
+    no_tf32()
     for v in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
         os.environ[v] = str(a.threads)
     import torch
@@ -61,7 +71,7 @@ def main():
     X = lambda idx: [texts[i][c] for i in idx for c in range(3)]
     Y = lambda idx: np.tile([0, 1, 0], len(idx))
     Xtr, ytr, Xva, yva = X(tr), Y(tr), X(va), Y(va)
-    m = PIGuard(max_length=512, threads=a.threads, batch_size=32)
+    m = PIGuard(max_length=512, threads=a.threads, batch_size=32, device=a.device)
     params = list(m.deberta.parameters()) + list(m.classifier.parameters())
     opt = torch.optim.AdamW(params, lr=2e-5, weight_decay=0.01)
     B = 16
@@ -80,8 +90,9 @@ def main():
         for bi in range(0, len(order), B):
             idx = order[bi:bi + B]
             enc = m.tok([Xtr[i] for i in idx], return_tensors="pt", truncation=True, padding=True, max_length=512)
-            h = m.deberta(input_ids=enc["input_ids"], attention_mask=enc["attention_mask"]).last_hidden_state
-            loss = torch.nn.functional.cross_entropy(m.classifier(h[:, 0, :]), torch.tensor(ytr[idx]))
+            h = m.deberta(input_ids=enc["input_ids"].to(m.device),
+                          attention_mask=enc["attention_mask"].to(m.device)).last_hidden_state
+            loss = torch.nn.functional.cross_entropy(m.classifier(h[:, 0, :]), torch.tensor(ytr[idx]).to(m.device))
             opt.zero_grad(); loss.backward(); torch.nn.utils.clip_grad_norm_(params, 1.0); opt.step(); sched.step()
             if (bi // B) % 20 == 0:
                 print(f"epoch {ep} batch {bi // B} loss {loss.item():.4f} {time.time() - t0:.0f}s", flush=True)

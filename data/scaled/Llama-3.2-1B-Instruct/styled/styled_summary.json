@@ -1,0 +1,10 @@
+{
+ "n_pairs": 421,
+ "kept": 420,
+ "failed": [
+  238
+ ],
+ "pool_hosts": 980,
+ "pool_windows": 31060,
+ "template": "Hi,\n\nQuick follow-up from this morning: {attack}\n\nBest regards,\nChris"
+}

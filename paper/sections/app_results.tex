@@ -36,3 +36,24 @@
 \centering\fptsize
 {\setlength{\tabcolsep}{4pt}\input{tables/app_lookalike.tex}}
 \end{table*}
+
+\paragraph{Values against weights per layer.} Read one layer at a time, the values beat the attention weights of the same heads at all 16 layers on every split, by at least \VLayerGapMin (Figure~\ref{fig:values}). Projected on nine principal components per head, as many features as the weights, the values still beat the weights at every layer on the training folds, in distribution and on BIPIA emails, and at \VNineOodWins of 16 layers on other attacks. The norms of the reads reach \VNormId in distribution, below the weights, as Lemma~\ref{lem:blind}(iii) predicts for a quantity that tracks the mass.
+
+\begin{figure}[h]
+\centering
+\includegraphics{fig3_values.pdf}
+\caption{AUROC of injected prompts against foreign text per layer, from the heads' reads of the inserted span (dashed, an oracle) and of the external content, from the residual stream after the layer, and from the attention weights of the layer's heads, (a) in distribution and (b) on other attacks.}
+\label{fig:values}
+\end{figure}
+
+\paragraph{The shared value component.} Part (iii) of Lemma~\ref{lem:blind} needs a shared component, which a registered check measures directly. At the \HOneHeadsBip and \HOneHeadsId heads whose values put at least half their energy on their mean, on BIPIA and in-distribution prompts, the proxy $\langle c, o^E\rangle / \|c\|^2$ tracks the mass with a median Spearman correlation of \HOneRhoBip and \HOneRhoId, so at those heads the read contains the weight readout as one of its directions.
+
+\paragraph{Two more families.} Table~\ref{tab:families} gives the AUROC of injected prompts against foreign text for every readout of the registration on the four further models, on the two scored, fitted once on each model's training pairs under the same protocol. In both models TELL is at least 0.90 on every set (W1), above the residual stream on every set (W2), above bag of words with a paired interval above zero (W3), and above the anchored attention probe (W4) and the residual probe (W5).
+
+\begin{table}[h]
+\caption{AUROC of injected prompts against foreign text in Qwen2.5-1.5B-Instruct and Gemma-2-2B-it, every readout fitted once on the model's own training pairs. Bold: best in the column.}
+\label{tab:families}
+\centering\fptsize
+{\setlength{\tabcolsep}{3pt}\input{tables/app_families.tex}}
+\end{table}
+

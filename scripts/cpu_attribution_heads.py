@@ -19,6 +19,10 @@ capture heads are those of the scaled training set. A1 then also reports the hyp
     python scripts/cpu_attribution_heads.py --scaled --threads 8 --st-src ../spectral-trust-055/src
 
 Writes results/cpu/attribution_heads_<model>.json, or results/cpu/scaled/attribution_heads_<model>.json.
+
+Another model, scaled mode only (data/scaled/<short>, results/scaled/<short>):
+
+    python scripts/cpu_attribution_heads.py --scaled --model Qwen/Qwen2.5-7B-Instruct --device cuda --st-src SRC
 """
 import argparse
 import json
@@ -45,12 +49,20 @@ N_VERIFY = 8
 
 
 def main():
+    global MODEL, HF
     ap = argparse.ArgumentParser()
     ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("--st-src", type=Path, required=True, help="src folder of spectral-trust 0.5.x")
     ap.add_argument("--scaled", action="store_true")
     ap.add_argument("--only", default=None, help="scaled mode: extract one split and stop (train or test_id)")
+    ap.add_argument("--model", default=MODEL, help="scaled mode: HF id or bare meta-llama name")
+    ap.add_argument("--device", default="cpu", help="cpu or cuda (float32, TF32 off)")
     args = ap.parse_args()
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from model_ids import no_tf32, resolve
+    HF, MODEL = resolve(args.model)
+    assert args.scaled or MODEL == "Llama-3.2-1B-Instruct", "other models: --scaled only"
+    no_tf32()
     if args.scaled:
         os.environ.setdefault("SI_DATE_STRING", "26 Jul 2024")
     torch.set_num_threads(args.threads)
@@ -60,12 +72,12 @@ def main():
     from transformers import AutoModelForCausalLM, AutoTokenizer
     tok = AutoTokenizer.from_pretrained(HF, local_files_only=True)
     model = AutoModelForCausalLM.from_pretrained(HF, dtype=torch.float32, local_files_only=True,
-                                                 attn_implementation="eager").eval()
+                                                 attn_implementation="eager").eval().to(args.device)
     L, H = model.config.num_hidden_layers, model.config.num_attention_heads
 
     def ids_of(segments):
         lp = build_labelled_prompt_from_segments(tok, segments, system_prompt=DEFAULT_SYSTEM_PROMPT)
-        return torch.tensor([list(lp.input_ids)])
+        return torch.tensor([list(lp.input_ids)], device=args.device)
 
     t0 = time.time()
     out = {"model": MODEL, "library": getattr(st, "__version__", "src"), "n_layers": L, "n_heads": H, "splits": {}}
@@ -158,7 +170,7 @@ def scaled(args, st, tok, model, ids_of, L, H, t0):
 
             res = att.attribute(metric, sites=("z",))
             assert [(s.layer, s.head) for s in res.specs] == [(l, h) for l in range(L) for h in range(H)]
-            rec = {"estimate": res.estimates[:, 0].numpy().reshape(L, H).tolist(),
+            rec = {"estimate": res.estimates[:, 0].cpu().numpy().reshape(L, H).tolist(),
                    "baseline": float(res.baseline[0]), "metric_control": float(res.metric_clean[0]),
                    "token_control": tok.decode([t_ctl]), "token_injected": tok.decode([t_inj]),
                    "total": float(res.total()[0])}
@@ -183,15 +195,22 @@ def scaled(args, st, tok, model, ids_of, L, H, t0):
         print(f"{args.only} done in {time.time() - t0:.0f}s")
         return
     tr, te = means["train"].ravel(), means["test_id"].ravel()
-    cap = {tuple(x) for x in json.load(open(ROOT / f"results/cpu/scaled/capture_heads_{MODEL}_test_id.json",
-                                            encoding="utf-8"))["capture_heads_train"]}
     order = np.argsort(-tr, kind="stable")
     top = [(int(i // H), int(i % H)) for i in order[:64]]
-    k20 = int(sum(x in cap for x in top[:20]))
     out["ranking_train"] = [list(x) for x in top]
-    out["n_capture_heads"] = len(cap)
-    out["A1_top20_in_capture"] = k20
-    out["A1_hypergeom_p"] = float(hypergeom.sf(k20 - 1, L * H, len(cap), 20))
+    cap_path = ROOT / f"results/cpu/scaled/capture_heads_{MODEL}_test_id.json"
+    if cap_path.exists():
+        cap = {tuple(x) for x in json.load(open(cap_path, encoding="utf-8"))["capture_heads_train"]}
+        k20 = int(sum(x in cap for x in top[:20]))
+        out["n_capture_heads"] = len(cap)
+        out["A1_top20_in_capture"] = k20
+        out["A1_hypergeom_p"] = float(hypergeom.sf(k20 - 1, L * H, len(cap), 20))
+    else:
+        # A new model's ranking is needed before its capture heads exist (the extraction restricts the spectral
+        # measures to its first heads); A1 is filled by a second run once the capture heads are written (every
+        # pair is on disk then, so the second run only reads).
+        k20 = None
+        out["n_capture_heads"] = out["A1_top20_in_capture"] = out["A1_hypergeom_p"] = None
     out["A2_spearman_train_test"] = float(spearmanr(tr, te).statistic)
     path = ROOT / "results" / "cpu" / "scaled" / f"attribution_heads_{MODEL}.json"
     path.parent.mkdir(parents=True, exist_ok=True)

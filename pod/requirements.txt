@@ -1,0 +1,22 @@
+# Pinned to the laptop environment that produced the stored results (gemma_spectral, Python 3.11).
+# torch is installed first by pod/setup.sh from the CUDA wheel index that matches the driver (TORCH_VERSION, 2.11.0).
+# spectral-trust is not installed here: the scripts read 0.5.3 from $ST_SITE (unpacked wheel) and the attribution
+# step reads the 0.5.x source tree from $ST055, both on PYTHONPATH only where needed.
+transformers==5.8.0
+tokenizers==0.22.2
+safetensors==0.7.0
+huggingface_hub==1.9.0
+accelerate==1.13.0
+peft==0.19.1
+numpy==2.4.4
+scipy==1.17.1
+scikit-learn==1.8.0
+pandas==3.0.2
+pyarrow==23.0.1
+matplotlib==3.10.8
+networkx==3.6.1
+sentencepiece==0.2.1
+protobuf==7.34.1
+tqdm==4.67.3
+regex==2026.4.4
+Jinja2==3.1.6

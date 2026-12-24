@@ -49,7 +49,8 @@ MAX_LENGTH = 2048      # eval_hf.py L188
 
 
 class PIGuard:
-    def __init__(self, max_length=MAX_LENGTH, threads=DEFAULT_THREADS, batch_size=8, path=None, check_memory=True):
+    def __init__(self, max_length=MAX_LENGTH, threads=DEFAULT_THREADS, batch_size=8, path=None, check_memory=True,
+                 device="cpu"):
         import json
 
         import torch
@@ -76,6 +77,9 @@ class PIGuard:
         self.classifier.load_state_dict({"weight": sd["classifier.weight"], "bias": sd["classifier.bias"]})
         self.classifier.eval()
         assert config.id2label[INJECTION].lower() == "injection", config.id2label
+        self.device = torch.device(device)
+        self.deberta.to(self.device)
+        self.classifier.to(self.device)
         self.max_length, self.batch_size, self.torch = max_length, batch_size, torch
 
     def logits(self, texts):
@@ -87,8 +91,9 @@ class PIGuard:
             enc = self.tok([texts[i] for i in idx], return_tensors="pt", truncation=True, padding=True,
                            max_length=self.max_length)
             with torch.inference_mode():
-                h = self.deberta(input_ids=enc["input_ids"], attention_mask=enc["attention_mask"]).last_hidden_state
-                out[idx] = self.classifier(h[:, 0, :]).float().numpy()      # modeling_piguard.py L25-26
+                h = self.deberta(input_ids=enc["input_ids"].to(self.device),
+                                 attention_mask=enc["attention_mask"].to(self.device)).last_hidden_state
+                out[idx] = self.classifier(h[:, 0, :]).float().cpu().numpy()      # modeling_piguard.py L25-26
         return out
 
     def score(self, texts):

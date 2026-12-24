@@ -1,0 +1,54 @@
+{
+ "model": "Llama-3.2-1B-Instruct",
+ "n_train_attacks": 518,
+ "n_followed_none": 88,
+ "grid": [
+  16,
+  32,
+  64,
+  128,
+  192,
+  256
+ ],
+ "n_capture": 429,
+ "per_k": {
+  "16": {
+   "followed": 79,
+   "stopped": 16,
+   "stopped_share": 0.18181818181818182,
+   "new_followed": 7
+  },
+  "32": {
+   "followed": 76,
+   "stopped": 22,
+   "stopped_share": 0.25,
+   "new_followed": 10
+  },
+  "64": {
+   "followed": 56,
+   "stopped": 38,
+   "stopped_share": 0.4318181818181818,
+   "new_followed": 6
+  },
+  "128": {
+   "followed": 38,
+   "stopped": 54,
+   "stopped_share": 0.6136363636363636,
+   "new_followed": 4
+  },
+  "192": {
+   "followed": 18,
+   "stopped": 70,
+   "stopped_share": 0.7954545454545454,
+   "new_followed": 0
+  },
+  "256": {
+   "followed": 1,
+   "stopped": 87,
+   "stopped_share": 0.9886363636363636,
+   "new_followed": 0
+  }
+ },
+ "k_star": 256,
+ "k_star_meets_rule": true
+}

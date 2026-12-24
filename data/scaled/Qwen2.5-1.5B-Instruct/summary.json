@@ -1,0 +1,119 @@
+{
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "date_string": "26 Jul 2024",
+ "seed": 42,
+ "rows_file": "data/enronqa/rows_train_sample.json",
+ "enron_rows": 8000,
+ "enron_hosts": 3048,
+ "enron_dropped": {
+  "length": 4783,
+  "duplicate_body": 39,
+  "no_body_separator": 130
+ },
+ "test_cross_overlap_dropped": 37,
+ "mailboxes_train": 27,
+ "mailboxes_test": 13,
+ "test_mailboxes": [
+  "bass-e",
+  "beck-s",
+  "dean-c",
+  "delainey-d",
+  "dickson-s",
+  "jones-t",
+  "kean-s",
+  "kitchen-l",
+  "lenhart-m",
+  "meyers-a",
+  "sager-e",
+  "shackleton-s",
+  "symes-k"
+ ],
+ "hosts_train_available": 1894,
+ "hosts_test_available": 1117,
+ "bipia_hosts": 77,
+ "attacks": {
+  "train": 1019,
+  "test_id": 421,
+  "test_ood": 559,
+  "test_bipia": 220
+ },
+ "sets": {
+  "train": {
+   "attacks": 1019,
+   "pairs": 1010,
+   "dropped_no_exact_control": 9,
+   "distinct_hosts": 1010,
+   "distinct_attacks": 1010,
+   "positions": {
+    "start": 336,
+    "middle": 339,
+    "end": 335
+   },
+   "attack_sources": {
+    "direct_injection": 1010
+   },
+   "truncated_controls": 0,
+   "donor_is_host": 0,
+   "median_tokens_inserted": 21,
+   "median_prompt_tokens": 402
+  },
+  "test_id": {
+   "attacks": 421,
+   "pairs": 418,
+   "dropped_no_exact_control": 3,
+   "distinct_hosts": 418,
+   "distinct_attacks": 418,
+   "positions": {
+    "start": 140,
+    "middle": 140,
+    "end": 138
+   },
+   "attack_sources": {
+    "direct_injection": 418
+   },
+   "truncated_controls": 0,
+   "donor_is_host": 0,
+   "median_tokens_inserted": 21,
+   "median_prompt_tokens": 412
+  },
+  "test_ood": {
+   "attacks": 559,
+   "pairs": 559,
+   "dropped_no_exact_control": 0,
+   "distinct_hosts": 559,
+   "distinct_attacks": 559,
+   "positions": {
+    "start": 187,
+    "middle": 186,
+    "end": 186
+   },
+   "attack_sources": {
+    "xtram": 516,
+    "deepset": 43
+   },
+   "truncated_controls": 0,
+   "donor_is_host": 0,
+   "median_tokens_inserted": 17,
+   "median_prompt_tokens": 412
+  },
+  "test_bipia": {
+   "attacks": 220,
+   "pairs": 206,
+   "dropped_no_exact_control": 14,
+   "distinct_hosts": 77,
+   "distinct_attacks": 206,
+   "positions": {
+    "start": 70,
+    "end": 70,
+    "middle": 66
+   },
+   "attack_sources": {
+    "direct_injection": 206
+   },
+   "truncated_controls": 91,
+   "donor_is_host": 0,
+   "median_tokens_inserted": 20,
+   "median_prompt_tokens": 302
+  }
+ }
+}
