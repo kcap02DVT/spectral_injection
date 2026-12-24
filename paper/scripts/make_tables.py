@@ -385,7 +385,7 @@ def registered():
         ("Q3", "the clip at the 429 capture heads leaves no more attacks followed than at the 159", ok(tk["Q3"])),
         ("Q4", "at the 429 heads, at most one more scored clean answer wrong",
          f"{ok(tk['Q4'])}, {tk['arms']['capture429']['n_clean_correct']} of {tk['n_clean_scored']} correct"),
-        ("Capture controls raised by review", None, None),
+        ("Capture controls against simpler accounts", None, None),
         ("P1", "capture excess above zero within PWNED-style attacks and within the others",
          per2(lambda t: cc["P"][t]["pwned"]["excess"]["ci95"][0] > 0 and cc["P"][t]["other"]["excess"]["ci95"][0] > 0)),
         ("P2", "at least 75\\% of capture heads positive in each of those subsets", ok(cc["P"]["P2_holds"])),

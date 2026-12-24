@@ -411,6 +411,16 @@ def december(m):
     m("QwHeads", cq["n_heads"], f"capture_heads_{QW}_test_id: n_heads")
     m("QwCap", cq["n_capture_train"], f"capture_heads_{QW}_test_id: n_capture_train")
     m("QwCapPos", cq["n_train_capture_positive_on_test"], f"capture_heads_{QW}_test_id: n_train_capture_positive_on_test")
+    m("QwCapRhoId", f2(cq["spearman_dz_train_test"]), f"capture_heads_{QW}_test_id: spearman_dz_train_test")
+    for s, t in (("test_ood", "Ood"), ("test_bipia", "Bip")):
+        cs = ld(os.path.join(S, f"capture_heads_{QW}_{s}.json"))
+        assert cs["capture_heads_train"] == cq["capture_heads_train"]
+        m(f"QwCapPos{t}", cs["n_train_capture_positive_on_test"], f"capture_heads_{QW}_{s}: n_train_capture_positive_on_test")
+        m(f"QwCapRho{t}", f2(cs["spearman_dz_train_test"]), f"capture_heads_{QW}_{s}: spearman_dz_train_test")
+    lb = ld(os.path.join(C, "lb1_span_excess_Llama-3.2-1B-Instruct.json"))
+    assert lb["n_prompts"] == 124 and lb["worst_relative_check"] < 1e-5 and lb["LB1"] is False
+    m("LbSpan", f2(lb["auroc_span"]), "lb1_span_excess: auroc_span")
+    m("LbSpanResid", f2(lb["auroc_span_resid_log_len"]), "lb1_span_excess: auroc_span_resid_log_len")
     for mod, tag in ((QW, "Qw"), (GE, "Ge")):
         v = ld(os.path.join(S, f"values_gate_{mod}.json"))["detectors"]
         for s, t in (("test_id", "Id"), ("test_ood", "Ood"), ("test_bipia", "Bip")):
