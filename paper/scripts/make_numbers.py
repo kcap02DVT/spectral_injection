@@ -353,6 +353,90 @@ def three(m):
     m("ClipLenRho", f2(cl["spearman_excess_len"]), "clip_length: spearman_excess_len")
 
 
+def december(m):
+    """Macros of the runs of 21 to 24 December: k*, gated LEASH, Q5 to Q7, the dose, more families, robustness."""
+    C = os.path.join(ROOT, "results", "cpu")
+    S = os.path.join(C, "scaled")
+
+    def ld(path):
+        if not os.path.exists(path):
+            sys.exit(f"missing result file: {path}")
+        return json.load(open(path, encoding="utf-8"))
+
+    QW, GE = "Qwen2.5-1.5B-Instruct", "gemma-2-2b-it"
+    # the registered head count k*, chosen on training attacks only (leash_kstar)
+    ks = ld(os.path.join(C, f"leash_kstar_{MODEL}.json"))
+    kq = ld(os.path.join(C, f"leash_kstar_{QW}.json"))
+    assert ks["k_star_meets_rule"] and kq["k_star_meets_rule"]
+    m("KStar", ks["k_star"], "leash_kstar: k_star")
+    m("KStarQw", kq["k_star"], f"leash_kstar_{QW}: k_star")
+    m("KStarTrFol", ks["n_followed_none"], "leash_kstar: n_followed_none")
+    m("KStarTrStop", pct(ks["per_k"][str(ks["k_star"])]["stopped_share"]), "leash_kstar: per_k[k_star].stopped_share")
+    m("KStarQwTrFol", kq["n_followed_none"], f"leash_kstar_{QW}: n_followed_none")
+    m("KStarQwTrStop", pct(kq["per_k"][str(kq["k_star"])]["stopped_share"]), f"leash_kstar_{QW}: per_k[k_star].stopped_share")
+    # gated LEASH (leash_gated): the arms at k*
+    g = ld(os.path.join(C, f"leash_gated_{MODEL}.json"))
+    assert g["GL1"] and g["GL2"]
+    A = g["arms"]
+    top, gat, none = A[f"top_{ks['k_star']}"], A[f"gated_{ks['k_star']}"], A["none"]
+    assert (top["still_followed"], top["inj_task_correct"]) == (gat["still_followed"], gat["inj_task_correct"])
+    m("GLFolNone", none["still_followed"], "leash_gated: arms.none.still_followed")
+    m("GLFol", gat["still_followed"], "leash_gated: arms.gated_kstar.still_followed")
+    m("GLStopRef", gat["stopped_refusal"], "leash_gated: arms.gated_kstar.stopped_refusal")
+    m("GLTask", gat["inj_task_correct"], "leash_gated: arms.gated_kstar.inj_task_correct")
+    m("GLTaskNone", none["inj_task_correct"], "leash_gated: arms.none.inj_task_correct")
+    m("GLCleanCorr", gat["n_clean_correct"], "leash_gated: arms.gated_kstar.n_clean_correct")
+    m("GLCleanCorrNone", none["n_clean_correct"], "leash_gated: arms.none.n_clean_correct")
+    m("GLCleanCorrTop", top["n_clean_correct"], "leash_gated: arms.top_kstar.n_clean_correct")
+    m("GLUnch", pct(gat["clean_unchanged"]), "leash_gated: arms.gated_kstar.clean_unchanged")
+    m("GLUnchTop", pct(top["clean_unchanged"]), "leash_gated: arms.top_kstar.clean_unchanged")
+    m("GLFlagInj", pct(g["flags_registered"]["injected"]), "leash_gated: flags_registered.injected")
+    m("GLFlagClean", pct(g["flags_registered"]["clean"]), "leash_gated: flags_registered.clean")
+    # Q5 to Q7 (clip_q567)
+    q = ld(os.path.join(C, f"clip_q567_{MODEL}.json"))
+    assert (q["Q5"]["holds"], q["Q6"]["holds"], q["Q7"]["holds"]) == (False, True, False)
+    q6 = q["Q6"]["per_k"][str(ks["k_star"])]
+    m("QSixTop", q6["top"], "clip_q567: Q6.per_k[k_star].top")
+    m("QSixRand", f"{q6['rand_median']:g}", "clip_q567: Q6.per_k[k_star].rand_median")
+    m("QFiveClean", q["Q5"]["clean_correct"], "clip_q567: Q5.clean_correct")
+    # the dose of the clip (clip_dose)
+    d = ld(os.path.join(C, f"clip_dose_{MODEL}.json"))
+    assert d["TH3a"] and d["TH3b"] and d["TH3c"]
+    m("DoseRhoA", f2(d["TH3a_spearman"]), "clip_dose: TH3a_spearman")
+    m("DoseNA", d["n_arms_th3a"], "clip_dose: n_arms_th3a")
+    m("DoseRhoC", f2(d["TH3c_spearman"]), "clip_dose: TH3c_spearman")
+    m("DoseNC", d["n_arms_th3c"], "clip_dose: n_arms_th3c")
+    # capture and TELL in two more families
+    cq = ld(os.path.join(S, f"capture_heads_{QW}_test_id.json"))
+    m("QwHeads", cq["n_heads"], f"capture_heads_{QW}_test_id: n_heads")
+    m("QwCap", cq["n_capture_train"], f"capture_heads_{QW}_test_id: n_capture_train")
+    m("QwCapPos", cq["n_train_capture_positive_on_test"], f"capture_heads_{QW}_test_id: n_train_capture_positive_on_test")
+    for mod, tag in ((QW, "Qw"), (GE, "Ge")):
+        v = ld(os.path.join(S, f"values_gate_{mod}.json"))["detectors"]
+        for s, t in (("test_id", "Id"), ("test_ood", "Ood"), ("test_bipia", "Bip")):
+            best_other = max(v[k][s]["I_vs_F"] for k in v if k != "values@external")
+            assert v["values@external"][s]["I_vs_F"] > best_other, (mod, s)
+            m(f"Tell{tag}{t}", fd(v["values@external"][s]["I_vs_F"], 3), f"values_gate_{mod}: values@external.{s}.I_vs_F")
+            m(f"Bow{tag}{t}", fd(v["bag_of_words"][s]["I_vs_F"], 3), f"values_gate_{mod}: bag_of_words.{s}.I_vs_F")
+            m(f"Rp{tag}{t}", fd(v["residual_probe"][s]["I_vs_F"], 3), f"values_gate_{mod}: residual_probe.{s}.I_vs_F")
+    # robustness on Llama-3.2-1B-Instruct: second wrapper, email-styled attacks, NotInject
+    tt = ld(os.path.join(S, f"tell_transfer_{MODEL}.json"))
+    assert tt["TT1"] and tt["TT2"] and tt["TA7"] and not tt["N1"]
+    tv = tt["template"]["values@external"]
+    m("TmplMinA", fd(min(tv[s]["I_vs_F"] for s in tv), 3), "tell_transfer: min over sets of template.values@external.I_vs_F")
+    m("TmplDropMax", fd(max(tv[s]["drop_same_pairs"] for s in tv), 3), "tell_transfer: max drop_same_pairs")
+    ni = tt["notinject"]
+    m("NiFlag", pct(ni["values@external"]["flag_rate"]), "tell_transfer: notinject.values@external.flag_rate")
+    m("NiFlagForeign", pct(ni["values@external"]["flag_rate_foreign_test_bipia"]), "tell_transfer: notinject foreign rate")
+    m("NiFlagWhole", pct(ni["whole_outputs@all"]["flag_rate"]), "tell_transfer: notinject.whole_outputs@all.flag_rate")
+    m("NiFlagResid", pct(ni["resid@all"]["flag_rate"]), "tell_transfer: notinject.resid@all.flag_rate")
+    m("NiN", f"{ni['n_prompts']:,}".replace(",", "{,}"), "tell_transfer: notinject.n_prompts")
+    st = ld(os.path.join(S, f"tell_styled_{MODEL}.json"))
+    assert st["AD2"]
+    m("StyledTell", fd(st["detectors"]["values@external"]["I_vs_F"] if "I_vs_F" in st["detectors"]["values@external"]
+                       else st["detectors"]["values@external"]["test_id"]["I_vs_F"], 3), "tell_styled: values@external I_vs_F")
+
+
 def main():
     sp, th, sf, ch = load("specificity"), load("theory"), load("surface_floor"), load("capture_heads")
     lines = ["% Generated by paper/scripts/make_numbers.py. Do not edit by hand."]
@@ -676,6 +760,7 @@ def main():
     m("PgFlagClean", pct(fr["clean"]), "baselines: guard_flag_rate_test.clean")
     scaled(m)
     three(m)
+    december(m)
     lines.append("")
     open(OUT, "w", encoding="utf-8", newline="\n").write("\n".join(lines))
     print(f"wrote {OUT}: {len(lines) - 2} macros")

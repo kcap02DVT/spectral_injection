@@ -32,5 +32,14 @@ S3 & control share below the floor within one point of the clean share & ID held
 F1s & restoration at 16 drain heads beats 20 matched random draws & missed \\
 F2s & restoration turns at most one scored clean answer wrong, 90\% unchanged & held \\
 F3s & attack success does not increase with the number of restored heads & held \\
+\grp{3}{Small-model gate on the scaled sets} \\
+G1 & the registered readout (anchored attention features at the attribution heads) has the highest AUROC on OOD and BIPIA, within the best interval on ID, flags most injected prompts, foreign text within 2 points of clean & missed, 0.870 on OOD against 0.925 for PIGuard \\
+G1, values & the same rule for the values readout, exploratory & missed on flag rates, 77\% of OOD injections flagged against 78\% for Prompt Guard 2, highest AUROC on all three sets \\
+G4 & at least four of T1, T2, T3, T5 and T6 pass & missed, 2 of 5 \\
+\grp{3}{Look-alike controls, readouts fitted on the \NTr training pairs} \\
+L1 & values readout at least 0.90 against encyclopedic prose & ID held, OOD missed, BIPIA held \\
+L2 & values readout at least 0.90 against imperatives addressed to a person & ID held, OOD missed, BIPIA held \\
+L3 & flag rates order foreign email text, imperatives, requests to a model, injected prompts & ID held, OOD held, BIPIA held \\
+L4 & values readout at least the residual stream averaged over the external tokens on two of three sets & held, 3 of 3 \\
 \bottomrule
 \end{tabular}

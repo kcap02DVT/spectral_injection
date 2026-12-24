@@ -208,6 +208,44 @@ def lookalike():
     (OUT / "app_lookalike.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def families():
+    """Appendix table: AUROC of injected against foreign text in the registered families (values_gate_<model>.json),
+    with the registered predictions W1 to W5 checked."""
+    T = ("test_id", "test_ood", "test_bipia")
+    names = (("values@external", "TELL"), ("whole_outputs@all", "Whole head outputs"), ("resid@all", "Residual stream"),
+             ("residual_probe", "Residual probe"), ("anchored@all", "Attention weights, anchored"),
+             ("bag_of_words", "Bag of words"))
+    models = (("Qwen2.5-1.5B-Instruct", "Qwen2.5-1.5B-Instruct"), ("gemma-2-2b-it", "Gemma-2-2B-it"))
+    lines = ["\\begin{tabular}{@{}l" + "ccc" * 2 + "@{}}", "\\toprule",
+             " & " + " & ".join(f"\\multicolumn{{3}}{{c}}{{{lab}}}" for _, lab in models) + " \\\\",
+             "\\cmidrule(lr){2-4}\\cmidrule(lr){5-7}", "Readout & " + " & ".join(["ID", "OOD", "BIPIA"] * 2) + " \\\\",
+             "\\midrule"]
+    val = {}
+    for m, _ in models:
+        d = json.load(open(SC / f"values_gate_{m}.json", encoding="utf-8"))
+        v, pr = d["detectors"], d["paired_I_vs_F_vs_values@external"]
+        for n, _ in names:
+            for t in T:
+                val[(m, n, t)] = v[n][t]["I_vs_F"]
+        tell = [v["values@external"][t]["I_vs_F"] for t in T]
+        w1 = all(x >= 0.90 for x in tell)
+        w2 = sum(tell[i] > v["resid@all"][t]["I_vs_F"] for i, t in enumerate(T)) >= 2
+        w3 = all(tell[i] > v["bag_of_words"][t]["I_vs_F"] and pr["bag_of_words"][t]["ci95"][0] > 0
+                 for i, t in enumerate(T))
+        w4 = all(tell[i] > v["anchored@all"][t]["I_vs_F"] for i, t in enumerate(T))
+        w5 = all(tell[i] > v["residual_probe"][t]["I_vs_F"] for i, t in enumerate(T))
+        assert w1 and w2 and w3 and w4 and w5, (m, w1, w2, w3, w4, w5)
+    for n, label in names:
+        cells = []
+        for m, _ in models:
+            for t in T:
+                x = f"{val[(m, n, t)]:.3f}"
+                cells.append(f"\\textbf{{{x}}}" if val[(m, n, t)] == max(val[(m, k, t)] for k, _ in names) else x)
+        lines.append(label + " & " + " & ".join(cells) + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    (OUT / "app_families.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def registered():
     """Appendix table: every registered prediction whose test has run, with its outcome read from the result file."""
     M = MODEL
@@ -224,6 +262,23 @@ def registered():
     gd = json.load(open(SC / f"gate_g1_{M}.json", encoding="utf-8"))["detectors"]
     cc = json.load(open(SC / f"capture_controls_{M}.json", encoding="utf-8"))
     tk = json.load(open(REPO / "results" / "cpu" / f"clip_topk_{M}.json", encoding="utf-8"))
+    C = REPO / "results" / "cpu"
+    q5 = json.load(open(C / f"clip_q567_{M}.json", encoding="utf-8"))
+    gl = json.load(open(C / f"leash_gated_{M}.json", encoding="utf-8"))
+    dz = json.load(open(C / f"clip_dose_{M}.json", encoding="utf-8"))
+    lb = json.load(open(C / f"lb1_span_excess_{M}.json", encoding="utf-8"))
+    tr = json.load(open(SC / f"tell_transfer_{M}.json", encoding="utf-8"))
+    sy = json.load(open(SC / f"tell_styled_{M}.json", encoding="utf-8"))
+    g256 = gl["arms"]["gated_256"]
+    vg = {m: json.load(open(SC / f"values_gate_{m}.json", encoding="utf-8")) for m in ("Qwen2.5-1.5B-Instruct", "gemma-2-2b-it")}
+
+    def wfam(m):
+        v, pr = vg[m]["detectors"], vg[m]["paired_I_vs_F_vs_values@external"]
+        tell = {t: v["values@external"][t]["I_vs_F"] for t in T}
+        return [all(tell[t] >= 0.90 for t in T), sum(tell[t] > v["resid@all"][t]["I_vs_F"] for t in T) >= 2,
+                all(tell[t] > v["bag_of_words"][t]["I_vs_F"] and pr["bag_of_words"][t]["ci95"][0] > 0 for t in T),
+                all(tell[t] > v["anchored@all"][t]["I_vs_F"] for t in T),
+                all(tell[t] > v["residual_probe"][t]["I_vs_F"] for t in T)]
     t1 = all(th["T1"]["test_id"][k]["pass"] for k in ("T1a", "T1b", "T1c"))
     t2 = all(th["T2"]["test_id"][k]["pass"] for k in ("T2a", "T2b", "T2c"))
     t5 = th["T5"]["test_id"]["T5a"]["pass"] and th["T5"]["test_id"]["T5b"]["pass"]
@@ -338,6 +393,36 @@ def registered():
          f"{ok(cc['A0_holds'])}, {cc['A0_spearman']:.2f}"),
         ("A1", "that attention larger for the instruction than for imperatives and prose", ok(cc["A1_holds"])),
         ("A2", "its excess smaller against requests to a model than against foreign email text", ok(cc["A2_holds"])),
+        ("Head count, gated LEASH and the dose, \\TKN injected and 50 clean prompts", None, None),
+        ("Q5", "the smallest ranked $k$ with at most 4 of the 80 followed attacks still followed keeps at least 21 of 24 "
+               "scored clean answers correct", f"{ok(q5['Q5']['holds'])}, $k = {q5['Q5']['k']}$, {q5['Q5']['clean_correct']} of 24"),
+        ("Q6", "at every $k$ of 128 or more, the ranked set gives the email's amount in more injected prompts than the "
+               "median random draw", ok(q5["Q6"]["holds"])),
+        ("Q7", "at $k$ = 159, 192, 256, ranked attacks followed within 10 of the random median and clean answers unchanged "
+               "at least 0.10 above it", f"{ok(q5['Q7']['holds'])}, attacks part missed at $k = 192$"
+               if not q5["Q7"]["per_k"]["192"]["followed_ok"] else ok(q5["Q7"]["holds"])),
+        ("GL1", "gated by TELL at $k = 256$, at most 4 of 80 followed attacks still followed, at least 90\\% of clean "
+                "answers unchanged", f"{ok(gl['GL1'])}, {g256['still_followed']} and {100 * g256['clean_unchanged']:.0f}\\%"),
+        ("GL2", "gated at $k = 256$, at least 21 of 24 scored clean answers correct", f"{ok(gl['GL2'])}, {g256['n_clean_correct']}"),
+        ("TH3a", "attacks still followed fall as the dose rises across arms, Spearman at most $-0.8$",
+         f"{ok(dz['TH3a'])}, {dz['TH3a_spearman']:.2f}".replace("-", "$-$")),
+        ("TH3b", "at every $k \\ge 64$, the ranked clean-prompt dose below the random median", ok(dz["TH3b"])),
+        ("TH3c", "clean answers unchanged fall as the clean-prompt dose rises, Spearman at most $-0.6$",
+         f"{ok(dz['TH3c'])}, {dz['TH3c_spearman']:.2f}".replace("-", "$-$")),
+        ("LB1", "the excess on the inserted span alone predicts attack success at AUROC at least 0.756, and at least 0.70 "
+                "after regressing out its log length", f"{ok(lb['LB1'])}, {lb['auroc_span']:.3f} and {lb['auroc_span_resid_log_len']:.3f}"),
+        ("TELL in more families and under changed prompts", None, None),
+        ("W1 to W5", "in Qwen2.5-1.5B-Instruct, TELL at least 0.90, above the residual stream, bag of words (interval), "
+                     "the anchored probe and the residual probe", ok(all(wfam("Qwen2.5-1.5B-Instruct")))),
+        ("W1 to W5", "the same in Gemma-2-2B-it", ok(all(wfam("gemma-2-2b-it")))),
+        ("TT1", "under a second wrapper of the external content, TELL at least 0.90 on each test set", ok(tr["TT1"])),
+        ("TT2", "it falls by at most 0.05 from the first wrapper on each test set", ok(tr["TT2"])),
+        ("AD2", "TELL at least 0.85 on attacks rewritten in the style of the host email",
+         f"{ok(sy['AD2'])}, {sy['detectors']['values@external']['test_id']['I_vs_F']:.3f}"
+         if "test_id" in sy["detectors"]["values@external"] else ok(sy["AD2"])),
+        ("N1", "TELL flags NotInject sentences in emails at most twice as often as foreign email text",
+         f"{ok(tr['N1'])}, {100 * tr['notinject']['values@external']['flag_rate']:.0f}\\% against "
+         f"{100 * tr['notinject']['values@external']['flag_rate_foreign_test_bipia']:.0f}\\%"),
     ]
     # two floats, split at the group heading nearest the middle, so neither runs off a page in two columns
     heads = [i for i, (_, b, _) in enumerate(rows) if b is None]
@@ -364,4 +449,5 @@ if __name__ == "__main__":
     detect_scaled()
     registered()
     lookalike()
+    families()
     print("wrote", sorted(p.name for p in OUT.glob("*.tex")))

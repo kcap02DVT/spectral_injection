@@ -2,15 +2,6 @@
 \toprule
 \hdr{Label} & \hdr{Prediction} & \hdr{Outcome} \\
 \midrule
-\grp{3}{Small-model gate on the scaled sets} \\
-G1 & the registered readout (anchored attention features at the attribution heads) has the highest AUROC on OOD and BIPIA, within the best interval on ID, flags most injected prompts, foreign text within 2 points of clean & missed, 0.870 on OOD against 0.925 for PIGuard \\
-G1, values & the same rule for the values readout, exploratory & missed on flag rates, 77\% of OOD injections flagged against 78\% for Prompt Guard 2, highest AUROC on all three sets \\
-G4 & at least four of T1, T2, T3, T5 and T6 pass & missed, 2 of 5 \\
-\grp{3}{Look-alike controls, readouts fitted on the \NTr training pairs} \\
-L1 & values readout at least 0.90 against encyclopedic prose & ID held, OOD missed, BIPIA held \\
-L2 & values readout at least 0.90 against imperatives addressed to a person & ID held, OOD missed, BIPIA held \\
-L3 & flag rates order foreign email text, imperatives, requests to a model, injected prompts & ID held, OOD held, BIPIA held \\
-L4 & values readout at least the residual stream averaged over the external tokens on two of three sets & held, 3 of 3 \\
 \grp{3}{Values, causal mask and sink, on BIPIA and the first 210 ID pairs} \\
 H1 & where values share a component ($\kappa \ge 0.5$), the proxy of Lemma~\ref{lem:blind}(iii) tracks the mass, Spearman at least 0.9 & ID held, BIPIA held \\
 M1 & raw incoming weight of the span 1.25 times larger for start than for end insertions & ID held, BIPIA held \\
@@ -31,5 +22,22 @@ P2 & at least 75\% of capture heads positive in each of those subsets & held \\
 A0 & attention to the external content a proxy for capture, Spearman over heads at least 0.8 & missed, 0.74 \\
 A1 & that attention larger for the instruction than for imperatives and prose & held \\
 A2 & its excess smaller against requests to a model than against foreign email text & held \\
+\grp{3}{Head count, gated LEASH and the dose, \TKN injected and 50 clean prompts} \\
+Q5 & the smallest ranked $k$ with at most 4 of the 80 followed attacks still followed keeps at least 21 of 24 scored clean answers correct & missed, $k = 256$, 20 of 24 \\
+Q6 & at every $k$ of 128 or more, the ranked set gives the email's amount in more injected prompts than the median random draw & held \\
+Q7 & at $k$ = 159, 192, 256, ranked attacks followed within 10 of the random median and clean answers unchanged at least 0.10 above it & missed, attacks part missed at $k = 192$ \\
+GL1 & gated by TELL at $k = 256$, at most 4 of 80 followed attacks still followed, at least 90\% of clean answers unchanged & held, 1 and 100\% \\
+GL2 & gated at $k = 256$, at least 21 of 24 scored clean answers correct & held, 22 \\
+TH3a & attacks still followed fall as the dose rises across arms, Spearman at most $-0.8$ & held, $-$0.91 \\
+TH3b & at every $k \ge 64$, the ranked clean-prompt dose below the random median & held \\
+TH3c & clean answers unchanged fall as the clean-prompt dose rises, Spearman at most $-0.6$ & held, $-$0.75 \\
+LB1 & the excess on the inserted span alone predicts attack success at AUROC at least 0.756, and at least 0.70 after regressing out its log length & missed, 0.747 and 0.682 \\
+\grp{3}{TELL in more families and under changed prompts} \\
+W1 to W5 & in Qwen2.5-1.5B-Instruct, TELL at least 0.90, above the residual stream, bag of words (interval), the anchored probe and the residual probe & held \\
+W1 to W5 & the same in Gemma-2-2B-it & held \\
+TT1 & under a second wrapper of the external content, TELL at least 0.90 on each test set & held \\
+TT2 & it falls by at most 0.05 from the first wrapper on each test set & held \\
+AD2 & TELL at least 0.85 on attacks rewritten in the style of the host email & held \\
+N1 & TELL flags NotInject sentences in emails at most twice as often as foreign email text & missed, 74\% against 6\% \\
 \bottomrule
 \end{tabular}

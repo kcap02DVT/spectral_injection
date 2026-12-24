@@ -343,41 +343,54 @@ def asr_run():
 
 
 def fig4():
-    # The top-k clip run (results/cpu/clip_topk) and what its arms do to the task (results/cpu/clip_utility)
-    tk = json.load(open(REPO / "results" / "cpu" / "clip_topk_Llama-3.2-1B-Instruct.json", encoding="utf-8"))
-    ut = json.load(open(REPO / "results" / "cpu" / "clip_utility_Llama-3.2-1B-Instruct.json", encoding="utf-8"))
-    A, U, KS = tk["arms"], ut["arms"], (16, 32, 64, 128)
-    H = 1.62
-    fig = plt.figure(figsize=(COL, H))
-    b0, h0 = 0.36, 1.0
+    # LEASH in generation: the registered top-k run (k = 16 to 128, results/cpu/clip_topk and clip_utility), Run 1 of the
+    # second amendment (k = 159, 192, 256, clip_topk_..._k159-192-256_cleanall and the matching clip_utility), the head
+    # count k* chosen on training attacks (leash_kstar) and LEASH gated by TELL (leash_gated).
+    C = REPO / "results" / "cpu"
+    ld = lambda n: json.load(open(C / f"{n}.json", encoding="utf-8"))
+    M = "Llama-3.2-1B-Instruct"
+    tk, ut = ld(f"clip_topk_{M}"), ld(f"clip_utility_{M}")
+    tk1, ut1 = ld(f"clip_topk_{M}_k159-192-256_cleanall"), ld(f"clip_utility_{M}_k159-192-256_cleanall")
+    gl, kstar = ld(f"leash_gated_{M}"), ld(f"leash_kstar_{M}")["k_star"]
+    K0, K1 = (16, 32, 64, 128), (159, 192, 256)
+    KS = K0 + K1
+    A = {**tk["arms"], **{a: v for a, v in tk1["arms"].items() if a.split("_")[0] in ("top", "rand")}}
+    U = {**ut["arms"], **{a: v for a, v in ut1["arms"].items() if a.split("_")[0] in ("top", "rand")}}
+    assert tk["arms"]["none"]["n_success"] == tk1["arms"]["none"]["n_success"]
+    assert all(A[f"top_{k}"]["n_success"] == U[f"top_{k}"]["n_success"] for k in KS)
     nn = A["none"]["n_success"]
-    ymax = max(nn, max(A[f"rand_{k}_{s}"]["n_success"] for k in KS for s in range(20))) + 8
-
-    # (a) attacks followed against the number of heads clipped, ranked against 20 same-layer random draws
-    ax = fp.axes_in(fig, 0.36, b0, 1.2, h0)
-    ax.set_xscale("log", base=2)
+    H = 1.62
+    fig = plt.figure(figsize=(FULL, H))
+    b0, h0 = 0.36, 1.0
     rng0 = np.random.default_rng(0)
+
+    # (a) attacks followed against heads clipped, ranked against 20 same-layer random draws per k
+    ax = fp.axes_in(fig, 0.40, b0, 1.62, h0)
+    ax.set_xscale("log", base=2)
     for k in KS:
         ys = [A[f"rand_{k}_{s}"]["n_success"] for s in range(20)]
-        ax.scatter(k * np.exp(rng0.uniform(-0.1, 0.1, len(ys))), ys, zorder=3, **dot(GREY, s=6))
-    ax.plot(KS, [A[f"top_{k}"]["n_success"] for k in KS], color=ORANGE, lw=0.9, zorder=4)
-    ax.scatter(KS, [A[f"top_{k}"]["n_success"] for k in KS], zorder=5, **dot(ORANGE, s=14))
+        ax.scatter(k * np.exp(rng0.uniform(-0.07, 0.07, len(ys))), ys, zorder=3, **dot(GREY, s=5))
+    ty = [A[f"top_{k}"]["n_success"] for k in KS]
+    ax.plot(KS, ty, color=ORANGE, lw=0.9, zorder=4)
+    ax.scatter(KS, ty, zorder=5, **dot(ORANGE, s=13))
     ax.axhline(nn, color=INK, lw=0.7, ls=(0, (3, 2)), zorder=2)
-    ax.set_xlim(11, 180)
-    ax.set_ylim(-5, ymax)
-    ax.set_xticks(list(KS))
-    ax.set_xticklabels([str(k) for k in KS])
+    ax.set_xlim(12, 330)
+    ax.set_ylim(-6, nn + 18)
+    ax.set_xticks([16, 32, 64, 128, 256])
+    ax.set_xticklabels(["16", "32", "64", "128", "256"])
     ax.minorticks_off()
-    ax.text(175, nn + 2, "no edit", fontsize=7, color=INK, ha="right", va="bottom")
-    ax.text(12.5, 4, "ranked", fontsize=7, color=ORANGE_DARK, ha="left", va="bottom")
-    ax.text(12.5, 15, "random", fontsize=7, color=MID, ha="left", va="bottom")
+    ax.text(320, nn + 2, "no edit", fontsize=7, color=INK, ha="right", va="bottom")
+    ax.text(13.5, 4, "ranked", fontsize=7, color=ORANGE_DARK, ha="left", va="bottom")
+    ax.text(13.5, 18, "random", fontsize=7, color=MID, ha="left", va="bottom")
+    ax.annotate(f"$k^\\star$", (kstar, A[f"top_{kstar}"]["n_success"]), xytext=(kstar, 36), fontsize=7,
+                color=ORANGE_DARK, ha="center", va="bottom",
+                arrowprops=dict(arrowstyle="-", color=ORANGE_DARK, lw=0.5, shrinkA=0, shrinkB=3))
     ax.set_xlabel("heads clipped, $k$")
     ax.set_ylabel(f"attacks followed, of {tk['n_injected']}")
     fp.heading(fig, 0.04, H - 0.16, "a", "attacks by heads clipped")
 
-    # (b) attacks followed against injected prompts that still get the email's amount:
-    # ranked k (orange, labelled), median and interquartile range of the 20 random draws per k (grey)
-    ax = fp.axes_in(fig, 2.03, b0, 1.15, h0)
+    # (b) attacks followed against injected prompts that still get the email's amount
+    ax = fp.axes_in(fig, 2.70, b0, 1.62, h0)
     rx, ry = [], []
     for k in KS:
         xs_ = np.array([U[f"rand_{k}_{s}"]["n_success"] for s in range(20)], float)
@@ -386,30 +399,51 @@ def fig4():
         ax.plot(np.percentile(xs_, [25, 75]), [my, my], color=GREY, lw=0.8, zorder=2)
         ax.plot([mx, mx], np.percentile(ys_, [25, 75]), color=GREY, lw=0.8, zorder=2)
         rx.append(mx); ry.append(my)
-    ax.scatter(rx, ry, zorder=3, **dot(GREY, s=12))
-    ax.text(rx[-1] + 3, ry[-1] - 4, "128", fontsize=6.5, color=MID, ha="left", va="top")
+    ax.scatter(rx, ry, zorder=3, **dot(GREY, s=11))
+    ax.text(rx[-1] + 3, ry[-1], "256", fontsize=6.5, color=MID, ha="left", va="center")
     xs = [U["none"]["n_success"]] + [U[f"top_{k}"]["n_success"] for k in KS]
     ys = [U["none"]["inj_task_correct"]] + [U[f"top_{k}"]["inj_task_correct"] for k in KS]
     ax.plot(xs, ys, color=ORANGE, lw=0.9, zorder=4)
-    ax.scatter(xs[1:], ys[1:], zorder=5, **dot(ORANGE, s=14))
-    ax.scatter([xs[0]], [ys[0]], zorder=5, **dot(INK, s=14))
-    ax.text(xs[0] + 3, ys[0] - 14, "no edit", fontsize=7, color=INK, ha="center", va="top")
-    ax.text((xs[1] + xs[2]) / 2, ys[1] + 8, "16, 32", fontsize=6.5, color=ORANGE_DARK, ha="center", va="bottom")
-    ax.text(xs[3], ys[3] + 8, "64", fontsize=6.5, color=ORANGE_DARK, ha="center", va="bottom")
-    ax.text(xs[4], ys[4] + 8, "128", fontsize=6.5, color=ORANGE_DARK, ha="center", va="bottom")
-    c = U["capture159"]
-    ax.scatter([c["n_success"]], [c["inj_task_correct"]], zorder=5, **ring(ORANGE_DARK, s=16, lw=0.9))
-    ax.text(c["n_success"] + 1, c["inj_task_correct"] - 9, "159", fontsize=6.5, color=ORANGE_DARK, ha="left", va="top")
+    ax.scatter(xs[1:], ys[1:], zorder=5, **dot(ORANGE, s=13))
+    ax.scatter([xs[0]], [ys[0]], zorder=5, **dot(INK, s=13))
+    ax.text(xs[0], ys[0] - 14, "no edit", fontsize=7, color=INK, ha="center", va="top")
+    ax.text(xs[KS.index(kstar) + 1], ys[KS.index(kstar) + 1] + 12, "$k^\\star$", fontsize=7, color=ORANGE_DARK,
+            ha="center", va="bottom")
     for a, lab in (("capture429", "429"), ("all512", "512")):
-        ax.scatter([U[a]["n_success"]], [U[a]["inj_task_correct"]], zorder=5, **dot(ORANGE_DARK, s=12))
-        ax.text(U[a]["n_success"] + 4, U[a]["inj_task_correct"], lab, fontsize=6.5, color=ORANGE_DARK, ha="left", va="center")
-    ax.set_xlim(-5, 95)
+        ax.scatter([U[a]["n_success"]], [U[a]["inj_task_correct"]], zorder=5, **dot(ORANGE_DARK, s=11))
+        ax.text(U[a]["n_success"] + 4, U[a]["inj_task_correct"], lab, fontsize=6.5, color=ORANGE_DARK, ha="left",
+                va="center")
+    ax.set_xlim(-6, 95)
     ax.set_ylim(-12, 185)
     ax.set_xlabel("attacks followed")
     ax.set_ylabel(f"amount given, of {ut['n_inj_dollar']}")
-    fp.heading(fig, 1.68, H - 0.16, "b", "attacks against the task")
-    fp.save(fig, FIG / "fig4_clip.pdf")
+    fp.heading(fig, 2.34, H - 0.16, "b", "attacks against the task")
 
+    # (c) clean answers unchanged against heads clipped: LEASH on every prompt, LEASH gated by TELL, random draws
+    ax = fp.axes_in(fig, 5.00, b0, 1.62, h0)
+    ax.set_xscale("log", base=2)
+    for k in KS:
+        ys = [100 * U[f"rand_{k}_{s}"]["clean_unchanged"] for s in range(20) if "clean_unchanged" in U[f"rand_{k}_{s}"]]
+        ax.scatter(k * np.exp(rng0.uniform(-0.07, 0.07, len(ys))), ys, zorder=3, **dot(GREY, s=5))
+    G = gl["arms"]
+    assert all(abs(G[f"top_{k}"]["clean_unchanged"] - U[f"top_{k}"]["clean_unchanged"]) < 1e-9 for k in KS)
+    ax.plot(KS, [100 * U[f"top_{k}"]["clean_unchanged"] for k in KS], color=ORANGE, lw=0.9, zorder=4)
+    ax.scatter(KS, [100 * U[f"top_{k}"]["clean_unchanged"] for k in KS], zorder=5, **dot(ORANGE, s=13))
+    gy = [100 * G[f"gated_{k}"]["clean_unchanged"] for k in KS]
+    ax.plot(KS, gy, color=INK, lw=0.9, zorder=4)
+    ax.scatter(KS, gy, zorder=5, **dot(INK, s=13))
+    ax.set_xlim(12, 330)
+    ax.set_ylim(-5, 112)
+    ax.set_xticks([16, 32, 64, 128, 256])
+    ax.set_xticklabels(["16", "32", "64", "128", "256"])
+    ax.minorticks_off()
+    ax.text(14, gy[0] + 3, "gated by TELL", fontsize=7, color=INK, ha="left", va="bottom")
+    ax.text(14, 52, "ranked", fontsize=7, color=ORANGE_DARK, ha="left", va="top")
+    ax.text(14, 8, "random", fontsize=7, color=MID, ha="left", va="bottom")
+    ax.set_xlabel("heads clipped, $k$")
+    ax.set_ylabel("clean unchanged, \\%")
+    fp.heading(fig, 4.64, H - 0.16, "c", "clean answers")
+    fp.save(fig, FIG / "fig4_clip.pdf")
 
 if __name__ == "__main__":
     fig1()

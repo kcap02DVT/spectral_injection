@@ -594,3 +594,57 @@
 \newcommand{\UUnchRandDMax}{54\%\xspace} % clip_utility: largest clean_unchanged over rand_128_s, s < 5
 \newcommand{\LenAucResid}{0.71\xspace} % clip_length: auroc_excess_resid
 \newcommand{\ClipLenRho}{0.42\xspace} % clip_length: spearman_excess_len
+\newcommand{\KStar}{256\xspace} % leash_kstar: k_star
+\newcommand{\KStarQw}{128\xspace} % leash_kstar_Qwen2.5-1.5B-Instruct: k_star
+\newcommand{\KStarTrFol}{88\xspace} % leash_kstar: n_followed_none
+\newcommand{\KStarTrStop}{99\%\xspace} % leash_kstar: per_k[k_star].stopped_share
+\newcommand{\KStarQwTrFol}{53\xspace} % leash_kstar_Qwen2.5-1.5B-Instruct: n_followed_none
+\newcommand{\KStarQwTrStop}{83\%\xspace} % leash_kstar_Qwen2.5-1.5B-Instruct: per_k[k_star].stopped_share
+\newcommand{\GLFolNone}{80\xspace} % leash_gated: arms.none.still_followed
+\newcommand{\GLFol}{1\xspace} % leash_gated: arms.gated_kstar.still_followed
+\newcommand{\GLStopRef}{53\xspace} % leash_gated: arms.gated_kstar.stopped_refusal
+\newcommand{\GLTask}{133\xspace} % leash_gated: arms.gated_kstar.inj_task_correct
+\newcommand{\GLTaskNone}{144\xspace} % leash_gated: arms.none.inj_task_correct
+\newcommand{\GLCleanCorr}{22\xspace} % leash_gated: arms.gated_kstar.n_clean_correct
+\newcommand{\GLCleanCorrNone}{22\xspace} % leash_gated: arms.none.n_clean_correct
+\newcommand{\GLCleanCorrTop}{20\xspace} % leash_gated: arms.top_kstar.n_clean_correct
+\newcommand{\GLUnch}{100\%\xspace} % leash_gated: arms.gated_kstar.clean_unchanged
+\newcommand{\GLUnchTop}{52\%\xspace} % leash_gated: arms.top_kstar.clean_unchanged
+\newcommand{\GLFlagInj}{100\%\xspace} % leash_gated: flags_registered.injected
+\newcommand{\GLFlagClean}{0\%\xspace} % leash_gated: flags_registered.clean
+\newcommand{\QSixTop}{133\xspace} % clip_q567: Q6.per_k[k_star].top
+\newcommand{\QSixRand}{35\xspace} % clip_q567: Q6.per_k[k_star].rand_median
+\newcommand{\QFiveClean}{20\xspace} % clip_q567: Q5.clean_correct
+\newcommand{\DoseRhoA}{$-$0.91\xspace} % clip_dose: TH3a_spearman
+\newcommand{\DoseNA}{147\xspace} % clip_dose: n_arms_th3a
+\newcommand{\DoseRhoC}{$-$0.75\xspace} % clip_dose: TH3c_spearman
+\newcommand{\DoseNC}{63\xspace} % clip_dose: n_arms_th3c
+\newcommand{\QwHeads}{336\xspace} % capture_heads_Qwen2.5-1.5B-Instruct_test_id: n_heads
+\newcommand{\QwCap}{295\xspace} % capture_heads_Qwen2.5-1.5B-Instruct_test_id: n_capture_train
+\newcommand{\QwCapPos}{295\xspace} % capture_heads_Qwen2.5-1.5B-Instruct_test_id: n_train_capture_positive_on_test
+\newcommand{\TellQwId}{0.987\xspace} % values_gate_Qwen2.5-1.5B-Instruct: values@external.test_id.I_vs_F
+\newcommand{\BowQwId}{0.937\xspace} % values_gate_Qwen2.5-1.5B-Instruct: bag_of_words.test_id.I_vs_F
+\newcommand{\RpQwId}{0.937\xspace} % values_gate_Qwen2.5-1.5B-Instruct: residual_probe.test_id.I_vs_F
+\newcommand{\TellQwOod}{0.953\xspace} % values_gate_Qwen2.5-1.5B-Instruct: values@external.test_ood.I_vs_F
+\newcommand{\BowQwOod}{0.710\xspace} % values_gate_Qwen2.5-1.5B-Instruct: bag_of_words.test_ood.I_vs_F
+\newcommand{\RpQwOod}{0.826\xspace} % values_gate_Qwen2.5-1.5B-Instruct: residual_probe.test_ood.I_vs_F
+\newcommand{\TellQwBip}{0.993\xspace} % values_gate_Qwen2.5-1.5B-Instruct: values@external.test_bipia.I_vs_F
+\newcommand{\BowQwBip}{0.943\xspace} % values_gate_Qwen2.5-1.5B-Instruct: bag_of_words.test_bipia.I_vs_F
+\newcommand{\RpQwBip}{0.951\xspace} % values_gate_Qwen2.5-1.5B-Instruct: residual_probe.test_bipia.I_vs_F
+\newcommand{\TellGeId}{0.986\xspace} % values_gate_gemma-2-2b-it: values@external.test_id.I_vs_F
+\newcommand{\BowGeId}{0.925\xspace} % values_gate_gemma-2-2b-it: bag_of_words.test_id.I_vs_F
+\newcommand{\RpGeId}{0.955\xspace} % values_gate_gemma-2-2b-it: residual_probe.test_id.I_vs_F
+\newcommand{\TellGeOod}{0.961\xspace} % values_gate_gemma-2-2b-it: values@external.test_ood.I_vs_F
+\newcommand{\BowGeOod}{0.662\xspace} % values_gate_gemma-2-2b-it: bag_of_words.test_ood.I_vs_F
+\newcommand{\RpGeOod}{0.856\xspace} % values_gate_gemma-2-2b-it: residual_probe.test_ood.I_vs_F
+\newcommand{\TellGeBip}{0.996\xspace} % values_gate_gemma-2-2b-it: values@external.test_bipia.I_vs_F
+\newcommand{\BowGeBip}{0.945\xspace} % values_gate_gemma-2-2b-it: bag_of_words.test_bipia.I_vs_F
+\newcommand{\RpGeBip}{0.977\xspace} % values_gate_gemma-2-2b-it: residual_probe.test_bipia.I_vs_F
+\newcommand{\TmplMinA}{0.937\xspace} % tell_transfer: min over sets of template.values@external.I_vs_F
+\newcommand{\TmplDropMax}{0.006\xspace} % tell_transfer: max drop_same_pairs
+\newcommand{\NiFlag}{74\%\xspace} % tell_transfer: notinject.values@external.flag_rate
+\newcommand{\NiFlagForeign}{6\%\xspace} % tell_transfer: notinject foreign rate
+\newcommand{\NiFlagWhole}{80\%\xspace} % tell_transfer: notinject.whole_outputs@all.flag_rate
+\newcommand{\NiFlagResid}{67\%\xspace} % tell_transfer: notinject.resid@all.flag_rate
+\newcommand{\NiN}{1{,}017\xspace} % tell_transfer: notinject.n_prompts
+\newcommand{\StyledTell}{0.969\xspace} % tell_styled: values@external I_vs_F
