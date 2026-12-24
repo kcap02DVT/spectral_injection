@@ -31,9 +31,11 @@ before it was computed. Outcomes so far, all on Llama-3.2-1B-Instruct, each from
 | TA6: TELL flags 0.45 to 0.90 of NotInject, subsets within 0.10, bag of words rising with trigger words | missed on the subset spread only: 0.741 flagged, subsets 0.687, 0.723, 0.814; bag of words 0.316, 0.363, 0.386 | results/cpu/scaled/tell_transfer_*.json |
 | N1 (registered): NotInject flag rate at most twice the foreign-text rate | missed: 74.1% against 6.2% (whole outputs 80.4%, residual stream 67.4%, PIGuard 60.0%, bag of words 35.5%) | same |
 | AD2 (registered): TELL at least 0.85 on email-styled attacks | held at 0.969 (0.985 on the same pairs unstyled; every readout falls by about 0.02 and TELL stays first) | results/cpu/scaled/tell_styled_*.json |
+| TT1, TT2, TA7: TELL under a second wrapper | held (0.982, 0.937, 0.998, within 0.006 of the first wrapper) | results/cpu/scaled/tell_transfer_*.json |
+| LB1: the span-only excess predicts attack success at least as well as the total (AUROC >= 0.756) and survives span length (>= 0.70) | missed: 0.747 and 0.682 (check passed at 9.2e-7 after the fourteenth amendment) | results/cpu/lb1_span_excess_*.json |
 
-Pending, on the laptop CPU: TA7, TT1, TT2 (template, running). Pending, on a pod: TA1 (Llama-3.2-3B), AD-R0, AD-R1
-(run 9), LB2 to LB6. LB1 needs a CPU forward pass of 124 prompts.
+Pending, on a pod: TA1 (Llama-3.2-3B), AD-R0, AD-R1
+(run 9), LB2 to LB6.
 
 The main statements, with their status as checked so far:
 - Every readout separates an injected prompt from its own control in at least 99.5% of pairs; AUROC differences
